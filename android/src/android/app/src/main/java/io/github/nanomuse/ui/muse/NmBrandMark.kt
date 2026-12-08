@@ -24,7 +24,7 @@ import io.github.nanomuse.ui.home.MuseTones
 @Composable
 fun NmBrandMark(size: Dp = 104.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.24f)).background(MuseTones.action),
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.24f)).background(Color.Black), // makoMuse: the mark in black
         contentAlignment = Alignment.Center,
     ) {
         Icon(

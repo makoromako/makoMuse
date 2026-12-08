@@ -885,6 +885,12 @@ data class SelectionToolbarActions(
      * half-arrived answer would narrate a truncated text.
      */
     val onReadFromStart: ((String) -> Unit)? = null,
+    /**
+     * makoMuse: *Reply* — quote the selection (or, for a short one such as the word a long press
+     * picks, the whole message: the second argument is the message's markdown when known) in the
+     * composer. Null hides the button.
+     */
+    val onReply: ((String, String?) -> Unit)? = null,
 )
 
 @Composable
@@ -1064,6 +1070,7 @@ fun MinisSelectionToolbarHost(
                     if (text.length > 40) text.take(37) + "…" else text
 
                 val labelCopy = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy)
+                val labelReply = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.mk_reply) // makoMuse
                 val labelAddToInput = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_add_to_chat_input)
                 val labelCopyFullText = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy_full_text)
                 val labelCopyAsMarkdown = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy_as_markdown)
@@ -1113,6 +1120,14 @@ fun MinisSelectionToolbarHost(
                         }
                         controller.clearSelection()
                     })
+                    // makoMuse: Reply sits next to Copy.
+                    if (actions?.onReply != null) {
+                        add(SelectionAction(labelReply) {
+                            val text = controller.selectedPlainText()
+                            actions.onReply.invoke(text, actions.resolveSelectionMarkdown())
+                            controller.clearSelection()
+                        })
+                    }
                     // Copy Markdown / Copy Rich Text are ALWAYS offered when the
                     // selection contains rendered text. Earlier we gated them on
                     // resolveSelectionMarkdown() returning non-null, but that hid

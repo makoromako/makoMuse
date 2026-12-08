@@ -346,7 +346,7 @@ object FeedFlow {
         val recent = FeedStore.posts.value.filter { !it.chatBased && it.visibleWith(SessionAccess.protected.value, goalStore.get(it.goalId)) }
             .take(24).map { it.title }
         return buildString {
-            appendLine("## This conversation writes the user's feed (nanoMuse)")
+            appendLine("## This conversation writes the user's feed (makoMuse)")
             appendLine("The Feed tab shows short posts for this user. Their standing instruction is:")
             appendLine("> " + FeedStore.preferences.value.replace("\n", "\n> "))
             appendLine()

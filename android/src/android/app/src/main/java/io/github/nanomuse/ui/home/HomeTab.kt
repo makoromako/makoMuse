@@ -26,7 +26,7 @@ enum class HomeTab(
 ) {
     CHAT(R.string.nm_tab_chat, Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble),
     FEED(R.string.nm_tab_feed, Icons.AutoMirrored.Outlined.Feed, Icons.AutoMirrored.Filled.Feed),
-    IDEAS(R.string.nm_tab_ideas, Icons.Outlined.Lightbulb, Icons.Filled.Lightbulb),
+    // makoMuse: no Ideas tab
     GOALS(R.string.nm_tab_goals, Icons.Outlined.CheckBox, Icons.Filled.CheckBox),
     LIBRARY(R.string.nm_tab_library, Icons.Outlined.Category, Icons.Filled.Category),
 }

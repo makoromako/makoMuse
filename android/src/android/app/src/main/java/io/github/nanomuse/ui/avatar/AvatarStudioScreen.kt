@@ -290,7 +290,8 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                     }
                 }
             }
-            item(key = "describe") {
+            // makoMuse: no "Describe a new face" / "Pick one"; a face of your own comes from a clip below.
+            if (io.github.nanomuse.MakoMuse.FACE_STUDIO) item(key = "describe") {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                     Text(stringResource(R.string.nm_avatar_describe_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
@@ -393,7 +394,7 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                     }
                 }
             }
-            if (slots.any { it !is AvatarStudio.Slot.Empty }) {
+            if (io.github.nanomuse.MakoMuse.FACE_STUDIO && slots.any { it !is AvatarStudio.Slot.Empty }) { // makoMuse
                 item(key = "candidates") {
                     Column(Modifier.padding(horizontal = 20.dp)) {
                         HorizontalDivider(color = MuseTones.hairline)

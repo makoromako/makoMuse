@@ -1,0 +1,34 @@
+package io.github.nanomuse
+
+/**
+ * makoMuse: this fork's switches. Upstream's code stays in place so new nanoMuse versions keep
+ * merging; each spot it turns off reads one of these and carries a `// makoMuse:` comment.
+ *
+ * makoMuse talks to no nanoMuse service. There is no default relay (the person enters the
+ * address of their own one under Settings → Relay), and nothing below is fetched or sent.
+ */
+object MakoMuse {
+    const val NAME = "makoMuse"
+
+    /** Where this fork lives, for the few links that point at the project. */
+    const val REPO_URL = "https://github.com/makoromako/makoMuse"
+
+    /** Where nanoMuse Desktop (upstream's desktop app, which can use the same relay) is downloaded. */
+    const val DESKTOP_DOWNLOAD_URL = "https://github.com/nano-muse/nanoMuse/releases"
+
+    /** Announcements, star prompts and their nudge policy, the release check. Off: nothing is fetched or shown. */
+    const val COMMUNITY = false
+
+    /**
+     * Turn events, the thumbs under replies, the question after a Stop, uploads of own-key
+     * turns to the relay's record, and the "help improve the models" switch. Off: nothing is
+     * queued or sent, and the screens that offered them are gone.
+     */
+    const val TELEMETRY = false
+
+    /** The allowance, invitations, usage in money and the community notice of nanoMuse Cloud's account page. */
+    const val CLOUD_EXTRAS = false
+
+    /** The avatar studio's "Describe a new face" and "Pick one" sections. Off: a face comes from a clip of your own. */
+    const val FACE_STUDIO = false
+}

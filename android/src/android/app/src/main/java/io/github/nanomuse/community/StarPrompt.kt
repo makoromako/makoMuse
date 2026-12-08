@@ -55,7 +55,7 @@ import java.util.Locale
  */
 object StarPrompt {
     /** The repository the star goes to (the policy may point elsewhere; see [url]). */
-    const val REPO_URL = "https://github.com/nano-muse/nanoMuse"
+    const val REPO_URL = "https://github.com/makoromako/makoMuse"
 
     private const val PREFS = "nm.star"
     private const val KEY_STARRED = "starred"
@@ -166,7 +166,8 @@ object StarPrompt {
     }
 
     /** Still worth asking this now. */
-    fun due(context: Context, ask: Ask): Boolean = Gate.due(policy(context), ledger(context), ask, System.currentTimeMillis())
+    fun due(context: Context, ask: Ask): Boolean =
+        io.github.nanomuse.MakoMuse.COMMUNITY && Gate.due(policy(context), ledger(context), ask, System.currentTimeMillis()) // makoMuse: never asks for a star
 
     fun due(context: Context, moment: Moment): Boolean = due(context, Ask(moment))
 
@@ -221,6 +222,7 @@ object StarPrompt {
      * day count makes due is offered to whatever screen shows it (the main chat).
      */
     fun dayOpened(context: Context) {
+        if (!io.github.nanomuse.MakoMuse.COMMUNITY) return // makoMuse
         val p = prefs(context)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val days = Gate.nextDays(p.getInt(KEY_DAYS, 0), p.getString(KEY_LAST_DAY, null), today)

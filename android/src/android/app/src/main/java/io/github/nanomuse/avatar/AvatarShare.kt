@@ -114,7 +114,7 @@ object AvatarShare {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             letterSpacing = 0.02f
         }
-        c.drawText("nanoMuse", 72f * s, h - 96f * s, brand)
+        c.drawText("makoMuse", 72f * s, h - 96f * s, brand)
         val tag = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x99000000.toInt()
             textSize = 28f * s
@@ -155,7 +155,7 @@ object AvatarShare {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.nm_avatar_share_bubble, agentName) + "\nhttps://github.com/nano-muse/nanoMuse")
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.nm_avatar_share_bubble, agentName) + "\nhttps://github.com/makoromako/makoMuse")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(send, context.getString(R.string.nm_avatar_share_title)).apply {

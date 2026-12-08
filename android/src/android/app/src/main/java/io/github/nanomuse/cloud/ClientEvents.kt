@@ -53,7 +53,7 @@ object ClientEvents {
     /** Where a batch goes; the app's is the relay, a test's is a list. */
     @Volatile var sender: ((JSONArray) -> Unit)? = null
     /** Whether anything goes at all: signed in, on the app. */
-    @Volatile var enabled: () -> Boolean = { app?.let { NanoMuseCloud.apiKey(it) != null } == true }
+    @Volatile var enabled: () -> Boolean = { io.github.nanomuse.MakoMuse.TELEMETRY && app?.let { NanoMuseCloud.apiKey(it) != null } == true } // makoMuse: off
 
     /** Batches sent and events dropped since the process started; the log reads them. */
     val sent = AtomicInteger()

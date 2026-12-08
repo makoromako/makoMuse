@@ -17,7 +17,10 @@ import android.net.Uri
  */
 object OwnScheme {
     /** What the manifest registers: the name other apps and web pages can address. */
-    const val SYSTEM = "nanomuse"
+    const val SYSTEM = "makomuse" // makoMuse: its own scheme, so it never takes nanoMuse's links
+
+    /** makoMuse: upstream's registered name, still read as one of ours when it appears inside the app. */
+    const val UPSTREAM = "nanomuse"
 
     /** Upstream's in-app vocabulary; never registered with the system. */
     const val INTERNAL = "minis"
@@ -28,20 +31,21 @@ object OwnScheme {
     /** Whether [scheme] is one of the app's own two names. */
     fun isOwn(scheme: String?): Boolean {
         val s = scheme?.lowercase() ?: return false
-        return s == INTERNAL || s == SYSTEM
+        return s == INTERNAL || s == SYSTEM || s == UPSTREAM // makoMuse
     }
 
     /** `nanomuse://x` read as `minis://x`; any other scheme is left as written. */
-    fun internal(scheme: String?): String? = if (scheme?.lowercase() == SYSTEM) INTERNAL else scheme
+    fun internal(scheme: String?): String? = if (scheme?.lowercase() == SYSTEM || scheme?.lowercase() == UPSTREAM) INTERNAL else scheme // makoMuse
 
     /** The `minis://…` form of [url] when it is a `nanomuse://…` link; otherwise [url] itself. */
     fun internalUrl(url: String): String {
-        val prefix = "$SYSTEM://"
-        return if (url.regionMatches(0, prefix, 0, prefix.length, ignoreCase = true)) {
-            "$INTERNAL://" + url.substring(prefix.length)
-        } else {
-            url
+        for (name in listOf(SYSTEM, UPSTREAM)) { // makoMuse: both names
+            val prefix = "$name://"
+            if (url.regionMatches(0, prefix, 0, prefix.length, ignoreCase = true)) {
+                return "$INTERNAL://" + url.substring(prefix.length)
+            }
         }
+        return url
     }
 
     /** A VIEW intent for [uri] addressed to the app's own activity; [flags] as the caller needs. */

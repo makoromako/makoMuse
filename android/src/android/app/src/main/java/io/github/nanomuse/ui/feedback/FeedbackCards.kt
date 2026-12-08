@@ -59,6 +59,7 @@ fun ThumbsRow(
     newest: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (!io.github.nanomuse.MakoMuse.TELEMETRY) return // makoMuse: no thumbs under replies
     val votes by TurnFeedback.votes.collectAsState()
     val vote = votes[messageId]
     if (!newest && vote == null) return
@@ -139,6 +140,7 @@ fun StopAskCard(
     ask: TurnFeedback.StopAsk,
     modifier: Modifier = Modifier,
 ) {
+    if (!io.github.nanomuse.MakoMuse.TELEMETRY) return // makoMuse: no question after a Stop
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         shape = RoundedCornerShape(20.dp),

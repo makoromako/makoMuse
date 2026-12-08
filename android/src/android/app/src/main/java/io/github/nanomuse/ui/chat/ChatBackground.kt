@@ -62,5 +62,7 @@ fun rememberChatBackground(): State<ChatBackground> {
 @Composable
 fun rememberChatBackgroundColor(): Color {
     val background by rememberChatBackground()
+    val tint by rememberChatTintHue() // makoMuse: a hue picked on the gradient bar wins
+    tint?.let { return MakoChatTint.color(it, ChatColors) }
     return background.color(ChatColors)
 }

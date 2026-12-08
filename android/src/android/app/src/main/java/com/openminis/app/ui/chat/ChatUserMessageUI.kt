@@ -98,6 +98,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Reply // makoMuse
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AppShortcut
 import androidx.compose.material.icons.filled.ArrowCircleUp
@@ -295,6 +296,7 @@ internal fun UserMessageBubble(
     onDeleteFromHere: (() -> Unit)? = null,
     onWithdraw: (() -> Unit)? = null,
     onPreviewFile: (Uri, String) -> Unit = { _, _ -> },
+    onReply: (() -> Unit)? = null, // makoMuse: quote this message in the composer
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val isQueued = message.isQueued
@@ -425,6 +427,10 @@ internal fun UserMessageBubble(
                                 isStreaming = false,
                                 stableKey = "user:${message.id}",
                             ) {
+                                // makoMuse: a reply shows its quote above the words, inside the bubble.
+                                val mkSplit = remember(message.content) { io.github.nanomuse.chat.MakoReply.split(message.content) }
+                                val mkQuote = mkSplit.first
+                                if (mkQuote == null) {
                                 Text(
                                     text = message.content,
                                     color = textColor,
@@ -435,6 +441,22 @@ internal fun UserMessageBubble(
                                         .then(dashedStroke)
                                         .padding(horizontal = 14.dp, vertical = 8.dp),
                                 )
+                                } else {
+                                    Column(
+                                        modifier = bubbleModifier
+                                            .background(bubbleBg, shape)
+                                            .clip(shape)
+                                            .then(dashedStroke)
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    ) {
+                                        io.github.nanomuse.ui.chat.MakoQuoteBlock(text = mkQuote, color = textColor)
+                                        Text(
+                                            text = mkSplit.second,
+                                            color = textColor,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.5.sp),
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (isQueued && onWithdraw != null) {
@@ -491,6 +513,14 @@ internal fun UserMessageBubble(
                     onClick = { showMenu = false; onCopy() },
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
+                // makoMuse: Reply quotes this message in the composer.
+                if (onReply != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.mk_reply)) },
+                        onClick = { showMenu = false; onReply() },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
+                }
                 // T119: while the model is generating, hide every action that
                 // would mutate the in-flight turn. Retry truncates history and
                 // restarts the stream, which corrupts state if it races a live

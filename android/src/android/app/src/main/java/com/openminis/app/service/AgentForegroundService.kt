@@ -196,7 +196,7 @@ class AgentForegroundService : Service() {
         if (com.openminis.app.crash.CrashFrequencyDetector.isSafeMode()) {
             try {
                 val stub = androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setContentTitle("nanoMuse")
+                    .setContentTitle("makoMuse")
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
                     .setOngoing(false)
                     .build()
@@ -994,15 +994,15 @@ class AgentForegroundService : Service() {
      * so the user still gets a hint about what's running.
      */
     private fun toolDisplayLabel(toolName: String): String = when (toolName) {
-        "shell_execute" -> "nanoMuse is using Shell"
-        "file_read" -> "nanoMuse is reading File"
-        "file_write" -> "nanoMuse is using Editor"
-        "file_edit" -> "nanoMuse is editing File"
-        "browser_use" -> "nanoMuse is using Browser"
-        "read_image" -> "nanoMuse is reading Image"
-        "memory_write", "memory_get" -> "nanoMuse is using Memory"
-        "web_search" -> "nanoMuse is using Search"
-        else -> "nanoMuse is using $toolName"
+        "shell_execute" -> "makoMuse is using Shell"
+        "file_read" -> "makoMuse is reading File"
+        "file_write" -> "makoMuse is using Editor"
+        "file_edit" -> "makoMuse is editing File"
+        "browser_use" -> "makoMuse is using Browser"
+        "read_image" -> "makoMuse is reading Image"
+        "memory_write", "memory_get" -> "makoMuse is using Memory"
+        "web_search" -> "makoMuse is using Search"
+        else -> "makoMuse is using $toolName"
     }
 
     /**

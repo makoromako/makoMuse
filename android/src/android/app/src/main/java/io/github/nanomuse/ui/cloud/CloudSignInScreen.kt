@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 const val ROUTE_CLOUD_SIGN_IN = "nanomuse/cloud/sign-in"
 const val ROUTE_CLOUD_ACCOUNT = "nanomuse/cloud/account"
 
-private const val CLOUD_DOC_URL = "https://github.com/nano-muse/nanoMuse/blob/main/docs/cloud.md"
+private const val CLOUD_DOC_URL = "https://github.com/makoromako/makoMuse/blob/main/docs/cloud.md"
 
 /**
  * Sign in to nanoMuse Cloud: a mainland phone number (the code comes by SMS) or an e-mail
@@ -105,6 +105,9 @@ fun CloudSignInScreen(
     // Someone's own relay (0.1.38): the address lives in NanoMuseCloud once "Use this server"
     // is tapped; the form opens by itself when the phone is already pointed away from the default.
     var serverOpen by remember { mutableStateOf(!RelayAddress.isDefault(NanoMuseCloud.baseUrl(context))) }
+    // makoMuse: there is no default relay, so nothing can be sent until an address is in use.
+    var relay by remember { mutableStateOf(NanoMuseCloud.baseUrl(context)) }
+    val relaySet = relay.isNotBlank()
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     // a number the relay cannot text: said here, before the code is asked for (item 8)
@@ -118,7 +121,7 @@ fun CloudSignInScreen(
     }
 
     fun sendCode() {
-        if (sending || identifier.isBlank() || phoneAbroad) return
+        if (sending || identifier.isBlank() || phoneAbroad || !relaySet) return // makoMuse: needs a relay
         error = null
         sending = true
         scope.launch {
@@ -153,7 +156,7 @@ fun CloudSignInScreen(
     }
 
     fun login() {
-        if (verifying || identifier.isBlank() || password.isEmpty()) return
+        if (verifying || identifier.isBlank() || password.isEmpty() || !relaySet) return // makoMuse: needs a relay
         error = null
         verifying = true
         scope.launch {
@@ -169,7 +172,7 @@ fun CloudSignInScreen(
         }
     }
 
-    val canSubmit = when {
+    val canSubmit = relaySet && when { // makoMuse: needs a relay
         byPassword -> identifier.isNotBlank() && password.isNotEmpty() && !verifying
         codeSent -> code.length >= 4 && !verifying
         else -> identifier.isNotBlank() && !sending && !phoneAbroad
@@ -238,6 +241,10 @@ fun CloudSignInScreen(
                 )
             }
             Spacer(Modifier.height(24.dp))
+
+            // makoMuse: the relay's address comes first and is always shown; there is no default one.
+            RelayServerForm(enabled = !verifying && !sending, onClose = {}, onUse = { relay = it })
+            Spacer(Modifier.height(16.dp))
 
             // Two ways in: a code to the address, or the password set under Account.
             Row(
@@ -360,40 +367,7 @@ fun CloudSignInScreen(
                 }
             }
 
-            if (!byPassword) {
-                Spacer(Modifier.height(6.dp))
-                if (!inviteOpen) {
-                    TextButton(onClick = { inviteOpen = true }, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.nm_cloud_invite_have), color = MuseTones.action, fontSize = 13.sp)
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = invite,
-                        onValueChange = { v -> invite = v.uppercase().filter { it.isLetterOrDigit() }.take(8) },
-                        label = { Text(stringResource(R.string.nm_cloud_invite_field)) },
-                        singleLine = true,
-                        enabled = !verifying,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MuseTones.action,
-                            cursorColor = MuseTones.action,
-                            focusedLabelColor = MuseTones.action,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            // Your own relay: a small link under the form, then the address, Check, Use this server.
-            Spacer(Modifier.height(6.dp))
-            if (!serverOpen) {
-                TextButton(onClick = { serverOpen = true }, modifier = Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.nm_cloud_other_server), color = MuseTones.action, fontSize = 13.sp)
-                }
-            } else {
-                RelayServerForm(enabled = !verifying && !sending, onClose = { serverOpen = false })
-            }
+            // makoMuse: no invite code (nanoMuse Cloud's allowance); the relay form sits at the top.
 
             error?.let {
                 Spacer(Modifier.height(12.dp))
@@ -424,20 +398,7 @@ fun CloudSignInScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.nm_cloud_fine_print),
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = muted,
-                textAlign = TextAlign.Center,
-            )
-            TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CLOUD_DOC_URL))) } }) {
-                Text(stringResource(R.string.nm_setup_learn_more), color = MuseTones.action, fontSize = 12.sp)
-            }
-            // What signing in is, and is not: free, community, non-profit — said where the
-            // decision is made, not only on the account page afterwards.
-            CommunityNoticeCard(inset = 0.dp)
+            // makoMuse: no fine print, docs link or community notice about nanoMuse Cloud.
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -450,7 +411,7 @@ fun CloudSignInScreen(
  * to — the account page shows it, and changing it later means signing out first.
  */
 @Composable
-private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit) {
+private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit, onUse: (String) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current = NanoMuseCloud.baseUrl(context)
@@ -510,7 +471,7 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit) {
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.nm_cloud_server_now, RelayAddress.display(inUse)),
+                text = if (inUse.isBlank()) stringResource(R.string.mk_relay_none) else stringResource(R.string.nm_cloud_server_now, RelayAddress.display(inUse)), // makoMuse
                 fontSize = 12.sp,
                 color = muted,
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
@@ -524,6 +485,7 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit) {
                     check { url ->
                         NanoMuseCloud.setBaseUrl(context, url)
                         inUse = url
+                        onUse(url) // makoMuse
                     }
                 },
                 enabled = enabled && !checking && text.isNotBlank(),
@@ -538,7 +500,7 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
-        if (!RelayAddress.isDefault(inUse)) {
+        if (false && !RelayAddress.isDefault(inUse)) { // makoMuse: no nanoMuse Cloud to go back to
             TextButton(
                 onClick = {
                     NanoMuseCloud.setBaseUrl(context, null)

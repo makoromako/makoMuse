@@ -54,7 +54,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.nanomuse.app"
+        // makoMuse: its own app id, so it installs next to nanoMuse instead of over it.
+        applicationId = "io.github.makomuse.app"
+        // makoMuse: English only; the other locales' resources stay in the tree for merges but
+        // are left out of the APK.
+        resourceConfigurations += listOf("en")
         minSdk = 26
         targetSdk = 35
         versionCode = 54

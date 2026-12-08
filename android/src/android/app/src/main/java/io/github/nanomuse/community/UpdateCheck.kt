@@ -33,7 +33,7 @@ object UpdateCheck {
     /** Where "Update" goes on Android: the download page, with the APK and the store links. */
     const val DOWNLOAD_URL = "https://nanomuse.cn/dl/"
     const val INDEX_URL = "https://nanomuse.cn/dl/index.json"
-    const val GITHUB_LATEST_URL = "https://api.github.com/repos/nano-muse/nanoMuse/releases/latest"
+    const val GITHUB_LATEST_URL = "https://api.github.com/repos/makoromako/makoMuse/releases/latest"
 
     /** A check is repeated at most this often on its own. */
     const val FRESH_MS = 24L * 60 * 60 * 1000
@@ -88,6 +88,7 @@ object UpdateCheck {
 
     /** A check right now (the row's tap). */
     fun checkNow(context: Context) {
+        if (!io.github.nanomuse.MakoMuse.COMMUNITY) return // makoMuse: no release check against nanoMuse's site
         if (!checking.compareAndSet(false, true)) return
         val app = context.applicationContext
         _state.value = load(app).copy(checking = true)

@@ -44,7 +44,7 @@ object TurnFeedback {
         if (sessionId.isEmpty()) return
         synchronized(lock) { stoppedSessions += sessionId }
         ClientEvents.turnEnded(sessionId, "aborted")
-        if (Provenance.runOf(sessionId) == Provenance.RUN_PERSON) {
+        if (io.github.nanomuse.MakoMuse.TELEMETRY && Provenance.runOf(sessionId) == Provenance.RUN_PERSON) { // makoMuse
             _stopAsk.value = StopAsk(sessionId, Provenance.turnNo(sessionId), System.currentTimeMillis())
         }
     }

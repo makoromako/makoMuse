@@ -184,7 +184,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                 emoji = parsed.metadata.emoji.ifBlank { SoulMetadata.DEFAULT.emoji },
                 icon = parsed.metadata.icon,
                 style = parsed.metadata.style,
-                lang = parsed.metadata.lang.ifBlank { SoulMetadata.DEFAULT.lang },
+                lang = "en", // makoMuse: always English, so the screen does not open with unsaved changes
             ),
             body = parsed.body,
         )
@@ -201,7 +201,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
             emoji = preservedEmoji.ifBlank { SoulMetadata.DEFAULT.emoji },
             icon = icon,
             style = style,
-            lang = lang.ifBlank { SoulMetadata.DEFAULT.lang },
+            lang = "en", // makoMuse: English only; there is no language picker
         ),
         body = body,
     )
@@ -304,7 +304,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                 }
                 Column(modifier = Modifier.padding(start = 4.dp)) {
                     Text(
-                        text = name.ifBlank { "nanoMuse" },
+                        text = name.ifBlank { "makoMuse" },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -341,8 +341,7 @@ fun SoulSettingsScreen(onBack: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
-                LangPicker(lang = lang, onLangChange = { lang = it })
+                // makoMuse: no language picker; the agent writes English.
             }
         }
 

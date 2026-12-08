@@ -1766,7 +1766,7 @@ fun ChatScreen(
         viewModel.setInputText("")
         releaseComposerAfterSend()
         viewModel.nmMarkPersonTurn() // nanoMuse: the person started this turn (StarPrompt counts those)
-        viewModel.nmSendComposer(rawText) // nanoMuse: explicitly marks a local composer submission.
+        viewModel.nmSendComposer(io.github.nanomuse.chat.MakoReply.consume(rawText)) // nanoMuse: explicitly marks a local composer submission. makoMuse: with the reply's quote above it
         noteSendForInputModePref()
         userScrolledAway = false
         coroutineScope.launch {
@@ -4111,6 +4111,11 @@ fun ChatScreen(
                                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("message", item.message.content))
                                 },
+                                // makoMuse: Reply quotes this message in the composer
+                                onReply = if (item.message.isQueued) null else ({
+                                    io.github.nanomuse.chat.MakoReply.start(item.message.content, fromAgent = false)
+                                    try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                                }),
                                 // T119: pass null while a turn is in flight so
                                 // the long-press menu hides Retry; once the
                                 // stream stops (cancel or natural end) the
@@ -4525,6 +4530,13 @@ fun ChatScreen(
                         // exists.
                         onReadFromStart = if (isStreaming) null else {
                             { fullText -> selectionReader.speak(fullText) }
+                        },
+                        // makoMuse: Reply — a short selection (the word a long press picks) quotes the whole message
+                        onReply = { selected, messageMarkdown ->
+                            val quoted = if (selected.trim().length >= 20 || messageMarkdown.isNullOrBlank()) selected else messageMarkdown
+                            io.github.nanomuse.chat.MakoReply.start(quoted, fromAgent = true)
+                            try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                            keyboardController?.show()
                         },
                     ),
                 )
@@ -5509,6 +5521,8 @@ fun ChatScreen(
                             }
                         }
                     }
+                    // makoMuse: the message being replied to, at the top of the composer.
+                    io.github.nanomuse.ui.chat.MakoReplyBar()
                     // Attachment thumbnails inside the box (iOS: 64×64 squares)
                     // [T-android-paste-placeholder] One chip per folded paste,
                     // above the attachment row. Same 12dp gutter so the two

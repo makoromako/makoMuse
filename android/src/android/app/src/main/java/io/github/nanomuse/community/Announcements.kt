@@ -24,6 +24,7 @@ object Announcements {
 
     @Synchronized
     fun refresh(context: Context, force: Boolean = false) {
+        if (!io.github.nanomuse.MakoMuse.COMMUNITY) return // makoMuse: no announcements are fetched
         val app = context.applicationContext
         val selected = AnnouncementScope(
             NanoMuseCloud.baseUrl(app).trimEnd('/'),

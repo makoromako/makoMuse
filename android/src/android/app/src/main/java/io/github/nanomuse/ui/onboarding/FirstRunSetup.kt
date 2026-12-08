@@ -262,20 +262,16 @@ private fun WelcomePage(onSignIn: () -> Unit, onOwnKey: () -> Unit) {
         hero = { io.github.nanomuse.ui.muse.NmBrandMark(size = 104.dp) }, // the face comes with the conversation, on the last page
         title = stringResource(R.string.nm_setup_title),
         subtitle = stringResource(R.string.nm_welcome_tagline),
-        primaryLabel = stringResource(R.string.nm_welcome_email),
-        onPrimary = onSignIn,
-        secondaryLabel = stringResource(R.string.nm_welcome_own_key),
-        onSecondary = onOwnKey,
-        finePrint = stringResource(R.string.nm_welcome_fine_print),
-        onLearnMore = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } },
+        // makoMuse: one door, a key of your own. Your relay is connected later under Settings → Relay.
+        primaryLabel = stringResource(R.string.nm_welcome_own_key),
+        onPrimary = onOwnKey,
     ) {
         FeatureRow(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.nm_welcome_feat_chat), stringResource(R.string.nm_welcome_feat_chat_sub))
         Spacer(Modifier.height(10.dp))
         FeatureRow(Icons.Outlined.TouchApp, stringResource(R.string.nm_welcome_feat_hands), stringResource(R.string.nm_welcome_feat_hands_sub))
         Spacer(Modifier.height(10.dp))
         FeatureRow(Icons.Outlined.Computer, stringResource(R.string.nm_welcome_feat_reach), stringResource(R.string.nm_welcome_feat_reach_sub))
-        Spacer(Modifier.height(18.dp))
-        NoticeCard(title = stringResource(R.string.nm_cloud_notice_title), body = stringResource(R.string.nm_welcome_notice))
+        // makoMuse: no nanoMuse Cloud notice.
     }
 }
 

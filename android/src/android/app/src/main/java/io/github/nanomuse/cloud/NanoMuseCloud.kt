@@ -46,8 +46,9 @@ import org.json.JSONObject
  * content is forwarded to the model, not stored. See `docs/cloud.md`.
  */
 object NanoMuseCloud {
-    const val DEFAULT_BASE = "https://cloud.nanomuse.cn"
-    const val LABEL = "nanoMuse Cloud"
+    // makoMuse: no default relay. Until the person enters the address of their own, nothing is sent anywhere.
+    const val DEFAULT_BASE = ""
+    const val LABEL = "Relay" // makoMuse
 
     private const val PREFS = "nanomuse"
     private const val KEY_BASE = "cloud.base"
@@ -119,7 +120,7 @@ object NanoMuseCloud {
     private const val MODELS_FRESH_MS = 60 * 60 * 1000L
 
     /** Where the privacy policy is when the relay did not name one. */
-    const val PRIVACY_URL = "https://nanomuse.cn/privacy/"
+    const val PRIVACY_URL = io.github.nanomuse.MakoMuse.REPO_URL // makoMuse: no nanoMuse policy page
 
     /**
      * A refusal of the relay's: its stable [code], its own sentence, the HTTP [status]; relay
@@ -1257,7 +1258,9 @@ object NanoMuseCloud {
     }
 
     private fun request(context: Context, method: String, path: String, body: JSONObject?, token: String?): Request {
-        val builder = Request.Builder().url(baseUrl(context) + path)
+        // makoMuse: with no relay address there is nowhere to send; fail like an unreachable relay.
+        val base = baseUrl(context).takeIf { it.isNotBlank() } ?: throw CloudException("no_relay", "No relay address is set. Enter it under Settings → Relay.")
+        val builder = Request.Builder().url(base + path)
         if (token != null) builder.header("Authorization", "Bearer $token")
         builder.header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}")
         when (method) {

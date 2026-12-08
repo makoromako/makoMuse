@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- makoMuse: strings this fork adds. English only, like the rest of the app. -->
+<resources>
+    <string name="mk_relay_none">No relay yet. Enter its address and tap Use this server.</string>
+
+    <!-- Reply to a message in the chat -->
+    <string name="mk_reply">Reply</string>
+    <string name="mk_reply_to_you">Replying to yourself</string>
+    <string name="mk_reply_to_agent">Replying to %1$s</string>
+    <string name="mk_reply_cancel">Cancel reply</string>
+
+    <!-- Chat background: a color from a gradient -->
+    <string name="mk_chat_background_default">Default</string>
+    <string name="mk_chat_background_pick">Color</string>
+    <string name="mk_chat_background_footer">For all chats on this device. Drag along the bar to pick a color; it follows light or dark mode. Choose Default to reset.</string>
+    <string name="mk_chat_background_a11y">Chat background color</string>
+</resources>

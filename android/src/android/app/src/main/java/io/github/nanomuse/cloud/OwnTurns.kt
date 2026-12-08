@@ -66,6 +66,7 @@ object OwnTurns {
      * a record, and the instance is not the relay's own (those turns the relay already has).
      */
     fun wants(context: Context, instance: ProviderInstance): Boolean {
+        if (!io.github.nanomuse.MakoMuse.TELEMETRY) return false // makoMuse: own-key turns are never uploaded
         if (NanoMuseCloud.apiKey(context) == null) return false
         if (NanoMuseCloud.instance(context)?.id == instance.id) return false
         return NanoMuseCloud.account(context)?.record?.on == true

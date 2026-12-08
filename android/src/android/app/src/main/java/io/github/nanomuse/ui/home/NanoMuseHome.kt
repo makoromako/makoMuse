@@ -523,13 +523,7 @@ fun NanoMuseHome(
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
                                     bottomInset = bottom,
                                 )
-                                HomeTab.IDEAS -> IdeasTab(
-                                    header = header,
-                                    onSendToChat = { sendToMainChat(it) },
-                                    onCreateRoutine = { createRoutine(it) },
-                                    onStartGoal = { category, seed -> startGoal(category, seed) },
-                                    bottomInset = bottom,
-                                )
+                                // makoMuse: no Ideas tab
                                 HomeTab.GOALS -> GoalsTab(
                                     header = header,
                                     onStartGoal = { startGoal(it) },

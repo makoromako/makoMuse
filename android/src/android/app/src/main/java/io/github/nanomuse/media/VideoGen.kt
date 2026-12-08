@@ -177,6 +177,10 @@ object VideoGen {
         onProgress: (Progress) -> Unit = {},
     ): ByteArray = withContext(Dispatchers.IO) {
         ep.studioUrl?.let { throw VideoGenException(it) }
+        // makoMuse: a DeepInfra provider answers in one call of its own
+        if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(ep.instance))) {
+            return@withContext MakoDeepInfraVideo.generate(ep.apiKey, ep.model, prompt, pngBytes(fitFrame(image)), onProgress)
+        }
         onProgress(Progress.Uploading)
         val model = modelFor(ep.model, fromImage = true)
         val png = pngBytes(fitFrame(image))
@@ -197,6 +201,10 @@ object VideoGen {
         onProgress: (Progress) -> Unit = {},
     ): ByteArray = withContext(Dispatchers.IO) {
         ep.studioUrl?.let { throw VideoGenException(it) }
+        // makoMuse: a DeepInfra provider answers in one call of its own
+        if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(ep.instance))) {
+            return@withContext MakoDeepInfraVideo.generate(ep.apiKey, ep.model, prompt, null, onProgress)
+        }
         val model = modelFor(ep.model, fromImage = false)
         val task = createTask(ep, textToVideoBody(model, prompt, seconds, ratio), ossInput = false)
         onProgress(Progress.Submitted)

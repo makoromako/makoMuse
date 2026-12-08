@@ -813,7 +813,8 @@ fun AppearanceScreen(
         }
 
         // -- Language --
-        SettingsSection(
+        // makoMuse: English only, so no language picker.
+        if (false) SettingsSection(
             header = stringResource(R.string.appearance_section_language),
             footer = stringResource(R.string.appearance_language_footer),
         ) {

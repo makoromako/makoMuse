@@ -300,6 +300,7 @@ fun CloudAccountScreen(
                     )
                 }
 
+                if (io.github.nanomuse.MakoMuse.CLOUD_EXTRAS) { // makoMuse: no allowance
                 // -- allowance ---------------------------------------------------------------
                 MuseGap()
                 MuseCard {
@@ -427,12 +428,16 @@ fun CloudAccountScreen(
                     )
                 }
 
+                } // makoMuse
+                if (io.github.nanomuse.MakoMuse.CLOUD_EXTRAS) { // makoMuse: no invitations
                 // -- invitations: the code, the link, what came of it -------------------------
                 if (a != null && a.inviteCode.isNotBlank()) {
                     MuseSectionLabel(stringResource(R.string.nm_cloud_invite_title))
                     InviteCard(a)
                 }
 
+                } // makoMuse
+                if (io.github.nanomuse.MakoMuse.CLOUD_EXTRAS) { // makoMuse: no usage in money
                 // -- usage by kind and by model ---------------------------------------------
                 val usage = a?.usage
                 val priced = a?.pricesInMoney == true
@@ -499,6 +504,8 @@ fun CloudAccountScreen(
                     }
                 }
 
+                } // makoMuse
+                if (io.github.nanomuse.MakoMuse.CLOUD_EXTRAS) { // makoMuse: no allowance ways
                 // -- the two ways on, when the pool is spent or nearly --------------------------
                 if (a != null && a.limited && (a.exhausted || a.warn)) {
                     MuseGap()
@@ -517,6 +524,11 @@ fun CloudAccountScreen(
                     )
                 }
 
+                } // makoMuse
+                // makoMuse: chat sync with your own relay is switched here; nothing else is collected.
+                MuseGap()
+                SyncConversationsCard(signedIn = true, onSignIn = onSignIn)
+                if (io.github.nanomuse.MakoMuse.TELEMETRY) { // makoMuse: no data controls
                 // -- data controls: the switch lives under Settings; here, how it stands ---------
                 if (a != null) {
                     MuseSectionLabel(stringResource(R.string.nm_data_title))
@@ -535,6 +547,7 @@ fun CloudAccountScreen(
                     }
                 }
 
+                } // makoMuse
                 // -- sign-ins ---------------------------------------------------------------
                 if (sessions.isNotEmpty()) {
                     MuseSectionLabel(stringResource(R.string.nm_cloud_devices_signed_in))
@@ -634,8 +647,10 @@ fun CloudAccountScreen(
                     }
                 }
 
+                if (io.github.nanomuse.MakoMuse.CLOUD_EXTRAS) { // makoMuse: no community notice
                 MuseGap()
                 CommunityNoticeCard()
+                } // makoMuse
                 MuseGap()
                 MuseCard {
                     Text(
@@ -1072,7 +1087,7 @@ private fun InviteCard(a: NanoMuseCloud.Account) {
                     Text(stringResource(R.string.nm_cloud_invite_code), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(a.inviteCode, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
                 }
-                TextButton(onClick = { clipboard.setPlainText("nanoMuse", a.inviteCode); copied = true }) {
+                TextButton(onClick = { clipboard.setPlainText("makoMuse", a.inviteCode); copied = true }) {
                     Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (copied) R.string.nm_cloud_invite_copied else R.string.nm_cloud_invite_copy))
@@ -1150,12 +1165,12 @@ fun CommunityNoticeCard(inset: Dp = 16.dp) {
             )
             Spacer(Modifier.height(6.dp))
             Row {
-                TextButton(onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                TextButton(onClick = { openExternalUrl(context, "https://github.com/makoromako/makoMuse") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
                     Icon(Icons.Outlined.Code, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.nm_notice_github))
                 }
-                TextButton(onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse/issues/new/choose") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                TextButton(onClick = { openExternalUrl(context, "https://github.com/makoromako/makoMuse/issues/new/choose") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
                     Icon(Icons.Outlined.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.nm_notice_issue))

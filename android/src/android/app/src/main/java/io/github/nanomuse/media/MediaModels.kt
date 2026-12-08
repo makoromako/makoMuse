@@ -87,11 +87,13 @@ object MediaModels {
         }
         val relayCanVideo = relayModels.any(VideoGen::looksLikeVideoModel)
         return repo.config.value.instances.filter { inst ->
-            inst.isEnabled && inst.credentialType == ProviderCredential.apiKey &&
+            inst.isEnabled && inst.credentialType == ProviderCredential.apiKey && (
+                // makoMuse: DeepInfra's video models, through MakoDeepInfraVideo
+                MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst)) || (
                 (VideoGen.speaksDashScope(ImageGen.baseUrlOf(inst)) ||
                     (inst.id == cloudId && relayCanVideo)) &&
                 // C11: the catalogue's word on the vendor (Bailian has video models; a gateway on the same host is not gated)
-                io.github.nanomuse.cloud.Capabilities.allows(context, inst, io.github.nanomuse.cloud.ProviderCatalogue.VIDEO)
+                io.github.nanomuse.cloud.Capabilities.allows(context, inst, io.github.nanomuse.cloud.ProviderCatalogue.VIDEO)))
         }
     }
 
@@ -112,6 +114,7 @@ object MediaModels {
 
     /** The video model nanoMuse would pick for [inst]: the catalogue's `defaults.video` for its vendor, else Wan 2.2 Flash. */
     fun defaultVideoModel(context: Context, inst: ProviderInstance): String =
+        (if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst))) MakoDeepInfraVideo.DEFAULT_MODEL else null) ?: // makoMuse
         hostedVideoModels(context, inst)?.firstOrNull() ?: io.github.nanomuse.models.ModelSlots.defaultOf(context, inst, io.github.nanomuse.models.ModelSlots.Slot.VIDEO) ?: DEFAULT_VIDEO_MODEL
 
     /**
@@ -187,7 +190,8 @@ object MediaModels {
 
     /** What [checkVideoModels] would probe now: the known models of this build, then the person's own entries. */
     private fun videoCandidates(context: Context, inst: ProviderInstance): List<String> =
-        (VideoGen.KNOWN_DASHSCOPE_MODELS + videoEntries(context, inst)).distinct()
+        ((if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst))) MakoDeepInfraVideo.KNOWN_MODELS else VideoGen.KNOWN_DASHSCOPE_MODELS) + // makoMuse
+            videoEntries(context, inst)).distinct()
 
     /**
      * The video models of [inst] that answered the last check, recommended first; null when it
@@ -239,7 +243,10 @@ object MediaModels {
         val host = VideoGen.Endpoint(inst, key, "").host
         val candidates = videoCandidates(context, inst)
         var reached = false
-        val found = candidates.filter { model ->
+        // makoMuse: DeepInfra has no free way to ask; every known model is offered and the call itself tells
+        val deepInfra = MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst))
+        if (deepInfra) reached = true
+        val found = if (deepInfra) candidates else candidates.filter { model ->
             val ok = VideoGen.probe(host, key, model)
             if (ok != null) reached = true
             ok == true
@@ -276,7 +283,7 @@ object MediaModels {
         val image = imageEndpoint(context)
         val video = videoEndpoint(context)
         return buildString {
-            append("Media models. Unlike Muse, whose image and video models are built in, nanoMuse runs on three models the user configures: ")
+            append("Media models. Unlike Muse, whose image and video models are built in, makoMuse runs on three models the user configures: ")
             append("the chat model (you), an image model (avatar changes, pictures the user asks for) and a video model (the animated avatar, short clips). ")
             append("Image model: ").append(image?.let { "${it.model} via ${it.label}" } ?: "NOT SET").append(". ")
             append("Video model: ").append(video?.let { "${it.model} via ${it.label}" } ?: "NOT SET").append(".\n")
@@ -292,7 +299,7 @@ object MediaModels {
             video?.studioUrl?.let { append("For this Cloud video model, link the user to ").append(it).append(" to provide their portrait, storyboard and WAV voice reference.\n") }
             if (video == null) {
                 append("- No video model is set: the avatar stays as still pictures, and clips cannot be made. If asked, explain that clips need a provider with video models ")
-                append("(Alibaba Cloud Bailian: a Wan video model such as wan2.2-i2v-flash, picked in the setting) and give the link [Image & video models](").append(DEEP_LINK).append(").")
+                append("(DeepInfra: a video model such as Wan-AI/Wan2.2-T2V-A14B; or Alibaba Cloud Bailian: a Wan video model such as wan2.2-i2v-flash; picked in the setting) and give the link [Image & video models](").append(DEEP_LINK).append(").")
             }
         }.trimEnd()
     }
@@ -302,6 +309,6 @@ object MediaModels {
         "The user just asked you to change your avatar, but no image model is configured, so the app could not start the change. " +
             "Answer in the user's language: say that changing your look needs a provider with image models " +
             "(Alibaba Cloud Bailian, OpenAI with an API key, Gemini or OpenRouter — not a ChatGPT plan signed in through Codex, nor DeepSeek, Claude, Kimi or Groq), " +
-            "that nanoMuse ships no image model of its own, so this is something they set up themselves, and give the link [Image & video models]($DEEP_LINK) to open the setting. " +
+            "that makoMuse ships no image model of its own, so this is something they set up themselves, and give the link [Image & video models]($DEEP_LINK) to open the setting. " +
             "Keep it to a few sentences and do not describe or invent a new look."
 }

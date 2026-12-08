@@ -20,6 +20,8 @@ import com.openminis.app.ui.theme.ChatColors
 
 @Composable
 fun ChatBackgroundSettings() {
+    // makoMuse: a color from a gradient instead of the four presets.
+    if (true) { MakoChatBackgroundSettings(); return }
     val context = LocalContext.current
     val prefs = remember(context) { getAppearancePrefs(context) }
     val selected by rememberChatBackground()
