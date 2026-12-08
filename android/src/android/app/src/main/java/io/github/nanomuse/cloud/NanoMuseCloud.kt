@@ -742,6 +742,8 @@ object NanoMuseCloud {
             credentialType = ProviderCredential.apiKey,
             customBaseURL = base,
             appendV1Suffix = true,
+            // makoMuse: your relay hosts no models, so it never becomes a model source by itself
+            isEnabled = io.github.nanomuse.MakoMuse.RELAY_MODELS,
         ).also { repo.addInstance(it) }
         repo.saveApiKey(inst.id, apiKey)
         prefs(context).edit().putString(KEY_INSTANCE, inst.id).remove(KEY_ENDED).apply()
@@ -749,7 +751,8 @@ object NanoMuseCloud {
         // The models the relay serves — same `/v1/models` call every provider gets; the relay
         // includes modalities so the picture model is recognised as one.
         runCatching { repo.refreshModels(inst) }
-        provisionDefaults(context, repo, inst, reply.optJSONArray("models"))
+        // makoMuse: no "Relay" model group and no default chat model on the relay
+        if (io.github.nanomuse.MakoMuse.RELAY_MODELS) provisionDefaults(context, repo, inst, reply.optJSONArray("models"))
         // the menu as sent with the key; the catalog beyond it comes with the first /v1/models
         rememberModels(context, reply.optJSONArray("models"), stamp = false)
         runCatching { syncModels(context, apiKey) }

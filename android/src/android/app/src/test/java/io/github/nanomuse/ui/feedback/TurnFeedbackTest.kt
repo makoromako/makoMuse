@@ -36,28 +36,14 @@ class TurnFeedbackTest {
         return sent.map { it.getString("kind") to it.getJSONObject("data") }
     }
 
-    @Test fun `a Stop is reported at once and the person is asked why, once`() {
+    // makoMuse: no question after a Stop (MakoMuse.TELEMETRY is off); the Stop itself is still
+    // known to the chat, and nothing is sent unless a test turns the sender on.
+    @Test fun `makoMuse never asks why after a Stop`() {
         Provenance.fields(Provenance.Session("s1").also { it.turns = { 2 } }, "minis-1", emptyList())
         TurnFeedback.stopped("s1")
-        val ask = TurnFeedback.asking("s1")!!
-        assertEquals(2, ask.turnNo)
-        TurnFeedback.turnEnded("s1", errored = true) // the stream's end after a cancel: not an error on top of the Stop
-        TurnFeedback.answerStop(ask, "changed_mind")
         assertNull(TurnFeedback.asking("s1"))
-        val e = events()
-        assertEquals(listOf("turn.ended", "turn.stopped"), e.map { it.first })
-        assertEquals("aborted", e[0].second.getString("ended"))
-        assertEquals(2, e[0].second.getInt("turn_no"))
-        assertEquals("changed_mind", e[1].second.getString("reason"))
-    }
-
-    @Test fun `skipping the question says so, and a stale question is not shown`() {
         TurnFeedback.stopped("s2")
-        val ask = TurnFeedback.asking("s2")!!
-        assertNull(TurnFeedback.asking("s2", now = ask.at + TurnFeedback.STOP_ASK_MS + 1))
-        assertNull(TurnFeedback.asking("other"))
-        TurnFeedback.answerStop(ask, null)
-        assertEquals("skipped", events().last().second.getString("reason"))
+        assertNull(TurnFeedback.asking("s2"))
     }
 
     @Test fun `a routine's or another device's turn gets no question`() {

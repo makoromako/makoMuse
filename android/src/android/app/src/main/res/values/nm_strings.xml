@@ -699,7 +699,7 @@
     <string name="nm_cloud_mode_password">With a password</string>
     <string name="nm_cloud_password">Password</string>
     <string name="nm_cloud_forgot_password">Forgot the password? Sign in with a code</string>
-    <string name="nm_cloud_identifier">Mainland China phone number or e-mail</string>
+    <string name="nm_cloud_identifier">E-mail address</string>
     <string name="nm_cloud_identifier_hint">you@example.com</string>
     <string name="nm_cloud_code">Code</string>
     <string name="nm_cloud_send_code">Send code</string>
@@ -726,7 +726,7 @@
     <string name="nm_cloud_sms_region">Text-message codes reach mainland-China numbers only. Use an e-mail address instead.</string>
     <string name="nm_cloud_fine_print">The relay keeps an account id, a masked identifier, usage counts and your agent\'s name and look; what else, and what is yours to switch off, is in the privacy policy.</string>
     <string name="nm_cloud_not_signed_in">Not signed in</string>
-    <string name="nm_cloud_not_signed_in_sub">Sign in with a phone number or an e-mail for a free allowance. Your own providers stay as they are.</string>
+    <string name="nm_cloud_not_signed_in_sub">Sign in to your own relay to sync chats and reach your other devices. Your own providers stay as they are.</string>
     <string name="nm_cloud_sign_in">Sign in</string>
     <string name="nm_cloud_channel_phone">Phone number</string>
     <string name="nm_cloud_channel_email">E-mail</string>
@@ -741,7 +741,7 @@
     <string name="nm_cloud_how_it_works">Your relay is an ordinary provider in this app: its models are listed under Providers and can be mixed with your own in a model group.</string>
     <string name="nm_cloud_open_provider">Provider settings</string>
     <string name="nm_cloud_sign_out">Sign out</string>
-    <string name="nm_cloud_sign_out_sub">This phone\'s key is revoked and the Cloud provider removed; the allowance stays with your account.</string>
+    <string name="nm_cloud_sign_out_sub">This phone\'s key is revoked and the relay provider removed; your account stays on the relay.</string>
     <string name="nm_cloud_sign_out_confirm">The relay provider and its models will be removed from this phone.</string>
     <string name="nm_cloud_row_remaining">%1$s left</string>
     <string name="nm_cloud_row_sign_in">Sign in</string>

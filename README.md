@@ -1,3 +1,36 @@
+<!-- makoMuse: this section is the fork's; everything under the line is upstream nanoMuse's README, kept for merges. -->
+<p align="center">
+  <img src="assets/brand/makomuse-logo.png" alt="makoMuse" width="200">
+</p>
+
+# makoMuse
+
+makoMuse is a personal fork of [nanoMuse](https://github.com/nano-muse/nanoMuse) for Android. It installs next to nanoMuse (its own app id, `io.github.makomuse.app`), talks to no nanoMuse service, and keeps its cross-device features on a relay you run yourself.
+
+What is different from nanoMuse:
+
+- **No nanoMuse Cloud.** There is no default relay. Settings → Relay takes the address of your own (see below) and signs in to it. No allowance, invitations, announcements, star prompts, release check, About, privacy or feedback rows.
+- **Nothing is collected.** Turn events, the thumbs under replies, the question after a Stop and uploads of own-key turns are off and gone from the screens.
+- **English only.** No language pickers; other languages are left out of the APK.
+- **Simpler screens.** No Ideas tab, no "Describe a new face" in the avatar studio.
+- **Chat background** is any color, picked on a gradient bar.
+- **Reply to a message.** Hold a message, tap *Reply*, and the next message carries the quote.
+- **Video through DeepInfra.** Pick a DeepInfra provider as the video model (Settings → Models) and the agent's clips go through DeepInfra's video models.
+
+The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/java/io/github/nanomuse/MakoMuse.kt), and every change to upstream code is marked `// makoMuse:` so new nanoMuse versions can be merged in.
+
+## Get the APK
+
+1. Open the **Actions** tab, then the latest **Android** run (or *Run workflow* to start one).
+2. When it shows a green check, download **makoMuse-debug-apk** under *Artifacts*. It is a zip; the APK is inside.
+3. Open the APK on the phone and allow installs from that app when asked. Android 8 or later, 64-bit ARM.
+
+## Run your relay on a spare Android phone
+
+[docs/relay-on-android.md](docs/relay-on-android.md) sets up the relay on a spare phone with Termux and Tailscale; [`scripts/termux/install-relay.sh`](scripts/termux/install-relay.sh) does the installing.
+
+---
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/nano-muse/nanoMuse/main/assets/brand/nanomuse-cover.png" alt="nanoMuse: an open-source personal agent for every device you own">
 </p>

@@ -29,6 +29,13 @@ object MakoMuse {
     /** The allowance, invitations, usage in money and the community notice of nanoMuse Cloud's account page. */
     const val CLOUD_EXTRAS = false
 
+    /**
+     * Your relay hosts no models (no `UPSTREAM_KEY`, docs/relay-on-android.md). Off: signing in
+     * adds the relay as a provider that is switched off as a model source, with no model group,
+     * so chat stays on your own providers. Settings → Models can still switch it on.
+     */
+    const val RELAY_MODELS = false
+
     /** The avatar studio's "Describe a new face" and "Pick one" sections. Off: a face comes from a clip of your own. */
     const val FACE_STUDIO = false
 }
