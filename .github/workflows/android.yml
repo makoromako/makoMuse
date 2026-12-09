@@ -42,6 +42,7 @@ jobs:
               - "scripts/android/**"
               - "scripts/rebrand.py"
               - "scripts/gen-android-icons.py"
+              - "scripts/makomuse-icons.py" # makoMuse: our icon generator
               - ".github/workflows/android.yml"
 
   debug-apk:

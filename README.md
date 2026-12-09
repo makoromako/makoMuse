@@ -11,13 +11,14 @@ What is different from nanoMuse:
 
 - **No nanoMuse Cloud.** There is no default relay. Settings → Relay takes the address of your own (see below) and signs in to it. No allowance, invitations, announcements, star prompts, release check, About, privacy or feedback rows.
 - **Nothing is collected.** Turn events, the thumbs under replies, the question after a Stop and uploads of own-key turns are off and gone from the screens.
+- **Its own logo.** Two dark triangles on the launcher icon (all three icon styles and themed icons), notifications and the sign-in screens.
 - **English only.** No language pickers; other languages are left out of the APK.
 - **Simpler screens.** No Ideas tab, no "Describe a new face" in the avatar studio.
 - **Chat background** is any color, picked on a gradient bar.
 - **Reply to a message.** Hold a message, tap *Reply*, and the next message carries the quote.
 - **Video through DeepInfra.** Pick a DeepInfra provider as the video model (Settings → Models) and the agent's clips go through DeepInfra's video models.
 
-The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/java/io/github/nanomuse/MakoMuse.kt), and every change to upstream code is marked `// makoMuse:` so new nanoMuse versions can be merged in.
+The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/java/io/github/nanomuse/MakoMuse.kt), and every change to upstream code is marked `// makoMuse:` so new nanoMuse versions can be merged in. The logo is [`assets/brand/makomuse-mark.svg`](assets/brand/makomuse-mark.svg); `python3 scripts/makomuse-icons.py` writes every app icon and the logo above from it. Run it after each merge, since nanoMuse's own icons come back with upstream's `gen-android-icons.py`.
 
 ## Get the APK
 
