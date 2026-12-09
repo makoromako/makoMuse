@@ -47,20 +47,21 @@ Never forward port 8787 on your router. Traffic inside the tailnet is already en
 
 ## 4. Install the relay
 
-In Termux on the spare phone:
+makoMuse is a private repository, so the phone can't download from it without signing in. Save [`scripts/termux/install-relay.sh`](../scripts/termux/install-relay.sh) to the spare phone's Downloads folder: open it on GitHub in a browser signed in to your account and download the raw file, or send it to the phone any other way. Then, in Termux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/termux/install-relay.sh -o install-relay.sh
-bash install-relay.sh
+termux-setup-storage            # once; allow access when Android asks
+cp ~/storage/downloads/install-relay.sh ~/
+bash ~/install-relay.sh
 ```
 
-[`scripts/termux/install-relay.sh`](../scripts/termux/install-relay.sh) asks for the phone's Tailscale name and the e-mail addresses that may sign in, then:
+The script asks for the phone's Tailscale name and the e-mail addresses that may sign in, then:
 
 - installs Python, `python-cryptography` (prebuilt by Termux) and the tools from Termux's packages;
 - installs FastAPI, Uvicorn, HTTPX, python-multipart and websockets, taking `pydantic-core` as a prebuilt wheel from the [Termux User Repository's pip index](https://termux-user-repository.github.io/pypi/), so nothing is compiled on the phone (`--only-binary` makes pip stop with an error instead of building Rust if no wheel matches);
-- clones makoMuse to `~/makoMuse` and installs the relay from `cloud/` with `--no-deps` (its declared `uvicorn[standard]` pulls C extensions);
+- fetches the relay's code to `~/relay` from the public upstream nanoMuse repository, at the commit makoMuse is built on (`RELAY_REF` in the script; makoMuse doesn't change `cloud/`), and installs it from `cloud/` with `--no-deps` (its declared `uvicorn[standard]` pulls C extensions);
 - writes `cloud/.env` with two fresh secrets and the private settings below, readable only by Termux;
-- puts the boot script, [`scripts/termux/relay-boot.sh`](../scripts/termux/relay-boot.sh), in `~/.termux/boot/relay.sh`.
+- writes the boot script to `~/.termux/boot/relay.sh`. It restarts the relay whenever it stops and won't start it unless `RECORD_TURNS=0`.
 
 Don't run `pip install --upgrade pip`: Termux refuses it, and pip is updated with `pkg`.
 
@@ -81,20 +82,20 @@ Conversation sync is not a setting here: it keeps the text of your chats in `clo
 ## 5. Test, then let it start by itself
 
 ```sh
-cd ~/makoMuse/cloud && set -a && . ./.env && set +a && nanomuse-cloud --port 8787
+cd ~/relay/cloud && set -a && . ./.env && set +a && nanomuse-cloud --port 8787
 ```
 
 In a second Termux session (swipe in from the left edge, *New session*), `curl http://127.0.0.1:8787/healthz` should answer `{"ok":true,...}`. From your laptop on the tailnet, `curl http://relay-phone.<your-tailnet>.ts.net:8787/healthz` should answer the same. Stop it with Ctrl+C.
 
 Open the Termux:Boot app once so Android lets it run at startup.
 
-**Go/no-go:** restart the phone and don't touch it. After three minutes, run the same `curl` from your laptop. If it answers, the relay comes back on its own after a power cut. If it doesn't, `~/makoMuse/cloud/boot.log` shows whether the boot script ran.
+**Go/no-go:** restart the phone and don't touch it. After three minutes, run the same `curl` from your laptop. If it answers, the relay comes back on its own after a power cut. If it doesn't, `~/relay/cloud/boot.log` shows whether the boot script ran.
 
 After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new settings within 10 seconds.
 
 ## 6. Connect your devices
 
-- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Check** → **Use this server**, then sign in with one of the allowed addresses. The code is in the log: `grep "verification code" ~/makoMuse/cloud/relay.log | tail -5`.
+- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Check** → **Use this server**, then sign in with one of the allowed addresses. The code is in the log: `grep "verification code" ~/relay/cloud/relay.log | tail -5`.
 - **nanoMuse Desktop:** set `NANOMUSE_CLOUD_URL=http://relay-phone.<your-tailnet>.ts.net:8787` in the environment it starts in.
 - **Web console:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/` from any tailnet device.
 - **Admin page:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/admin/`; paste `CLOUD_ADMIN_TOKEN` into the page's token field.
@@ -104,12 +105,12 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 - **Backups:** `cloud.db` holds the accounts and the synced text of your chats; `.env` holds the secret. Keep copies together and private:
 
   ```sh
-  cd ~/makoMuse/cloud && sqlite3 data/cloud.db ".backup data/cloud-backup.db"
+  cd ~/relay/cloud && sqlite3 data/cloud.db ".backup data/cloud-backup.db"
   ```
 
-- **Updating the relay:** run `bash install-relay.sh` again (it pulls, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`.
+- **Updating the relay:** when makoMuse takes in a newer nanoMuse, `RELAY_REF` in the script moves with it. Copy the new script to the phone the same way, run `bash ~/install-relay.sh` (it moves the code to that commit, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Keeping the relay on the same commit as the app means both speak the same version of the protocol.
 - **Termux upgrades:** don't run `pkg upgrade` as routine on this phone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops. After an upgrade that changes `python --version`, run `install-relay.sh` again, then the go/no-go test.
-- **Logs:** `: > ~/makoMuse/cloud/relay.log` empties the log while the relay runs.
+- **Logs:** `: > ~/relay/cloud/relay.log` empties the log while the relay runs.
 
 ## Troubleshooting
 

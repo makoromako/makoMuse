@@ -1,25 +1,39 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # makoMuse: install the relay on a spare Android phone, in Termux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/termux/install-relay.sh -o install-relay.sh
-#   bash install-relay.sh
+# makoMuse is a private repository, so the phone can't download this file anonymously. Save it to
+# the phone's Downloads folder (from GitHub in a signed-in browser, or any other way), then in
+# Termux:
+#
+#   termux-setup-storage                      # once; allow access when Android asks
+#   cp ~/storage/downloads/install-relay.sh ~/
+#   bash ~/install-relay.sh
+#
+# The relay's code (cloud/) is the same in makoMuse and upstream nanoMuse, so this script takes
+# it from the public upstream repository, at the commit makoMuse is built on (RELAY_REF below).
+# Nothing on the phone needs access to makoMuse.
 #
 # What it does, in order (docs/relay-on-android.md explains each step):
 #   1. installs Python and the tools from Termux's own packages (cryptography comes prebuilt);
 #   2. installs the relay's Python packages, with pydantic-core as a prebuilt wheel from the
 #      Termux User Repository's pip index, so nothing is compiled on the phone;
-#   3. clones makoMuse to ~/makoMuse and installs the relay from cloud/ without its extras;
+#   3. fetches upstream nanoMuse at RELAY_REF to ~/relay and installs the relay from cloud/
+#      without its extras;
 #   4. writes cloud/.env with private settings and two fresh secrets (an existing .env is kept);
-#   5. puts the boot script in ~/.termux/boot/.
-# Running it again updates the code and the packages and leaves .env and data/ alone.
+#   5. writes the boot script to ~/.termux/boot/relay.sh.
+# Running it again moves the code to RELAY_REF, updates the packages and leaves .env and data/
+# alone.
 #
 # Settings can be given up front instead of being asked:
 #   RELAY_NAME=relay-phone.tail1234.ts.net RELAY_EMAILS=me@example.com,you@example.com bash install-relay.sh
 
 set -euo pipefail
 
-REPO="${MAKOMUSE_REPO:-https://github.com/makoromako/makoMuse.git}"
-DIR="${MAKOMUSE_DIR:-$HOME/makoMuse}"
+REPO="${RELAY_REPO:-https://github.com/nano-muse/nanoMuse.git}"
+# The upstream commit makoMuse is built on. Move it when makoMuse takes in a newer upstream, so
+# the relay and the app keep speaking the same version of the protocol.
+REF="${RELAY_REF:-1fe839079ae0b26755deddfb83e0b13b8bc51b0f}"
+DIR="${RELAY_SRC:-$HOME/relay}"
 PORT="${RELAY_PORT:-8787}"
 TUR_INDEX="https://termux-user-repository.github.io/pypi/"
 
@@ -46,12 +60,12 @@ pip install --upgrade \
     fastapi uvicorn httpx python-multipart websockets
 python -c "import fastapi, pydantic; print('fastapi', fastapi.__version__, '/ pydantic', pydantic.VERSION)"
 
-say "Getting makoMuse"
-if [ -d "$DIR/.git" ]; then
-    git -C "$DIR" pull --ff-only
-else
-    git clone --depth 1 "$REPO" "$DIR"
-fi
+say "Getting the relay's code: nanoMuse at ${REF:0:12}"
+[ -d "$DIR/.git" ] || git init -q "$DIR"
+git -C "$DIR" fetch -q --depth 1 "$REPO" "$REF"
+# .env, data/ and the logs are untracked, so moving to another commit leaves them in place.
+git -C "$DIR" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+git -C "$DIR" log -1 --format='%h %cd %s' --date=short
 cd "$DIR/cloud"
 # --no-deps: the relay declares uvicorn[standard], whose extras are C extensions; the plain
 # packages above are all it needs.
@@ -102,9 +116,38 @@ EOF
     echo "Your admin token (also in cloud/.env): $admin"
 fi
 
-say "Installing the boot script"
+say "Writing the boot script"
 mkdir -p "$HOME/.termux/boot"
-sed "s#^RELAY_DIR=.*#RELAY_DIR=\"\${RELAY_DIR:-$DIR/cloud}\"#" "$DIR/scripts/termux/relay-boot.sh" > "$HOME/.termux/boot/relay.sh"
+{
+    printf '#!/data/data/com.termux/files/usr/bin/sh\n'
+    printf 'RELAY_DIR="%s"\n' "$DIR/cloud"
+    printf 'PORT="%s"\n' "$PORT"
+    cat <<'BOOT'
+# makoMuse: starts the relay when the phone boots, and again whenever it stops.
+#
+# Written by install-relay.sh; Termux:Boot runs it at startup (open the Termux:Boot app once so
+# Android lets it). Each start reads .env afresh in a subshell, so after editing .env,
+# `pkill -f nanomuse-cloud` applies it within 10 seconds. The relay refuses to start unless
+# RECORD_TURNS=0, so a missing or broken .env can never leave it keeping your chats.
+
+PREFIX=/data/data/com.termux/files/usr
+export PATH="$PREFIX/bin:$PATH"
+
+cd "$RELAY_DIR" || exit 1
+termux-wake-lock
+
+while true; do
+  (
+    [ -f .env ] || { echo "$(date) missing .env" >> boot.log; exit 1; }
+    set -a; . ./.env; set +a
+    [ "$RECORD_TURNS" = "0" ] || { echo "$(date) RECORD_TURNS is not 0, not starting" >> boot.log; exit 1; }
+    exec nanomuse-cloud --host "${RELAY_HOST:-0.0.0.0}" --port "$PORT" >> relay.log 2>&1
+  )
+  echo "$(date) relay stopped (exit $?), restarting in 10 s" >> boot.log
+  sleep 10
+done
+BOOT
+} > "$HOME/.termux/boot/relay.sh"
 chmod +x "$HOME/.termux/boot/relay.sh"
 
 say "Done"

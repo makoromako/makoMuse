@@ -25,6 +25,8 @@ The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/
 2. When it shows a green check, download **makoMuse-debug-apk** under *Artifacts*. It is a zip; the APK is inside.
 3. Open the APK on the phone and allow installs from that app when asked. Android 8 or later, 64-bit ARM.
 
+The repository is private, so Actions minutes count against the account's monthly allowance. Only the **Android** workflow is on; the others are turned off in the Actions tab. A workflow file that a nanoMuse merge adds starts out on, so turn it off there after merging.
+
 ## Run your relay on a spare Android phone
 
 [docs/relay-on-android.md](docs/relay-on-android.md) sets up the relay on a spare phone with Termux and Tailscale; [`scripts/termux/install-relay.sh`](scripts/termux/install-relay.sh) does the installing.
