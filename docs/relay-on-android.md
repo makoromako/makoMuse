@@ -47,15 +47,14 @@ Never forward port 8787 on your router. Traffic inside the tailnet is already en
 
 ## 4. Install the relay
 
-makoMuse is a private repository, so the phone can't download from it without signing in. Save [`scripts/termux/install-relay.sh`](../scripts/termux/install-relay.sh) to the spare phone's Downloads folder: open it on GitHub in a browser signed in to your account and download the raw file, or send it to the phone any other way. Then, in Termux:
+In Termux on the spare phone:
 
 ```sh
-termux-setup-storage            # once; allow access when Android asks
-cp ~/storage/downloads/install-relay.sh ~/
-bash ~/install-relay.sh
+curl -fsSL https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/termux/install-relay.sh -o install-relay.sh
+bash install-relay.sh
 ```
 
-The script asks for the phone's Tailscale name and the e-mail addresses that may sign in, then:
+[`scripts/termux/install-relay.sh`](../scripts/termux/install-relay.sh) asks for the phone's Tailscale name and the e-mail addresses that may sign in, then:
 
 - installs Python, `python-cryptography` (prebuilt by Termux) and the tools from Termux's packages;
 - installs FastAPI, Uvicorn, HTTPX, python-multipart and websockets, taking `pydantic-core` as a prebuilt wheel from the [Termux User Repository's pip index](https://termux-user-repository.github.io/pypi/), so nothing is compiled on the phone (`--only-binary` makes pip stop with an error instead of building Rust if no wheel matches);
@@ -108,7 +107,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
   cd ~/relay/cloud && sqlite3 data/cloud.db ".backup data/cloud-backup.db"
   ```
 
-- **Updating the relay:** when makoMuse takes in a newer nanoMuse, `RELAY_REF` in the script moves with it. Copy the new script to the phone the same way, run `bash ~/install-relay.sh` (it moves the code to that commit, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Keeping the relay on the same commit as the app means both speak the same version of the protocol.
+- **Updating the relay:** when makoMuse takes in a newer nanoMuse, `RELAY_REF` in the script moves with it. Download the script again with the same `curl` line, run `bash install-relay.sh` (it moves the code to that commit, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Keeping the relay on the same commit as the app means both speak the same version of the protocol.
 - **Termux upgrades:** don't run `pkg upgrade` as routine on this phone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops. After an upgrade that changes `python --version`, run `install-relay.sh` again, then the go/no-go test.
 - **Logs:** `: > ~/relay/cloud/relay.log` empties the log while the relay runs.
 

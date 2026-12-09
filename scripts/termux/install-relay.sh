@@ -1,17 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # makoMuse: install the relay on a spare Android phone, in Termux.
 #
-# makoMuse is a private repository, so the phone can't download this file anonymously. Save it to
-# the phone's Downloads folder (from GitHub in a signed-in browser, or any other way), then in
-# Termux:
-#
-#   termux-setup-storage                      # once; allow access when Android asks
-#   cp ~/storage/downloads/install-relay.sh ~/
-#   bash ~/install-relay.sh
+#   curl -fsSL https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/termux/install-relay.sh -o install-relay.sh
+#   bash install-relay.sh
 #
 # The relay's code (cloud/) is the same in makoMuse and upstream nanoMuse, so this script takes
-# it from the public upstream repository, at the commit makoMuse is built on (RELAY_REF below).
-# Nothing on the phone needs access to makoMuse.
+# it from the upstream repository, at the commit makoMuse is built on (RELAY_REF below), and the
+# relay and the app speak the same version of the protocol.
 #
 # What it does, in order (docs/relay-on-android.md explains each step):
 #   1. installs Python and the tools from Termux's own packages (cryptography comes prebuilt);
