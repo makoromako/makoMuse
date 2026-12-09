@@ -4,30 +4,28 @@
 #   curl -fsSL https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/termux/install-relay.sh -o install-relay.sh
 #   bash install-relay.sh
 #
-# The relay's code (cloud/) is the same in makoMuse and upstream nanoMuse, so this script takes
-# it from the upstream repository, at the commit makoMuse is built on (RELAY_REF below), and the
-# relay and the app speak the same version of the protocol.
+# The relay comes from makoMuse's main branch, the same code the app is built from, so the relay
+# and the app speak the same version of the protocol.
 #
 # What it does, in order (docs/relay-on-android.md explains each step):
 #   1. installs Python and the tools from Termux's own packages (cryptography comes prebuilt);
 #   2. installs the relay's Python packages, with pydantic-core as a prebuilt wheel from the
 #      Termux User Repository's pip index, so nothing is compiled on the phone;
-#   3. fetches upstream nanoMuse at RELAY_REF to ~/relay and installs the relay from cloud/
-#      without its extras;
+#   3. fetches makoMuse's main branch to ~/relay and installs the relay from cloud/ without its
+#      extras;
 #   4. writes cloud/.env with private settings and two fresh secrets (an existing .env is kept);
 #   5. writes the boot script to ~/.termux/boot/relay.sh.
-# Running it again moves the code to RELAY_REF, updates the packages and leaves .env and data/
-# alone.
+# Running it again moves the code to the latest main, updates the packages and leaves .env and
+# data/ alone.
 #
 # Settings can be given up front instead of being asked:
 #   RELAY_NAME=relay-phone.tail1234.ts.net RELAY_EMAILS=me@example.com,you@example.com bash install-relay.sh
 
 set -euo pipefail
 
-REPO="${RELAY_REPO:-https://github.com/nano-muse/nanoMuse.git}"
-# The upstream commit makoMuse is built on. Move it when makoMuse takes in a newer upstream, so
-# the relay and the app keep speaking the same version of the protocol.
-REF="${RELAY_REF:-1fe839079ae0b26755deddfb83e0b13b8bc51b0f}"
+REPO="${RELAY_REPO:-https://github.com/makoromako/makoMuse.git}"
+# A branch, tag or commit hash; set RELAY_REF to hold the relay at one version.
+REF="${RELAY_REF:-main}"
 DIR="${RELAY_SRC:-$HOME/relay}"
 PORT="${RELAY_PORT:-8787}"
 TUR_INDEX="https://termux-user-repository.github.io/pypi/"
@@ -55,7 +53,7 @@ pip install --upgrade \
     fastapi uvicorn httpx python-multipart websockets
 python -c "import fastapi, pydantic; print('fastapi', fastapi.__version__, '/ pydantic', pydantic.VERSION)"
 
-say "Getting the relay's code: nanoMuse at ${REF:0:12}"
+say "Getting the relay's code: makoMuse at ${REF:0:12}"
 [ -d "$DIR/.git" ] || git init -q "$DIR"
 git -C "$DIR" fetch -q --depth 1 "$REPO" "$REF"
 # .env, data/ and the logs are untracked, so moving to another commit leaves them in place.

@@ -58,7 +58,7 @@ bash install-relay.sh
 
 - installs Python, `python-cryptography` (prebuilt by Termux) and the tools from Termux's packages;
 - installs FastAPI, Uvicorn, HTTPX, python-multipart and websockets, taking `pydantic-core` as a prebuilt wheel from the [Termux User Repository's pip index](https://termux-user-repository.github.io/pypi/), so nothing is compiled on the phone (`--only-binary` makes pip stop with an error instead of building Rust if no wheel matches);
-- fetches the relay's code to `~/relay` from the public upstream nanoMuse repository, at the commit makoMuse is built on (`RELAY_REF` in the script; makoMuse doesn't change `cloud/`), and installs it from `cloud/` with `--no-deps` (its declared `uvicorn[standard]` pulls C extensions);
+- fetches makoMuse's `main` branch to `~/relay`, the same code the app is built from, and installs the relay from `cloud/` with `--no-deps` (its declared `uvicorn[standard]` pulls C extensions);
 - writes `cloud/.env` with two fresh secrets and the private settings below, readable only by Termux;
 - writes the boot script to `~/.termux/boot/relay.sh`. It restarts the relay whenever it stops and won't start it unless `RECORD_TURNS=0`.
 
@@ -107,7 +107,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
   cd ~/relay/cloud && sqlite3 data/cloud.db ".backup data/cloud-backup.db"
   ```
 
-- **Updating the relay:** when makoMuse takes in a newer nanoMuse, `RELAY_REF` in the script moves with it. Download the script again with the same `curl` line, run `bash install-relay.sh` (it moves the code to that commit, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Keeping the relay on the same commit as the app means both speak the same version of the protocol.
+- **Updating the relay:** after you install a new makoMuse build on your phones, run `bash install-relay.sh` again on the spare phone (it moves the code to the latest `main`, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Updating both from the same `main` keeps the relay and the app on the same version of the protocol.
 - **Termux upgrades:** don't run `pkg upgrade` as routine on this phone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops. After an upgrade that changes `python --version`, run `install-relay.sh` again, then the go/no-go test.
 - **Logs:** `: > ~/relay/cloud/relay.log` empties the log while the relay runs.
 
