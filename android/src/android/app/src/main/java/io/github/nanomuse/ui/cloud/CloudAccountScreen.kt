@@ -525,9 +525,12 @@ fun CloudAccountScreen(
                 }
 
                 } // makoMuse
-                // makoMuse: chat sync with your own relay is switched here; nothing else is collected.
+                // makoMuse: sync with your own relay is switched here (chats with their media, and
+                // API providers); nothing else is collected.
                 MuseGap()
                 SyncConversationsCard(signedIn = true, onSignIn = onSignIn)
+                MuseGap()
+                SyncProvidersCard(signedIn = true, onSignIn = onSignIn)
                 if (io.github.nanomuse.MakoMuse.TELEMETRY) { // makoMuse: no data controls
                 // -- data controls: the switch lives under Settings; here, how it stands ---------
                 if (a != null) {
