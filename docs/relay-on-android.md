@@ -68,15 +68,15 @@ Don't run `pip install --upgrade pip`: Termux refuses it, and pip is updated wit
 
 | Setting | What it does |
 | --- | --- |
-| `RECORD_TURNS=0` | Keeps no record of chat turns. The relay's default is 1. The boot script refuses to start the relay unless this is 0. |
+| `RECORD_TURNS=0` | Keeps no record of chat turns, and no files: pictures and media in synced chats stay on the device they were made on, while their text and file names sync. The relay's default is 1. The boot script refuses to start the relay unless this is 0. |
 | `SIGNUP_OPEN=0`, `ALLOWED_IDENTIFIERS` | Only the listed addresses can sign in. A misspelled but valid-looking address is accepted silently and locks that person out. |
 | `CODE_SENDER=log` | Sign-in codes go to `relay.log` on the phone instead of e-mail. |
 | `GITHUB_COLLECT=0`, `CLOUD_GEOIP=0` | Turn off the only calls the relay makes by itself: GitHub repository stats every six hours, and a one-time download of an IP-location database. |
 | `IMPROVE_DEFAULT=0`, `CLOUD_MEDIA_ENABLED=0` | Already off in this setup; written out so the file says so. |
-| `CLOUD_SECRET` | Keys the hashes and encryption of sign-in addresses. A new secret orphans every account, so back it up with the database. |
+| `CLOUD_SECRET` | Keys the hashes and encryption of sign-in addresses, and the encryption of synced API keys. A new secret orphans every account and its synced keys, so back it up with the database. |
 | `PUBLIC_BASE` | The relay's own address. If you skipped the name during the install, put it in now. |
 
-Conversation sync is not a setting here: it keeps the text of your chats in `cloud.db` so your devices show the same history, and each account switches it under Settings → Relay in the app.
+Sync is not set here. Each account switches it in makoMuse under Settings → Relay: **Sync conversations between my devices** keeps the text of your chats in `cloud.db`, and **Sync API providers between my devices** keeps your providers, models and keys there, encrypted with a key derived from `CLOUD_SECRET`. Your SOUL, USER and memory documents sync whenever you are signed in. **Sync images and media** has no effect on this relay while `RECORD_TURNS=0`.
 
 ## 5. Test, then let it start by itself
 
@@ -84,7 +84,7 @@ Conversation sync is not a setting here: it keeps the text of your chats in `clo
 cd ~/relay/cloud && set -a && . ./.env && set +a && nanomuse-cloud --port 8787
 ```
 
-In a second Termux session (swipe in from the left edge, *New session*), `curl http://127.0.0.1:8787/healthz` should answer `{"ok":true,...}`. From your laptop on the tailnet, `curl http://relay-phone.<your-tailnet>.ts.net:8787/healthz` should answer the same. Stop it with Ctrl+C.
+In a second Termux session (swipe in from the left edge, *New session*), `curl http://127.0.0.1:8787/healthz` should answer `{"ok":true,"version":"0.33.0",...}`. From your laptop on the tailnet, `curl http://relay-phone.<your-tailnet>.ts.net:8787/healthz` should answer the same. Stop it with Ctrl+C.
 
 Open the Termux:Boot app once so Android lets it run at startup.
 
@@ -97,11 +97,11 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 - **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Check** → **Use this server**, then sign in with one of the allowed addresses. The code is in the log: `grep "verification code" ~/relay/cloud/relay.log | tail -5`.
 - **nanoMuse Desktop:** set `NANOMUSE_CLOUD_URL=http://relay-phone.<your-tailnet>.ts.net:8787` in the environment it starts in.
 - **Web console:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/` from any tailnet device.
-- **Admin page:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/admin/`; paste `CLOUD_ADMIN_TOKEN` into the page's token field.
+- **Admin page:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/admin/`. The first time, enter `CLOUD_ADMIN_TOKEN` with a username and a password of at least 10 characters to create the first admin account. From then on the page asks for that username and password, and the token no longer opens it.
 
 ## 7. Backups and updates
 
-- **Backups:** `cloud.db` holds the accounts and the synced text of your chats; `.env` holds the secret. Keep copies together and private:
+- **Backups:** `cloud.db` holds the accounts, the synced text of your chats, your synced documents and the encrypted API keys; `.env` holds the secret that unlocks the addresses and keys. Keep copies together and private:
 
   ```sh
   cd ~/relay/cloud && sqlite3 data/cloud.db ".backup data/cloud-backup.db"
@@ -121,4 +121,5 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 | pip starts compiling `pydantic-core`, or finds no matching version | No Termux wheel for that version yet | Try again later, or `pkg install rust` and install without the extra index (slow) |
 | `ModuleNotFoundError` after `pkg upgrade` | Python moved to a new minor version | Run `install-relay.sh` again |
 | An allowed person can't sign in | Typo in `ALLOWED_IDENTIFIERS` | Fix `.env`, then `pkill -f nanomuse-cloud` |
+| Pictures in synced chats show only as file names on other devices | `RECORD_TURNS=0` keeps no files | Expected with this setup |
 | Chat fails with "no model key configured" | The app is using one of the relay's listed models | Pick your own provider for chat |
