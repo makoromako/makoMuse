@@ -56,7 +56,7 @@ bash install-relay.sh
 
 [`scripts/termux/install-relay.sh`](../scripts/termux/install-relay.sh) asks for the phone's Tailscale name and the e-mail addresses that may sign in, then:
 
-- installs Python, `python-cryptography` (prebuilt by Termux) and the tools from Termux's packages;
+- upgrades every Termux package first (Termux doesn't support partly upgraded packages), then installs Python, `python-cryptography` (prebuilt by Termux) and the tools from Termux's packages;
 - installs FastAPI, Uvicorn, HTTPX, python-multipart and websockets, taking `pydantic-core` as a prebuilt wheel from the [Termux User Repository's pip index](https://termux-user-repository.github.io/pypi/), so nothing is compiled on the phone (`--only-binary` makes pip stop with an error instead of building Rust if no wheel matches);
 - fetches makoMuse's `main` branch to `~/relay`, the same code the app is built from, and installs the relay from `cloud/` with `--no-deps` (its declared `uvicorn[standard]` pulls C extensions);
 - writes `cloud/.env` with two fresh secrets and the private settings below, readable only by Termux;
@@ -108,7 +108,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
   ```
 
 - **Updating the relay:** after you install a new makoMuse build on your phones, run `bash install-relay.sh` again on the spare phone (it moves the code to the latest `main`, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Updating both from the same `main` keeps the relay and the app on the same version of the protocol.
-- **Termux upgrades:** don't run `pkg upgrade` as routine on this phone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops. After an upgrade that changes `python --version`, run `install-relay.sh` again, then the go/no-go test.
+- **Termux upgrades:** upgrade Termux by running `install-relay.sh` again rather than `pkg upgrade` alone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops; the script upgrades everything, then puts the relay's packages back. Run the go/no-go test afterwards.
 - **Logs:** `: > ~/relay/cloud/relay.log` empties the log while the relay runs.
 
 ## Troubleshooting
@@ -120,6 +120,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 | `/healthz` answers on the phone, not from the laptop | Tailscale off on one side, or the name doesn't resolve | Check both devices in Tailscale; try the `100.x` address |
 | pip starts compiling `pydantic-core`, or finds no matching version | No Termux wheel for that version yet | Try again later, or `pkg install rust` and install without the extra index (slow) |
 | `ModuleNotFoundError` after `pkg upgrade` | Python moved to a new minor version | Run `install-relay.sh` again |
+| `CANNOT LINK EXECUTABLE` ... `cannot locate symbol`, for example when git or curl runs | Termux's packages are partly upgraded | `yes \| pkg upgrade`, then run `install-relay.sh` again |
 | An allowed person can't sign in | Typo in `ALLOWED_IDENTIFIERS` | Fix `.env`, then `pkill -f nanomuse-cloud` |
 | Pictures in synced chats show only as file names on other devices | `RECORD_TURNS=0` keeps no files | Expected with this setup |
 | Chat fails with "no model key configured" | The app is using one of the relay's listed models | Pick your own provider for chat |

@@ -8,15 +8,16 @@
 # and the app speak the same version of the protocol.
 #
 # What it does, in order (docs/relay-on-android.md explains each step):
-#   1. installs Python and the tools from Termux's own packages (cryptography comes prebuilt);
+#   1. upgrades every Termux package, then installs Python and the tools from Termux's own
+#      packages (cryptography comes prebuilt);
 #   2. installs the relay's Python packages, with pydantic-core as a prebuilt wheel from the
 #      Termux User Repository's pip index, so nothing is compiled on the phone;
 #   3. fetches makoMuse's main branch to ~/relay and installs the relay from cloud/ without its
 #      extras;
 #   4. writes cloud/.env with private settings and two fresh secrets (an existing .env is kept);
 #   5. writes the boot script to ~/.termux/boot/relay.sh.
-# Running it again moves the code to the latest main, updates the packages and leaves .env and
-# data/ alone.
+# Running it again upgrades Termux, moves the code to the latest main, reinstalls the Python
+# packages and leaves .env and data/ alone.
 #
 # Settings can be given up front instead of being asked:
 #   RELAY_NAME=relay-phone.tail1234.ts.net RELAY_EMAILS=me@example.com,you@example.com bash install-relay.sh
@@ -40,8 +41,16 @@ fi
 say "Keeping the phone awake while this runs"
 termux-wake-lock || true
 
-say "Installing Termux packages"
+say "Upgrading every Termux package"
+# Termux is a rolling release and doesn't support partial upgrades: installing new packages on
+# top of old ones breaks them (a new libcurl on an old OpenSSL stops git with "cannot locate
+# symbol"). Changed config files take the new version too (the old one is kept as .dpkg-old),
+# so nothing stops to ask.
 pkg update -y
+DEBIAN_FRONTEND=noninteractive apt-get -y \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confnew full-upgrade
+
+say "Installing Termux packages"
 pkg install -y python python-pip python-cryptography git curl procps nano sqlite
 python --version
 # Termux refuses `pip install --upgrade pip`; pip is updated with pkg.
