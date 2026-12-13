@@ -10,6 +10,7 @@ It is an unofficial path: upstream documents the relay with Docker on a server. 
 - A Tailscale account (the free plan is enough).
 - A model provider key, already working in makoMuse. The relay hosts no models (no `UPSTREAM_KEY`), so chat always goes from the app straight to your provider.
 - The e-mail addresses of everyone who will sign in.
+- Your everyday phone with Tailscale, for the checks in step 5. A computer is needed only on Android 12, 12L or 13, for `adb` in step 2.
 
 ## 1. Prepare the phone
 
@@ -20,7 +21,7 @@ It is an unofficial path: upstream documents the relay with Docker on a server. 
 
 ## 2. Termux and Android's limits
 
-1. Install **Termux** and **Termux:Boot** from F-Droid, or both from their GitHub releases. They must come from the same place; don't mix in the Google Play build.
+1. Install **Termux** and **Termux:Boot** from F-Droid, each in the version F-Droid marks as suggested (Termux 0.118.3, Termux:Boot 0.8.1). The old version numbers are expected: the app is only the terminal, and the script fetches current Python and tools from Termux's package repository. Skip the 0.119 betas and the Google Play build, which is made from a different code base, has Termux:Boot built in and doesn't match these steps. Both apps must come from the same place.
 2. Settings → Apps → Termux → Battery → **Unrestricted**; the same for Termux:Boot. On Samsung, Xiaomi, OnePlus and similar phones, also allow autostart and keep both off any "sleeping apps" list.
 3. Turn off Android's child process limit, which kills Termux with `[Process completed (signal 9)]`:
    - Android 14 and later: Settings → System → Developer options → **Disable child process restrictions**.
@@ -34,14 +35,16 @@ It is an unofficial path: upstream documents the relay with Docker on a server. 
 
 ## 3. Tailscale
 
-1. Install Tailscale on the spare phone and sign in.
-2. Settings → Network & internet → VPN (Samsung: Connections → More connection settings → VPN) → the gear next to Tailscale → **Always-on VPN** on. Leave *Block connections without VPN* off.
+1. Install Tailscale on the spare phone, sign in and switch it on; allow Android's connection request. Use the account you'll use on every other device (for example *Sign in with Google* with the same Google account): a device signed in with another account lands on a separate tailnet and can't see the relay.
+2. Settings → Network & internet → VPN (Samsung: Connections → More connection settings → VPN). Tailscale is listed only after it has connected once; *Add VPN profile* is for typing in a work VPN, not this. Tap the gear next to Tailscale → **Always-on VPN** on. Leave *Block connections without VPN* off, and on a Pixel 7 or later leave *VPN by Google* off.
 3. Set Tailscale's battery use to **Unrestricted**.
 4. In the Tailscale admin console, Machines → the spare phone's ⋯ menu:
    - **Edit machine name**, for example `relay-phone`.
    - **Disable key expiry**, or the phone drops off your tailnet after 180 days.
 5. Check that MagicDNS is on. The phone's page shows its full name, `relay-phone.<your-tailnet>.ts.net`. The relay's address is that name with `http://` in front and `:8787` after it. If a device cannot resolve the name, the phone's `100.x` Tailscale address works too; the app accepts both over `http://`.
-6. Install Tailscale on every device that will use the relay, signed in to the same tailnet. Android runs one VPN at a time.
+6. Install Tailscale on every device that will use the relay, signed in with the same account, and switch it on. Android runs one VPN at a time.
+
+People with their own Tailscale accounts can join too: invite them to your tailnet (the free Personal plan allows 6 users) or share only the spare phone with them from its ⋯ menu. Their addresses also go in `ALLOWED_IDENTIFIERS`.
 
 Never forward port 8787 on your router. Traffic inside the tailnet is already encrypted.
 
@@ -62,7 +65,7 @@ bash install-relay.sh
 - writes `cloud/.env` with two fresh secrets and the private settings below, readable only by Termux;
 - writes the boot script to `~/.termux/boot/relay.sh`. It restarts the relay whenever it stops and won't start it unless `RECORD_TURNS=0`.
 
-Don't run `pip install --upgrade pip`: Termux refuses it, and pip is updated with `pkg`.
+Don't run `pip install --upgrade pip`: Termux refuses it, and pip is updated with Termux's packages. The upgrade and installs take several minutes; leave Termux open until it prints *Done*. To let more people sign in later, add their addresses to `ALLOWED_IDENTIFIERS` in `~/relay/cloud/.env`, then run `pkill -f nanomuse-cloud`.
 
 ### The settings in `.env`
 
@@ -84,17 +87,19 @@ Sync is not set here. Each account switches it in makoMuse under Settings → Re
 cd ~/relay/cloud && set -a && . ./.env && set +a && nanomuse-cloud --port 8787
 ```
 
-In a second Termux session (swipe in from the left edge, *New session*), `curl http://127.0.0.1:8787/healthz` should answer `{"ok":true,"version":"0.33.0",...}`. From your laptop on the tailnet, `curl http://relay-phone.<your-tailnet>.ts.net:8787/healthz` should answer the same. Stop it with Ctrl+C.
+While it runs by hand, its log prints in this Termux window, sign-in codes included; `relay.log` only fills when the boot script starts the relay.
+
+On your everyday phone, with Tailscale on and signed in to the same account, open `http://relay-phone.<your-tailnet>.ts.net:8787/healthz` in Chrome. It should show `{"ok":true,"version":"0.33.0",...}`. From a computer on the tailnet, `curl` with the same address does the same. Stop the relay with Ctrl+C.
 
 Open the Termux:Boot app once so Android lets it run at startup.
 
-**Go/no-go:** restart the phone and don't touch it. After three minutes, run the same `curl` from your laptop. If it answers, the relay comes back on its own after a power cut. If it doesn't, `~/relay/cloud/boot.log` shows whether the boot script ran.
+**Go/no-go:** restart the spare phone and don't touch it. After three minutes, reload the `/healthz` page on your everyday phone. If it answers, the relay comes back on its own after a power cut. If it doesn't, `~/relay/cloud/boot.log` shows whether the boot script ran.
 
 After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new settings within 10 seconds.
 
 ## 6. Connect your devices
 
-- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Check** → **Use this server**, then sign in with one of the allowed addresses. The code is in the log: `grep "verification code" ~/relay/cloud/relay.log | tail -5`.
+- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Use this server**. **Check** only tests the address and saves nothing; the line under the box has to change from "No relay yet" to `Server: …`, or Send code does nothing. Then enter one of the allowed addresses → **Send code**, and read the code on the spare phone with `grep "verification code" ~/relay/cloud/relay.log | tail -5` (a line like `verification code for y…@gmail.com (email): 123456`). If the relay is running by hand, the code prints in its Termux window instead. A code lasts 10 minutes. Sign in before your first chat: signing in hides chats made while signed out.
 - **nanoMuse Desktop:** set `NANOMUSE_CLOUD_URL=http://relay-phone.<your-tailnet>.ts.net:8787` in the environment it starts in.
 - **Web console:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/` from any tailnet device.
 - **Admin page:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/admin/`. The first time, enter `CLOUD_ADMIN_TOKEN` with a username and a password of at least 10 characters to create the first admin account. From then on the page asks for that username and password, and the token no longer opens it.
@@ -117,7 +122,10 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 | --- | --- | --- |
 | `[Process completed (signal 9)]`, or the relay stops at random | Child process limit or battery restrictions | Step 2 |
 | Nothing answers after a restart | Secure screen lock, Termux:Boot never opened, or autostart blocked | Steps 1 and 5; no new line in `boot.log` means the script never ran |
-| `/healthz` answers on the phone, not from the laptop | Tailscale off on one side, or the name doesn't resolve | Check both devices in Tailscale; try the `100.x` address |
+| `/healthz` answers on the spare phone, not from another device | Tailscale off on one side, the other device signed in to a different Tailscale account, or the name doesn't resolve | Check both devices in Tailscale; try the `100.x` address |
+| Settings → VPN shows only *Add VPN profile* | Tailscale has never connected on that phone | Switch Tailscale on and allow the connection request (step 3) |
+| **Send code** does nothing | The relay address was checked but not saved | Tap **Use this server** (step 6) |
+| No code in `relay.log` after Send code | The relay is running by hand, so its log goes to that Termux window | Look there, or restart the spare phone so the boot script runs it |
 | pip starts compiling `pydantic-core`, or finds no matching version | No Termux wheel for that version yet | Try again later, or `pkg install rust` and install without the extra index (slow) |
 | `ModuleNotFoundError` after `pkg upgrade` | Python moved to a new minor version | Run `install-relay.sh` again |
 | `CANNOT LINK EXECUTABLE` ... `cannot locate symbol`, for example when git or curl runs | Termux's packages are partly upgraded | `apt update && apt full-upgrade -y` (`pkg` needs curl, so it fails too), then run `install-relay.sh` again |
