@@ -297,6 +297,7 @@ internal fun UserMessageBubble(
     onWithdraw: (() -> Unit)? = null,
     onPreviewFile: (Uri, String) -> Unit = { _, _ -> },
     onReply: (() -> Unit)? = null, // makoMuse: quote this message in the composer
+    onDelete: (() -> Unit)? = null, // makoMuse: delete just this message
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val isQueued = message.isQueued
@@ -547,6 +548,16 @@ internal fun UserMessageBubble(
                 // items above) and is tinted with the error colour like the
                 // Retry affordance. Gated while streaming for the same reason
                 // as Retry/Edit — the caller passes null.
+                // makoMuse: Delete message removes just this one.
+                if (onDelete != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.mk_delete_message), color = MaterialTheme.colorScheme.error) },
+                        onClick = { showMenu = false; onDelete() },
+                        leadingIcon = {
+                            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        },
+                    )
+                }
                 if (onDeleteFromHere != null) {
                     DropdownMenuItem(
                         text = {

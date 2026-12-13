@@ -334,6 +334,14 @@ class ChatRepository(internal val dao: ChatDao) {
         return result
     }
 
+    /** makoMuse: delete the rows of one message; sync turns them into tombstones on the relay. */
+    suspend fun mkDeleteMessages(sessionId: String, ids: List<String>) {
+        if (ids.isEmpty()) return
+        io.github.nanomuse.hands.HandsRunMemory.shared.clear(sessionId)
+        dao.mkDeleteMessagesById(sessionId, ids)
+        io.github.nanomuse.sync.ConversationSync.changed()
+    }
+
     suspend fun deleteMessagesAfter(sessionId: String, keepCount: Int) {
         // nanoMuse: edited or regenerated history invalidates prior screen-task context.
         io.github.nanomuse.hands.HandsRunMemory.shared.clear(sessionId)

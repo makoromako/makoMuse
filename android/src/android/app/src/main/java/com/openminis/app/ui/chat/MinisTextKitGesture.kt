@@ -891,6 +891,8 @@ data class SelectionToolbarActions(
      * composer. Null hides the button.
      */
     val onReply: ((String, String?) -> Unit)? = null,
+    /** makoMuse: *Delete message*, given the id of the one message the selection sits in. Null hides it. */
+    val onDelete: ((String) -> Unit)? = null,
 )
 
 @Composable
@@ -1071,6 +1073,7 @@ fun MinisSelectionToolbarHost(
 
                 val labelCopy = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy)
                 val labelReply = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.mk_reply) // makoMuse
+                val labelDeleteMessage = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.mk_delete_message) // makoMuse
                 val labelAddToInput = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_add_to_chat_input)
                 val labelCopyFullText = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy_full_text)
                 val labelCopyAsMarkdown = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.selection_copy_as_markdown)
@@ -1126,6 +1129,14 @@ fun MinisSelectionToolbarHost(
                             val text = controller.selectedPlainText()
                             actions.onReply.invoke(text, actions.resolveSelectionMarkdown())
                             controller.clearSelection()
+                        })
+                    }
+                    // makoMuse: Delete message, when the selection sits in one message
+                    val mkDeleteId = controller.singleMessageId()
+                    if (actions?.onDelete != null && mkDeleteId != null) {
+                        add(SelectionAction(labelDeleteMessage) {
+                            controller.clearSelection()
+                            actions.onDelete.invoke(mkDeleteId)
                         })
                     }
                     // Copy Markdown / Copy Rich Text are ALWAYS offered when the

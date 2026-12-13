@@ -1056,6 +1056,7 @@ fun ChatScreen(
     // id (rather than a boolean plus a separate field) keeps the dialog and
     // its target impossible to desynchronize.
     var deleteFromHereTargetId by remember { mutableStateOf<String?>(null) }
+    var mkDeleteTargetId by remember { mutableStateOf<String?>(null) } // makoMuse: Delete message, waiting for its confirmation
     // [T-new-chat-menu-entry] Confirmation gate for "New Chat" while the
     // current session is still streaming — stopping the running task needs
     // an explicit confirm; idle sessions skip the dialog entirely.
@@ -3889,10 +3890,21 @@ fun ChatScreen(
                     }
                 }
                 // (selectionController declared above, before markdownToolbar.)
+                // makoMuse: what holding a picture or video in a reply offers (Reply, Delete message)
+                val mkMediaActions = remember(isStreaming) {
+                    io.github.nanomuse.ui.chat.MakoMediaActions(
+                        onReply = { kind, name, url ->
+                            io.github.nanomuse.chat.MakoReply.startMedia(kind, name, url, fromAgent = true)
+                            try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                        },
+                        onDelete = if (isStreaming) null else ({ id -> mkDeleteTargetId = id }),
+                    )
+                }
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalMessageBoundsRegistry provides messageBounds,
                     androidx.compose.ui.platform.LocalTextToolbar provides markdownToolbar,
                     LocalMinisSelectionController provides selectionController,
+                    io.github.nanomuse.ui.chat.LocalMakoMediaActions provides mkMediaActions, // makoMuse
                 ) {
                 // Hoisted out of AlwaysStretchOverscrollBox lambda so
                 // SelectionDragTracker (which lives outside the lambda) can
@@ -4220,8 +4232,18 @@ fun ChatScreen(
                                 },
                                 // makoMuse: Reply quotes this message in the composer
                                 onReply = if (item.message.isQueued) null else ({
-                                    io.github.nanomuse.chat.MakoReply.start(item.message.content, fromAgent = false)
+                                    val m = item.message
+                                    val quote = io.github.nanomuse.chat.MakoReply.userQuote(
+                                        m.content,
+                                        imageNames = m.attachmentNames.take(m.imageUris.size),
+                                        fileNames = m.attachmentNames.drop(m.imageUris.size),
+                                    )
+                                    io.github.nanomuse.chat.MakoReply.start(quote, fromAgent = false)
                                     try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                                }),
+                                // makoMuse: Delete message, after a confirmation
+                                onDelete = if (isStreaming || item.message.isQueued) null else ({
+                                    mkDeleteTargetId = item.message.id
                                 }),
                                 // T119: pass null while a turn is in flight so
                                 // the long-press menu hides Retry; once the
@@ -4644,6 +4666,8 @@ fun ChatScreen(
                             { fullText -> selectionReader.speak(fullText) }
                         },
                         // makoMuse: Reply — a short selection (the word a long press picks) quotes the whole message
+                        // makoMuse: Delete message for the reply the selection sits in, after a confirmation
+                        onDelete = if (isStreaming) null else ({ id -> mkDeleteTargetId = id }),
                         onReply = { selected, messageMarkdown ->
                             val quoted = if (selected.trim().length >= 20 || messageMarkdown.isNullOrBlank()) selected else messageMarkdown
                             io.github.nanomuse.chat.MakoReply.start(quoted, fromAgent = true)
@@ -6941,6 +6965,20 @@ fun ChatScreen(
                     onConfirm = {
                         viewModel.deleteFromMessage(targetId)
                         deleteFromHereTargetId = null
+                    },
+                )
+            }
+            // makoMuse: confirm Delete message (one message, or one whole agent reply)
+            mkDeleteTargetId?.let { targetId ->
+                MinisAlertDialog(
+                    onDismissRequest = { mkDeleteTargetId = null },
+                    title = stringResource(R.string.mk_delete_confirm_title),
+                    text = stringResource(R.string.mk_delete_confirm_body),
+                    confirmText = stringResource(R.string.common_delete),
+                    isDestructive = true,
+                    onConfirm = {
+                        viewModel.mkDeleteMessage(targetId)
+                        mkDeleteTargetId = null
                     },
                 )
             }

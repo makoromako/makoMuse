@@ -5504,6 +5504,71 @@ class ChatViewModel(
     }
 
     /**
+     * makoMuse: delete ONE message. A user message goes alone; an agent reply goes whole (every
+     * row from just after its user message up to the next one: the model's turns, tool results,
+     * system notes). Rows are matched as [resolveDeleteCutoffSortOrder] does, by the ordinal of
+     * the visible user message, since the UI list and the persisted rows are not 1:1.
+     */
+    fun mkDeleteMessage(messageId: String) {
+        if (!sessionLoaded.value) return
+        if (_isStreaming.value) return
+        val messages = _messages.value
+        val index = messages.indexOfFirst { it.id == messageId }
+        if (index < 0) return
+        val target = messages[index]
+        val isUser = target.role == "user"
+        // The span on screen: the user message, or the whole reply between two user messages.
+        val start = if (isUser) index else (index downTo 0).firstOrNull { messages[it].role == "user" }?.plus(1) ?: 0
+        val end = if (isUser) index + 1 else ((index + 1) until messages.size).firstOrNull { messages[it].role == "user" } ?: messages.size
+        val removed = messages.subList(start, end).toList()
+        // The visible user message the span hangs on (-1: a reply before any user message).
+        val userOrdinal = messages.subList(0, if (isUser) index + 1 else start).count { it.role == "user" } - 1
+        _canResume.value = false
+        _nmContinueAsk.value = null
+        nmInvalidateSessionRestore()
+        for (m in removed) m.queuedPromptId?.let { pid -> _promptQueue.value = _promptQueue.value.filterNot { it.id == pid } }
+        val kept = messages.subList(0, start) + messages.subList(end, messages.size)
+        _messages.value = kept
+        val keptIds = kept.mapTo(mutableSetOf()) { it.id }
+        retainStreamFlushStates(keptIds)
+        if (_streamingById.value.isNotEmpty()) _streamingById.value = _streamingById.value.filterKeys { it in keptIds }
+        revokeMemoryWritesInDeletedMessages(removed)
+        val sid = activeSessionId ?: return
+        viewModelScope.launch {
+            val rows = chatRepository.loadMessages(sid)
+            fun visibleUser(entity: com.openminis.app.data.db.MessageEntity): Boolean {
+                if (entity.role != "user") return false
+                return try {
+                    val arr = org.json.JSONArray(entity.partsJson)
+                    (0 until arr.length()).any { i ->
+                        val o = arr.getJSONObject(i)
+                        val v = o.optString("value", "")
+                        // words the person wrote, or a picture or file they attached (a toolResult row is not theirs)
+                        (o.optString("type") == "text" && v.isNotBlank() && !v.trimStart().startsWith("<system-reminder>")) ||
+                            o.optString("type") == "mediaRef"
+                    }
+                } catch (_: Exception) { true }
+            }
+            val userRows = rows.withIndex().filter { visibleUser(it.value) }.map { it.index }
+            val ids: List<String> = if (isUser) {
+                listOfNotNull(userRows.getOrNull(userOrdinal)?.let { rows[it].id })
+            } else {
+                val from = if (userOrdinal < 0) 0 else (userRows.getOrNull(userOrdinal)?.plus(1) ?: rows.size)
+                val to = userRows.getOrNull(userOrdinal + 1) ?: rows.size
+                rows.subList(from.coerceAtMost(rows.size), to.coerceAtLeast(from).coerceAtMost(rows.size))
+                    .filter { it.role != "user" || !visibleUser(it) }.map { it.id }
+            }
+            chatRepository.mkDeleteMessages(sid, ids)
+            agentHistory.clear()
+            toolLoopDetector.reset()
+            val remaining = chatRepository.loadMessages(sid)
+            for (entity in remaining) agentHistory.add(entity.toLLMMessage())
+            runCatching { chatRepository.updateSessionPreview(sid, remaining.lastOrNull()?.partsJson ?: "[]") }
+            AppLogger.info(TAG, "mkDeleteMessage: ${ids.size} row(s) removed for ${if (isUser) "a user message" else "an agent reply"}")
+        }
+    }
+
+    /**
      * [T-android-delete-from-here] Resolve the DB `sort_order` to cut at so
      * that [index] and everything after it is removed.
      *

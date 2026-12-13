@@ -1926,7 +1926,7 @@ private fun RenderBlock(block: MdBlock) {
                 )
                 .clip(imageShape)
                 .border(1.dp, ChatColors.thumbnailBorder, imageShape)
-                .let { m -> if (onTap != null) m.clickable { onTap() } else m }
+                // makoMuse: tap and hold come from MakoMediaHold below
             // T148: SubcomposeAsyncImage so we can render a broken-image
             // placeholder when the underlying file is gone (deleted workspace
             // PNG, broken URL). Without this slot, Coil paints nothing and
@@ -1952,16 +1952,19 @@ private fun RenderBlock(block: MdBlock) {
                     .limitDisplaySize()
                     .build()
             }
+            // makoMuse: a hold offers Reply and Delete message
+            io.github.nanomuse.ui.chat.MakoMediaHold(kind = "Image", url = block.url, messageId = ambientMessageId, onTap = onTap) { mkGestures ->
             SubcomposeAsyncImage(
                 model = imageRequest,
                 contentDescription = block.alt,
-                modifier = imageBaseModifier,
+                modifier = imageBaseModifier.then(mkGestures),
                 contentScale = ContentScale.FillWidth,
             ) {
                 when (painter.state) {
                     is AsyncImagePainter.State.Error -> BrokenImagePlaceholder(alt = block.alt)
                     else -> SubcomposeAsyncImageContent()
                 }
+            }
             }
         }
 
@@ -2366,6 +2369,16 @@ private fun RenderMdVideo(block: MdBlock.Video) {
     val file = remember(block.url, sessionId) { resolveMdMediaFile(context, block.url, sessionId) }
     val filename = remember(block.url) { filenameFromMdUrl(block.url) }
     var showPlayer by remember { mutableStateOf(false) }
+    // makoMuse: tap opens the player as before; a hold offers Reply and Delete message
+    val mkHold = io.github.nanomuse.ui.chat.rememberMakoMediaHold(
+        kind = "Video",
+        url = block.url,
+        messageId = LocalShardId.current?.messageId,
+        onTap = if (file != null) ({
+            android.util.Log.d("MdStream", "open fullscreen video for ${file.absolutePath}")
+            showPlayer = true
+        }) else null,
+    )
 
     val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = file?.absolutePath) {
         val f = file ?: run { value = null; return@produceState }
@@ -2399,11 +2412,9 @@ private fun RenderMdVideo(block: MdBlock.Video) {
             .clip(RoundedCornerShape(8.dp))
             .background(colors.inlineCodeBg)
             .border(0.5.dp, colors.tableBorder, RoundedCornerShape(8.dp))
-            .clickable(enabled = file != null) {
-                android.util.Log.d("MdStream", "open fullscreen video for ${file?.absolutePath}")
-                showPlayer = true
-            },
+            .then(mkHold.modifier), // makoMuse: tap plays, a hold offers Reply and Delete message
     ) {
+        mkHold.menu()
         Box(
             modifier = Modifier
                 .fillMaxWidth()

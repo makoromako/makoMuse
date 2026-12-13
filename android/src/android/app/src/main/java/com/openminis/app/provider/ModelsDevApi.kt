@@ -424,6 +424,10 @@ object ModelsDevApi {
             outputCost = obj.optJSONObject("cost")
                 ?.optDouble("output", Double.NaN)
                 ?.takeIf { !it.isNaN() },
+            // makoMuse: the rest of the price, for the Usage page's spend estimate
+            inputCost = obj.optJSONObject("cost")?.optDouble("input", Double.NaN)?.takeIf { !it.isNaN() },
+            cacheReadCost = obj.optJSONObject("cost")?.optDouble("cache_read", Double.NaN)?.takeIf { !it.isNaN() },
+            cacheWriteCost = obj.optJSONObject("cost")?.optDouble("cache_write", Double.NaN)?.takeIf { !it.isNaN() },
         )
     }
 
@@ -510,5 +514,9 @@ object ModelsDevApi {
         // for same-day releases: sol/terra/luna all shipped 2026-07-09 and only
         // price (30 / 12 / 1.2) separates their tiers.
         val outputCost: Double?,
+        // makoMuse: USD per million input / cache-read / cache-write tokens (null when unpriced)
+        val inputCost: Double? = null,
+        val cacheReadCost: Double? = null,
+        val cacheWriteCost: Double? = null,
     )
 }

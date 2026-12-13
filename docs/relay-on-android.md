@@ -99,7 +99,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 
 ## 6. Connect your devices
 
-- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Use this server**. **Check** only tests the address and saves nothing; the line under the box has to change from "No relay yet" to `Server: …`, or Send code does nothing. Then enter one of the allowed addresses → **Send code**, and read the code on the spare phone with `grep "verification code" ~/relay/cloud/relay.log | tail -5` (a line like `verification code for y…@gmail.com (email): 123456`). If the relay is running by hand, the code prints in its Termux window instead. A code lasts 10 minutes. Sign in before your first chat: signing in hides chats made while signed out.
+- **makoMuse:** Settings → Relay → enter `http://relay-phone.<your-tailnet>.ts.net:8787` → **Set server**, which checks the address and saves it; the line under the box changes from "No relay yet" to `Server: …`. Then enter one of the allowed addresses → **Send code**, and read the code on the spare phone with `grep "verification code" ~/relay/cloud/relay.log | tail -5` (a line like `verification code for y…@gmail.com (email): 123456`). If the relay is running by hand, the code prints in its Termux window instead. A code lasts 10 minutes. Sign in before your first chat: signing in hides chats made while signed out.
 - **nanoMuse Desktop:** set `NANOMUSE_CLOUD_URL=http://relay-phone.<your-tailnet>.ts.net:8787` in the environment it starts in.
 - **Web console:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/` from any tailnet device.
 - **Admin page:** `http://relay-phone.<your-tailnet>.ts.net:8787/app/admin/`. The first time, enter `CLOUD_ADMIN_TOKEN` with a username and a password of at least 10 characters to create the first admin account. From then on the page asks for that username and password, and the token no longer opens it.
@@ -124,7 +124,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 | Nothing answers after a restart | Secure screen lock, Termux:Boot never opened, or autostart blocked | Steps 1 and 5; no new line in `boot.log` means the script never ran |
 | `/healthz` answers on the spare phone, not from another device | Tailscale off on one side, the other device signed in to a different Tailscale account, or the name doesn't resolve | Check both devices in Tailscale; try the `100.x` address |
 | Settings → VPN shows only *Add VPN profile* | Tailscale has never connected on that phone | Switch Tailscale on and allow the connection request (step 3) |
-| **Send code** does nothing | The relay address was checked but not saved | Tap **Use this server** (step 6) |
+| **Send code** does nothing | The relay address was not saved | Tap **Set server** (step 6) and wait for `Server: …` under the box |
 | No code in `relay.log` after Send code | The relay is running by hand, so its log goes to that Termux window | Look there, or restart the spare phone so the boot script runs it |
 | pip starts compiling `pydantic-core`, or finds no matching version | No Termux wheel for that version yet | Try again later, or `pkg install rust` and install without the extra index (slow) |
 | `ModuleNotFoundError` after `pkg upgrade` | Python moved to a new minor version | Run `install-relay.sh` again |

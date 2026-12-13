@@ -27,6 +27,38 @@ object MakoReply {
         _quote.value = Quote(cut, fromAgent)
     }
 
+    private val VIDEO_EXT = setOf("mp4", "mov", "webm", "mkv", "m4v", "3gp", "avi")
+    private val IMAGE_EXT = setOf("png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "bmp")
+
+    /** "Image", "Video" or "File", from a file name or URL. */
+    fun kindOf(name: String): String {
+        val ext = name.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            in IMAGE_EXT -> "Image"
+            in VIDEO_EXT -> "Video"
+            else -> "File"
+        }
+    }
+
+    /**
+     * Starts a reply to a picture, video or file in the chat: its kind, its name and, when the
+     * chat knows it, where it lives, so the model can tell which one is meant.
+     */
+    fun startMedia(kind: String, name: String, ref: String?, fromAgent: Boolean) {
+        val line = if (name.isBlank()) kind else "$kind: $name"
+        start(listOfNotNull(line, ref?.takeIf { it.isNotBlank() && it != name }).joinToString("\n"), fromAgent)
+    }
+
+    /**
+     * What a reply to one of the person's own messages quotes: its words, and the names of what
+     * it carried, so a message of only a picture can be replied to as well.
+     */
+    fun userQuote(content: String, imageNames: List<String>, fileNames: List<String>): String {
+        val attached = imageNames.map { "Image: $it" } + fileNames.map { "${kindOf(it)}: $it" }
+        val words = split(content).second.trim()
+        return (listOfNotNull(words.takeIf { it.isNotEmpty() }) + attached).joinToString("\n")
+    }
+
     fun cancel() {
         _quote.value = null
     }

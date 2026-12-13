@@ -451,6 +451,13 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit, onUse: (Strin
         }
     }
 
+    // makoMuse: Check and Use this server in one step
+    fun setServer() = check { url ->
+        NanoMuseCloud.setBaseUrl(context, url)
+        inUse = url
+        onUse(url)
+    }
+
     Column(Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = text,
@@ -460,7 +467,7 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit, onUse: (Strin
             singleLine = true,
             enabled = enabled && !checking,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { check() }),
+            keyboardActions = KeyboardActions(onDone = { setServer() }), // makoMuse: one step
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MuseTones.action,
@@ -476,20 +483,11 @@ private fun RelayServerForm(enabled: Boolean, onClose: () -> Unit, onUse: (Strin
                 color = muted,
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
-            TextButton(onClick = { check() }, enabled = enabled && !checking && text.isNotBlank()) {
+            // makoMuse: one button, Set server, checks the address and then uses it
+            TextButton(onClick = { setServer() }, enabled = enabled && !checking && text.isNotBlank()) {
                 if (checking) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MuseTones.action)
-                else Text(stringResource(R.string.nm_cloud_server_check), color = MuseTones.action, fontSize = 13.sp)
+                else Text(stringResource(R.string.mk_relay_set), color = MuseTones.action, fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
-            TextButton(
-                onClick = {
-                    check { url ->
-                        NanoMuseCloud.setBaseUrl(context, url)
-                        inUse = url
-                        onUse(url) // makoMuse
-                    }
-                },
-                enabled = enabled && !checking && text.isNotBlank(),
-            ) { Text(stringResource(R.string.nm_cloud_server_use), color = MuseTones.action, fontSize = 13.sp) }
         }
         line?.let {
             Text(

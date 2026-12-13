@@ -9,13 +9,16 @@ makoMuse is a personal fork of [nanoMuse](https://github.com/nano-muse/nanoMuse)
 
 What is different from nanoMuse:
 
-- **No nanoMuse Cloud.** There is no default relay. Settings → Relay takes the address of your own (see below) and signs in to it. No allowance, invitations, announcements, star prompts, release check, About, privacy or feedback rows.
+- **No nanoMuse Cloud.** There is no default relay. Settings → Relay takes the address of your own (see below) and signs in to it. No allowance, invitations, announcements, star prompts, release check, About, privacy or feedback rows, and no relay-hosted models.
 - **Nothing is collected.** Turn events, the thumbs under replies, the question after a Stop and uploads of own-key turns are off and gone from the screens.
 - **Its own logo.** Two dark triangles on the launcher icon (all three icon styles and themed icons), notifications and the sign-in screens.
 - **English only.** No language pickers; other languages are left out of the APK.
 - **Simpler screens.** No Ideas tab, no "Describe a new face" in the avatar studio.
 - **Chat background** is any color, picked on a gradient bar.
-- **Reply to a message.** Hold a message, tap *Reply*, and the next message carries the quote.
+- **Reply to a message.** Hold a message, tap *Reply*, and the next message carries the quote. Pictures and videos in a reply can be held too; the quote names the file.
+- **Delete one message.** Hold a message (or select text in a reply) and tap *Delete message*. An agent reply goes with its steps; the rest of the chat stays.
+- **Quieter defaults.** The agent's steps are hidden and text starts at the smallest size (both in Settings → Appearance). A finished reply notifies as "Response Ready".
+- **Usage over time.** Settings → Usage adds the last 24 hours and 7 days next to all time, a trend chart per metric, spend in US dollars estimated from models.dev list prices, and what is left on OpenRouter, DeepSeek, Kimi and SiliconFlow accounts.
 - **Video through DeepInfra.** Pick a DeepInfra provider as the video model (Settings → Models) and the agent's clips go through DeepInfra's video models.
 
 The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/java/io/github/nanomuse/MakoMuse.kt), and every change to upstream code is marked `// makoMuse:` so new nanoMuse versions can be merged in. The logo is [`assets/brand/makomuse-mark.svg`](assets/brand/makomuse-mark.svg); `python3 scripts/makomuse-icons.py` writes every app icon and the logo above from it. Run it after each merge, since nanoMuse's own icons come back with upstream's `gen-android-icons.py`.

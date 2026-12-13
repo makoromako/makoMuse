@@ -67,7 +67,7 @@ fun rememberShowSteps(): State<Boolean> {
     DisposableEffect(Unit) {
         val prefs = getAppearancePrefs(context)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-            if (key == KEY_NM_SHOW_STEPS) state.value = p.getBoolean(KEY_NM_SHOW_STEPS, true)
+            if (key == KEY_NM_SHOW_STEPS) state.value = p.getBoolean(KEY_NM_SHOW_STEPS, com.openminis.app.ui.settings.MK_SHOW_STEPS_DEFAULT) // makoMuse
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }

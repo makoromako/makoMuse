@@ -169,10 +169,10 @@ fun DevicesSection(
         MuseRow(
             title = stringResource(R.string.nm_devices_web),
             icon = Icons.Outlined.Language,
-            value = consoleUrl.removePrefix("https://").removePrefix("http://"),
+            // makoMuse: the address is in the caption under the card; as a value it squeezed the row
             chevron = false,
             onClick = { copy(context, consoleUrl) },
-            trailing = { TextButton(onClick = { copy(context, consoleUrl) }) { Text(stringResource(R.string.nm_devices_web_copy), color = MuseTones.action) } },
+            trailing = { TextButton(onClick = { copy(context, consoleUrl) }) { Text(stringResource(R.string.nm_devices_web_copy), color = MuseTones.action, maxLines = 1, softWrap = false) } }, // makoMuse: one line
         )
     }
     MuseCaption(stringResource(R.string.nm_devices_web_sub, consoleUrl))

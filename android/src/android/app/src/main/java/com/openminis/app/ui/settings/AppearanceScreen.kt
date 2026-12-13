@@ -158,9 +158,11 @@ fun headerModelEnabled(context: Context): Boolean =
 // blocks, the bar over the composer that opens the Computer sheet — are on
 // by default (0.1.37); a Setting hides them for whoever only wants the line
 // under the face. A stored false wins over the default.
-const val KEY_NM_SHOW_STEPS = "nm.show_steps"  // Boolean, default true
+const val KEY_NM_SHOW_STEPS = "nm.show_steps"  // Boolean, default false in makoMuse
+// makoMuse: steps are off until the person turns them on in Appearance
+const val MK_SHOW_STEPS_DEFAULT = false
 fun showStepsEnabled(context: Context): Boolean =
-    getAppearancePrefs(context).getBoolean(KEY_NM_SHOW_STEPS, true)
+    getAppearancePrefs(context).getBoolean(KEY_NM_SHOW_STEPS, MK_SHOW_STEPS_DEFAULT)
 
 /** Font scale levels matching iOS: XS(-2) Small(-1) Default(0) Medium(1) Large(2) XL(3) */
 /**
@@ -259,7 +261,16 @@ private val languageOptions = listOf(
 )
 
 fun getAppearancePrefs(context: Context): SharedPreferences =
-    context.getSharedPreferences(PREF_APPEARANCE, Context.MODE_PRIVATE)
+    context.getSharedPreferences(PREF_APPEARANCE, Context.MODE_PRIVATE).also(::mkSeedFontDefaults) // makoMuse
+
+/** makoMuse: text starts at XS (level -2) everywhere; a size the person picked is kept. */
+const val MK_FONT_DEFAULT_LEVEL = -2
+
+private fun mkSeedFontDefaults(prefs: SharedPreferences) {
+    val keys = listOf(KEY_FONT_CHAT_INPUT, KEY_FONT_MESSAGE, KEY_FONT_APP_BASE)
+    if (keys.all(prefs::contains)) return
+    prefs.edit().apply { keys.filterNot(prefs::contains).forEach { putInt(it, MK_FONT_DEFAULT_LEVEL) } }.apply()
+}
 
 fun getThemeMode(context: Context): Int =
     getAppearancePrefs(context).getInt(KEY_THEME_MODE, 0)
@@ -294,12 +305,13 @@ fun AppearanceScreen(
     var selectedLanguage by remember { mutableStateOf(prefs.getString(KEY_LANGUAGE, "") ?: "") }
     var selectedAppIcon by remember { mutableStateOf(AppIconRepository.current(context)) }
     var headerModel by remember { mutableStateOf(prefs.getBoolean(KEY_NM_HEADER_MODEL, false)) } // nanoMuse
-    var showSteps by remember { mutableStateOf(prefs.getBoolean(KEY_NM_SHOW_STEPS, true)) } // nanoMuse: on by default
+    var showSteps by remember { mutableStateOf(prefs.getBoolean(KEY_NM_SHOW_STEPS, MK_SHOW_STEPS_DEFAULT)) } // makoMuse: off by default
     var finalReplyOnly by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.finalReplyOnly(context)) } // nanoMuse: on by default
     var showVoiceInput by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.showVoiceInputButton(context)) } // nanoMuse: off by default
     var avatarSize by remember { mutableStateOf(io.github.nanomuse.ui.avatar.AvatarSize.current(context)) } // nanoMuse
 
-    val fontsModified = chatInputLevel != 0 || messageLevel != 0 || appBaseLevel != 0
+    // makoMuse: XS is the default, so Reset appears once any size differs from it
+    val fontsModified = chatInputLevel != MK_FONT_DEFAULT_LEVEL || messageLevel != MK_FONT_DEFAULT_LEVEL || appBaseLevel != MK_FONT_DEFAULT_LEVEL
 
     val tilePurple = Color(0xFF5856D6)
     val tileBlue = Color(0xFF015CFB)
@@ -671,11 +683,12 @@ fun AppearanceScreen(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     MinisTextButton(onClick = {
-                        chatInputLevel = 0; messageLevel = 0; appBaseLevel = 0
+                        // makoMuse: reset to XS, the makoMuse default
+                        chatInputLevel = MK_FONT_DEFAULT_LEVEL; messageLevel = MK_FONT_DEFAULT_LEVEL; appBaseLevel = MK_FONT_DEFAULT_LEVEL
                         prefs.edit()
-                            .putInt(KEY_FONT_CHAT_INPUT, 0)
-                            .putInt(KEY_FONT_MESSAGE, 0)
-                            .putInt(KEY_FONT_APP_BASE, 0)
+                            .putInt(KEY_FONT_CHAT_INPUT, MK_FONT_DEFAULT_LEVEL)
+                            .putInt(KEY_FONT_MESSAGE, MK_FONT_DEFAULT_LEVEL)
+                            .putInt(KEY_FONT_APP_BASE, MK_FONT_DEFAULT_LEVEL)
                             .apply()
                     }) {
                         Text(stringResource(R.string.appearance_font_reset), color = MaterialTheme.colorScheme.error)

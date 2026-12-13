@@ -91,6 +91,7 @@ fun NmProviderErrorOrBanner(error: String, onRetry: () -> Unit, onRetryOnCloud: 
 /** *Use nanoMuse Cloud this time*: the text button the rejection cards share. */
 @Composable
 fun CloudThisTimeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (!io.github.nanomuse.MakoMuse.RELAY_MODELS) return // makoMuse: the relay hosts no models
     TextButton(onClick = onClick, modifier = modifier) {
         Icon(Icons.Outlined.CloudQueue, contentDescription = null, modifier = Modifier.size(15.dp), tint = MuseTones.action)
         Spacer(Modifier.width(5.dp))

@@ -257,14 +257,15 @@ fun CloudAccountScreen(
                     )
                     MuseRowDivider()
                     // the relay the key belongs to (0.1.38: people who run their own); changing it means signing out first
+                    // makoMuse: the address is the title, so it shortens with "…" instead of
+                    // squeezing Change into a column of letters
                     MuseRow(
-                        title = stringResource(R.string.nm_cloud_server_row),
+                        title = RelayAddress.display(NanoMuseCloud.baseUrl(context)),
                         icon = Icons.Outlined.Storage,
-                        value = RelayAddress.display(NanoMuseCloud.baseUrl(context)),
                         chevron = false,
                         trailing = {
                             TextButton(onClick = { changeServer = true }) {
-                                Text(stringResource(R.string.nm_cloud_server_change), color = MuseTones.action, fontSize = 13.sp)
+                                Text(stringResource(R.string.nm_cloud_server_change), color = MuseTones.action, fontSize = 13.sp, maxLines = 1, softWrap = false)
                             }
                         },
                         onClick = { changeServer = true },

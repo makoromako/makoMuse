@@ -111,18 +111,26 @@ internal fun DeviceConversationPanel(
     }
 
     if (!routeOnly) {
-        Text(stringResource(R.string.nm_device_chats), style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { choosingDevice = true }) {
-            Text(stringResource(R.string.nm_device_chat_start))
-        }
-        rows.forEach { row ->
-            TextButton(onClick = { selected = row.getString("id") }) {
+        // makoMuse: the page's own label and card, so the heading lines up with the others
+        io.github.nanomuse.ui.muse.MuseSectionLabel(stringResource(R.string.nm_device_chats))
+        io.github.nanomuse.ui.muse.MuseCard {
+            io.github.nanomuse.ui.muse.MuseRow(
+                title = stringResource(R.string.nm_device_chat_start),
+                titleColor = io.github.nanomuse.ui.home.MuseTones.action,
+                onClick = { choosingDevice = true },
+            )
+            rows.forEach { row ->
+                io.github.nanomuse.ui.muse.MuseRowDivider(inset = 16.dp)
                 val current = devices.find { it.id == row.optString("device") }
                 val prompt = DeviceConversations.turns(row).firstOrNull()?.optString("text")?.take(48) ?: row.getString("id").take(8)
-                Text("${deviceConversationLabel(row, current)} · $prompt", color = deviceConversationColor(row.getString("device")))
+                io.github.nanomuse.ui.muse.MuseRow(
+                    title = "${deviceConversationLabel(row, current)} · $prompt",
+                    titleColor = deviceConversationColor(row.getString("device")),
+                    onClick = { selected = row.getString("id") },
+                )
             }
         }
-        if (error && chat == null) Text(stringResource(R.string.nm_hub_err_generic), color = MaterialTheme.colorScheme.error)
+        if (error && chat == null) io.github.nanomuse.ui.muse.MuseCaption(stringResource(R.string.nm_hub_err_generic))
     }
 
     if (choosingDevice) DeviceChatStartDialog(

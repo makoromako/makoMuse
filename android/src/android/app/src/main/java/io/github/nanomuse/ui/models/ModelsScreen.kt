@@ -110,7 +110,7 @@ fun ModelsScreen(
         // hands and the side calls all read the same flag; the sign-in stays (sync, the hub).
         val cloudId = remember(config) { NanoMuseCloud.instance(context)?.id }
         val cloudInstance = config?.instances?.firstOrNull { it.id == cloudId }
-        if (cloudInstance != null && remember(config) { NanoMuseCloud.isSignedIn(context) }) {
+        if (io.github.nanomuse.MakoMuse.RELAY_MODELS && cloudInstance != null && remember(config) { NanoMuseCloud.isSignedIn(context) }) { // makoMuse: the relay hosts no models
             val cloudOn = cloudInstance.isEnabled
             // Off is refused while the chat model is still the account's and no model of the
             // person's own could take it: the switch stays on and this one sentence says why.

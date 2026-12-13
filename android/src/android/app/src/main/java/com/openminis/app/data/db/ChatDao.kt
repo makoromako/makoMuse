@@ -225,6 +225,10 @@ interface ChatDao {
     @Query("DELETE FROM messages WHERE session_id = :sessionId AND sort_order >= :keepCount")
     suspend fun deleteMessagesAfter(sessionId: String, keepCount: Int)
 
+    // makoMuse: delete chosen rows (one message, or the rows of one agent reply)
+    @Query("DELETE FROM messages WHERE session_id = :sessionId AND id IN (:ids)")
+    suspend fun mkDeleteMessagesById(sessionId: String, ids: List<String>)
+
     @Query("SELECT COUNT(*) FROM messages")
     suspend fun totalMessageCount(): Int
 

@@ -75,11 +75,12 @@ class BackgroundTaskNotifier(
                 val session = chatRepository.getSession(sessionId)
                 val rawTitle = session?.title?.takeIf { it.isNotBlank() }
                     ?: context.getString(R.string.notif_task_completed_default_title)
-                val title = if (isError) "❌ $rawTitle" else rawTitle
+                // makoMuse: a finished reply says "Response Ready" rather than the chat's name
+                val title = if (isError) "❌ $rawTitle" else context.getString(R.string.mk_notif_reply_title)
                 val body = if (isError) {
                     context.getString(R.string.notif_task_failed_body)
                 } else {
-                    context.getString(R.string.notif_task_completed_body)
+                    context.getString(R.string.mk_notif_reply_body)
                 }
                 // nanoMuse: the Feed runner owns its notice, including quiet results. Private goals stay in-app.
                 if (io.github.nanomuse.feed.FeedFlow.isFeedSession(context, sessionId) ||
