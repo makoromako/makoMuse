@@ -45,15 +45,17 @@ say "Upgrading every Termux package"
 # Termux is a rolling release and doesn't support partial upgrades: installing new packages on
 # top of old ones breaks them (a new libcurl on an old OpenSSL stops git with "cannot locate
 # symbol"). Changed config files take the new version too (the old one is kept as .dpkg-old),
-# so nothing stops to ask.
-pkg update -y
-DEBIAN_FRONTEND=noninteractive apt-get -y \
-    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confnew full-upgrade
+# so nothing stops to ask. apt rather than pkg: pkg picks a mirror with curl, which is exactly
+# what a partial upgrade breaks, while apt downloads on its own.
+export DEBIAN_FRONTEND=noninteractive
+APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confnew)
+apt-get update
+apt-get "${APT_OPTS[@]}" full-upgrade
 
 say "Installing Termux packages"
-pkg install -y python python-pip python-cryptography git curl procps nano sqlite
+apt-get "${APT_OPTS[@]}" install python python-pip python-cryptography git curl procps nano sqlite
 python --version
-# Termux refuses `pip install --upgrade pip`; pip is updated with pkg.
+# Termux refuses `pip install --upgrade pip`; pip is updated with Termux's packages.
 
 say "Installing the relay's Python packages (pydantic-core prebuilt from the Termux User Repository)"
 pip install --upgrade \

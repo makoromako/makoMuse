@@ -120,7 +120,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
 | `/healthz` answers on the phone, not from the laptop | Tailscale off on one side, or the name doesn't resolve | Check both devices in Tailscale; try the `100.x` address |
 | pip starts compiling `pydantic-core`, or finds no matching version | No Termux wheel for that version yet | Try again later, or `pkg install rust` and install without the extra index (slow) |
 | `ModuleNotFoundError` after `pkg upgrade` | Python moved to a new minor version | Run `install-relay.sh` again |
-| `CANNOT LINK EXECUTABLE` ... `cannot locate symbol`, for example when git or curl runs | Termux's packages are partly upgraded | `yes \| pkg upgrade`, then run `install-relay.sh` again |
+| `CANNOT LINK EXECUTABLE` ... `cannot locate symbol`, for example when git or curl runs | Termux's packages are partly upgraded | `apt update && apt full-upgrade -y` (`pkg` needs curl, so it fails too), then run `install-relay.sh` again |
 | An allowed person can't sign in | Typo in `ALLOWED_IDENTIFIERS` | Fix `.env`, then `pkill -f nanomuse-cloud` |
 | Pictures in synced chats show only as file names on other devices | `RECORD_TURNS=0` keeps no files | Expected with this setup |
 | Chat fails with "no model key configured" | The app is using one of the relay's listed models | Pick your own provider for chat |
