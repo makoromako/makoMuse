@@ -20,6 +20,7 @@ import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 class CloudCapacityRefreshTest {
     @Test fun `hourly refresh changes capacities without erasing other model metadata`() = runBlocking {
+        org.junit.Assume.assumeTrue(io.github.nanomuse.MakoMuse.RELAY_MODELS) // makoMuse: MakoRelayModelsTest
         val server = MockWebServer()
         server.start()
         try {
