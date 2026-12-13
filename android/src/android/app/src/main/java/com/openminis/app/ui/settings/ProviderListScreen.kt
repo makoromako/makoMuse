@@ -70,7 +70,9 @@ fun ProviderListScreen(
     onVoiceServiceClick: (String) -> Unit = {},
 ) {
     val config by providerRepository.config.collectAsState()
-    val instances = config.instances
+    // makoMuse: the relay's entry only holds the sign-in key (no models), so it is not listed
+    val relayId = io.github.nanomuse.cloud.NanoMuseCloud.instance(LocalContext.current)?.id
+    val instances = config.instances.filterNot { it.id == relayId }
     val groupedInstances = instances.groupBy { it.providerType }
     val context = LocalContext.current
 

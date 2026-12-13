@@ -814,7 +814,7 @@ object NanoMuseCloud {
 
         // The models the relay serves — same `/v1/models` call every provider gets; the relay
         // includes modalities so the picture model is recognised as one.
-        runCatching { repo.refreshModels(inst) }
+        if (io.github.nanomuse.MakoMuse.RELAY_MODELS) runCatching { repo.refreshModels(inst) } // makoMuse: no relay models
         // makoMuse: no "Relay" model group and no default chat model on the relay
         if (io.github.nanomuse.MakoMuse.RELAY_MODELS) provisionDefaults(context, repo, inst, reply.optJSONArray("models"))
         // the menu as sent with the key; the catalog beyond it comes with the first /v1/models
@@ -1061,6 +1061,16 @@ object NanoMuseCloud {
      * carry none of this: OpenMinis reads `/v1/models` as any provider's list.
      */
     private suspend fun syncModels(context: Context, apiKey: String) {
+        // makoMuse: your relay hosts no models. Its entry keeps an empty list, which also clears
+        // what an earlier build fetched (the relay's old default, Qwen 3.6 27B).
+        if (!io.github.nanomuse.MakoMuse.RELAY_MODELS) {
+            val inst = instance(context) ?: return
+            val repository = repo(context) ?: return
+            if (repository.config.value.modelEntries.any { it.providerInstanceId == inst.id }) {
+                repository.replaceEntries(inst.id, emptyList())
+            }
+            return
+        }
         val reply = call(context, "GET", "/v1/models", null, token = apiKey)
         rememberModels(context, reply.optJSONArray("data"), stamp = true)
         val models = reply.optJSONArray("data") ?: return
