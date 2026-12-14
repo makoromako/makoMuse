@@ -88,6 +88,7 @@ import io.github.nanomuse.avatar.ImageGen
 import io.github.nanomuse.ui.home.MuseTones
 import io.github.nanomuse.ui.home.avatarDiscColor
 import io.github.nanomuse.ui.sysfiles.MuseTopBar
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 const val ROUTE_AVATAR_STUDIO = "nanomuse/avatar"
