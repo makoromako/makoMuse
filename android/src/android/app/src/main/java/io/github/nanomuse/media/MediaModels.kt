@@ -89,7 +89,9 @@ object MediaModels {
         return repo.config.value.instances.filter { inst ->
             inst.isEnabled && inst.credentialType == ProviderCredential.apiKey && (
                 // makoMuse: DeepInfra's video models, through MakoDeepInfraVideo
-                MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst)) || (
+                MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst)) ||
+                // makoMuse: OpenRouter's video models, through MakoOpenRouterMedia
+                MakoOpenRouterMedia.speaks(inst) || (
                 (VideoGen.speaksDashScope(ImageGen.baseUrlOf(inst)) ||
                     (inst.id == cloudId && relayCanVideo)) &&
                 // C11: the catalogue's word on the vendor (Bailian has video models; a gateway on the same host is not gated)
@@ -115,6 +117,7 @@ object MediaModels {
     /** The video model nanoMuse would pick for [inst]: the catalogue's `defaults.video` for its vendor, else Wan 2.2 Flash. */
     fun defaultVideoModel(context: Context, inst: ProviderInstance): String =
         (if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst))) MakoDeepInfraVideo.DEFAULT_MODEL else null) ?: // makoMuse
+        (if (MakoOpenRouterMedia.speaks(inst)) MakoOpenRouterMedia.DEFAULT_VIDEO_MODEL else null) ?: // makoMuse
         hostedVideoModels(context, inst)?.firstOrNull() ?: io.github.nanomuse.models.ModelSlots.defaultOf(context, inst, io.github.nanomuse.models.ModelSlots.Slot.VIDEO) ?: DEFAULT_VIDEO_MODEL
 
     /**
@@ -226,6 +229,8 @@ object MediaModels {
     fun videoCheckIsFresh(context: Context, inst: ProviderInstance): Boolean {
         if (hostedVideoModels(context, inst) != null) return true
         val p = prefs(context)
+        // makoMuse: OpenRouter lists its video models itself; a day-old list is asked again
+        if (MakoOpenRouterMedia.speaks(inst)) return System.currentTimeMillis() - p.getLong(KEY_VIDEO_CHECKED + inst.id, 0L) < VIDEO_CHECK_TTL_MS
         return System.currentTimeMillis() - p.getLong(KEY_VIDEO_CHECKED + inst.id, 0L) < VIDEO_CHECK_TTL_MS &&
             p.getString(KEY_VIDEO_CANDIDATES + inst.id, null) == JSONArray(videoCandidates(context, inst)).toString()
     }
@@ -246,7 +251,12 @@ object MediaModels {
         // makoMuse: DeepInfra has no free way to ask; every known model is offered and the call itself tells
         val deepInfra = MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(inst))
         if (deepInfra) reached = true
-        val found = if (deepInfra) candidates else candidates.filter { model ->
+        // makoMuse: OpenRouter answers with its list of video models (/api/v1/videos/models)
+        val openRouter = if (MakoOpenRouterMedia.speaks(inst)) {
+            MakoOpenRouterMedia.videoModels(key)?.filter { it.usable }?.map { it.id }.also { if (it != null) reached = true }
+                ?: return@withContext null
+        } else null
+        val found = if (openRouter != null) openRouter else if (deepInfra) candidates else candidates.filter { model ->
             val ok = VideoGen.probe(host, key, model)
             if (ok != null) reached = true
             ok == true
@@ -299,7 +309,7 @@ object MediaModels {
             video?.studioUrl?.let { append("For this Cloud video model, link the user to ").append(it).append(" to provide their portrait, storyboard and WAV voice reference.\n") }
             if (video == null) {
                 append("- No video model is set: the avatar stays as still pictures, and clips cannot be made. If asked, explain that clips need a provider with video models ")
-                append("(DeepInfra: a video model such as Wan-AI/Wan2.2-T2V-A14B; or Alibaba Cloud Bailian: a Wan video model such as wan2.2-i2v-flash; picked in the setting) and give the link [Image & video models](").append(DEEP_LINK).append(").")
+                append("(OpenRouter: a video model such as alibaba/wan-3.0; DeepInfra: a video model such as Wan-AI/Wan2.2-T2V-A14B; or Alibaba Cloud Bailian: a Wan video model such as wan2.2-i2v-flash; picked in the setting) and give the link [Image & video models](").append(DEEP_LINK).append(").")
             }
         }.trimEnd()
     }

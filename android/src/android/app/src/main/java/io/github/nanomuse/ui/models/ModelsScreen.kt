@@ -169,15 +169,12 @@ fun ModelsScreen(
                 }
             }
         }
-        SettingsSection(footer = stringResource(R.string.nm_models_media_more_sub)) {
+        // makoMuse: no "More picture and clip options" row or its caption; the pickers above hold every choice
+        SettingsSection {
             SettingsRow(
                 title = stringResource(R.string.nm_media_add_provider),
                 onClick = onAddProvider,
                 showChevron = true,
-            )
-            SettingsRow(
-                title = stringResource(R.string.nm_models_media_more),
-                onClick = onOpenMedia,
                 showDivider = false,
             )
         }

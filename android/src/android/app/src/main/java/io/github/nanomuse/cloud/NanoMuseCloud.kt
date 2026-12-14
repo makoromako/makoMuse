@@ -288,6 +288,7 @@ object NanoMuseCloud {
         prefs(context).edit().apply {
             if (url.isNullOrBlank() || url.trim().trimEnd('/') == DEFAULT_BASE) remove(KEY_BASE) else putString(KEY_BASE, url.trim().trimEnd('/'))
         }.apply()
+        MakoRelayStatus.reset() // makoMuse: a check of the old address says nothing about the new one
     }
 
     /** Every build may point at another relay now (0.1.38); kept for the callers that asked. */

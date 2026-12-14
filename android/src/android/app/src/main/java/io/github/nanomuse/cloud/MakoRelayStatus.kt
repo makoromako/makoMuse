@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,9 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
-import io.github.nanomuse.hub.Hub
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,17 +28,19 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /**
- * makoMuse: whether your relay can be reached, for the green or red dot shown while signed in.
- * The Hub's open socket already says yes; without it, `GET /healthz` is asked every 15 seconds
- * while a dot is on screen (every minute once it answers).
+ * makoMuse: whether your relay answered the last time you asked. Nothing is asked on its own:
+ * the dot is grey until *Check* on the Relay page asks `GET <relay>/healthz`, then green or red
+ * until the next check (or until the app is closed).
  */
 object MakoRelayStatus {
 
-    enum class State { CHECKING, ONLINE, OFFLINE }
+    enum class State { NOT_CHECKED, CHECKING, ONLINE, OFFLINE }
 
-    private val _reachable = MutableStateFlow<Boolean?>(null)
-    /** The last answer from the relay; null before the first one. Shared by every dot. */
-    val reachable: StateFlow<Boolean?> = _reachable.asStateFlow()
+    /** One answer: the state and when it came (ms; 0 before any check). */
+    data class Result(val state: State, val at: Long = 0L)
+
+    private val _result = MutableStateFlow(Result(State.NOT_CHECKED))
+    val result: StateFlow<Result> = _result.asStateFlow()
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -51,49 +50,40 @@ object MakoRelayStatus {
             .build()
     }
 
-    /** Asks `<relay>/healthz` and records the answer. */
-    suspend fun probe(baseUrl: String): Boolean {
+    /** Asks `<relay>/healthz` once and records the answer. */
+    suspend fun check(baseUrl: String): State {
+        _result.value = Result(State.CHECKING, _result.value.at)
         val ok = withContext(Dispatchers.IO) {
             runCatching {
                 val req = Request.Builder().url(baseUrl.trimEnd('/') + "/healthz").get().build()
                 client.newCall(req).execute().use { it.isSuccessful }
             }.getOrDefault(false)
         }
-        _reachable.value = ok
-        return ok
+        val state = if (ok) State.ONLINE else State.OFFLINE
+        _result.value = Result(state, System.currentTimeMillis())
+        return state
     }
 
-    fun state(hubConnected: Boolean, reachable: Boolean?): State = when {
-        hubConnected || reachable == true -> State.ONLINE
-        reachable == null -> State.CHECKING
-        else -> State.OFFLINE
-    }
+    /** Forgets the last answer (a new relay address or a sign-out makes it stale). */
+    fun reset() { _result.value = Result(State.NOT_CHECKED) }
 }
 
-/** makoMuse: the relay's state while signed in, kept fresh while on screen; null when signed out. */
+/** makoMuse: the last check's result while signed in; null when signed out. Asks nothing. */
 @Composable
-fun rememberRelayState(): MakoRelayStatus.State? {
+fun rememberRelayResult(): MakoRelayStatus.Result? {
     val context = LocalContext.current
     val signedIn by NanoMuseCloud.signedIn(context).collectAsState()
-    val hubConnected by Hub.connected.collectAsState()
-    val reachable by MakoRelayStatus.reachable.collectAsState()
-    LaunchedEffect(signedIn, hubConnected) {
-        if (signedIn != true || hubConnected) return@LaunchedEffect
-        while (true) {
-            val ok = MakoRelayStatus.probe(NanoMuseCloud.baseUrl(context))
-            delay(if (ok) 60_000L else 15_000L)
-        }
-    }
-    return if (signedIn == true) MakoRelayStatus.state(hubConnected, reachable) else null
+    val result by MakoRelayStatus.result.collectAsState()
+    return if (signedIn == true) result else null
 }
 
-/** makoMuse: green when the relay answers, red when it cannot be reached, grey while checking. */
+/** makoMuse: green when the last check reached the relay, red when it did not, grey otherwise. */
 @Composable
 fun RelayStatusDot(state: MakoRelayStatus.State, modifier: Modifier = Modifier, size: Dp = 8.dp) {
     val color = when (state) {
         MakoRelayStatus.State.ONLINE -> Color(0xFF34C759)
         MakoRelayStatus.State.OFFLINE -> Color(0xFFFF3B30)
-        MakoRelayStatus.State.CHECKING -> MaterialTheme.colorScheme.outlineVariant
+        MakoRelayStatus.State.NOT_CHECKED, MakoRelayStatus.State.CHECKING -> MaterialTheme.colorScheme.outlineVariant
     }
     val label = stringResource(relayStateLabel(state))
     Box(
@@ -109,4 +99,5 @@ fun relayStateLabel(state: MakoRelayStatus.State): Int = when (state) {
     MakoRelayStatus.State.ONLINE -> R.string.mk_relay_online
     MakoRelayStatus.State.OFFLINE -> R.string.mk_relay_offline
     MakoRelayStatus.State.CHECKING -> R.string.mk_relay_checking
+    MakoRelayStatus.State.NOT_CHECKED -> R.string.mk_relay_not_checked
 }

@@ -181,6 +181,10 @@ object VideoGen {
         if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(ep.instance))) {
             return@withContext MakoDeepInfraVideo.generate(ep.apiKey, ep.model, prompt, pngBytes(fitFrame(image)), onProgress)
         }
+        // makoMuse: an OpenRouter provider runs a job of its own (/api/v1/videos)
+        if (MakoOpenRouterMedia.speaks(ep.instance)) {
+            return@withContext MakoOpenRouterMedia.generateVideo(ep.apiKey, ep.model, prompt, pngBytes(fitFrame(image)), seconds, null, onProgress)
+        }
         onProgress(Progress.Uploading)
         val model = modelFor(ep.model, fromImage = true)
         val png = pngBytes(fitFrame(image))
@@ -204,6 +208,10 @@ object VideoGen {
         // makoMuse: a DeepInfra provider answers in one call of its own
         if (MakoDeepInfraVideo.speaks(ImageGen.baseUrlOf(ep.instance))) {
             return@withContext MakoDeepInfraVideo.generate(ep.apiKey, ep.model, prompt, null, onProgress)
+        }
+        // makoMuse: an OpenRouter provider runs a job of its own (/api/v1/videos)
+        if (MakoOpenRouterMedia.speaks(ep.instance)) {
+            return@withContext MakoOpenRouterMedia.generateVideo(ep.apiKey, ep.model, prompt, null, seconds, ratio, onProgress)
         }
         val model = modelFor(ep.model, fromImage = false)
         val task = createTask(ep, textToVideoBody(model, prompt, seconds, ratio), ossInput = false)

@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -238,16 +239,36 @@ fun CloudAccountScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            // makoMuse: whether your relay answers right now, as a dot and in words
-                            io.github.nanomuse.cloud.rememberRelayState()?.let { st ->
-                                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    io.github.nanomuse.cloud.RelayStatusDot(st)
-                                    Spacer(Modifier.width(6.dp))
+                        }
+                    }
+                    // makoMuse: the relay check: grey until you tap Check, then green or red
+                    io.github.nanomuse.cloud.rememberRelayResult()?.let { r ->
+                        MuseRowDivider(inset = 16.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            io.github.nanomuse.cloud.RelayStatusDot(r.state)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(io.github.nanomuse.cloud.relayStateLabel(r.state)), style = MaterialTheme.typography.bodyMedium)
+                                if (r.at > 0L) {
                                     Text(
-                                        stringResource(io.github.nanomuse.cloud.relayStateLabel(st)),
+                                        stringResource(R.string.mk_relay_checked_at, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(r.at))),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                }
+                            }
+                            val checking = r.state == io.github.nanomuse.cloud.MakoRelayStatus.State.CHECKING
+                            TextButton(
+                                enabled = !checking,
+                                onClick = { scope.launch { io.github.nanomuse.cloud.MakoRelayStatus.check(NanoMuseCloud.baseUrl(context)) } },
+                            ) {
+                                if (checking) {
+                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Text(stringResource(R.string.mk_relay_check), maxLines = 1, softWrap = false)
                                 }
                             }
                         }

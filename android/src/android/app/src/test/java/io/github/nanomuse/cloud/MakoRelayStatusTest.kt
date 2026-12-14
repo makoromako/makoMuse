@@ -4,15 +4,12 @@ import io.github.nanomuse.cloud.MakoRelayStatus.State
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** makoMuse: which colour the relay dot shows. */
+/** makoMuse: the relay dot stays grey until a check is made. */
 class MakoRelayStatusTest {
     @Test
-    fun an_open_hub_socket_is_enough() = assertEquals(State.ONLINE, MakoRelayStatus.state(hubConnected = true, reachable = false))
-
-    @Test
-    fun healthz_decides_without_the_hub() {
-        assertEquals(State.ONLINE, MakoRelayStatus.state(hubConnected = false, reachable = true))
-        assertEquals(State.OFFLINE, MakoRelayStatus.state(hubConnected = false, reachable = false))
-        assertEquals(State.CHECKING, MakoRelayStatus.state(hubConnected = false, reachable = null))
+    fun grey_until_checked() {
+        MakoRelayStatus.reset()
+        assertEquals(State.NOT_CHECKED, MakoRelayStatus.result.value.state)
+        assertEquals(0L, MakoRelayStatus.result.value.at)
     }
 }

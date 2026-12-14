@@ -131,6 +131,10 @@ object ImageGen {
      */
     fun availableModels(context: Context, instance: ProviderInstance): List<String> {
         var ids = imageEntries(context, instance).map { it.model.id }.distinct()
+        // makoMuse: OpenRouter's /models leaves out picture-only models; its picture list has them all
+        if (io.github.nanomuse.media.MakoOpenRouterMedia.speaks(instance)) {
+            ids = (ids + io.github.nanomuse.media.MakoOpenRouterMedia.cachedImageModels(context, instance).orEmpty()).distinct()
+        }
         if (instance.id == NanoMuseCloud.instance(context)?.id) {
             ids = RelayMediaPolicy.available(
                 NanoMuseCloud.baseUrl(context),
@@ -266,6 +270,10 @@ object ImageGen {
         // Model Studio's OpenAI-compatible host has no `images/generations` (the public one
         // answers 404 to every model); its native endpoint draws with the same key.
         if (ep.isDashScope) return@withContext generateDashScope(ep, prompt, size)
+        // makoMuse: OpenRouter draws through its own picture API (/api/v1/images)
+        if (io.github.nanomuse.media.MakoOpenRouterMedia.speaks(ep.instance)) return@withContext openRouter {
+            io.github.nanomuse.media.MakoOpenRouterMedia.generateImage(ep.apiKey, ep.model, prompt, size)
+        }
         val response = try {
             ImageModelRequests.request(provider(context, ep, ep.model), prompt, size)
         } catch (e: ImageGenException) {
@@ -283,6 +291,10 @@ object ImageGen {
     suspend fun edit(context: Context, ep: Endpoint, image: Bitmap, instruction: String): Bitmap = withContext(Dispatchers.IO) {
         if (ep.isDashScope) return@withContext editDashScope(ep, image, instruction)
         val png = pngBytes(image)
+        // makoMuse: OpenRouter edits through the same picture API, the picture as a reference
+        if (io.github.nanomuse.media.MakoOpenRouterMedia.speaks(ep.instance)) return@withContext openRouter {
+            io.github.nanomuse.media.MakoOpenRouterMedia.generateImage(ep.apiKey, ep.model, instruction, "1024x1024", png)
+        }
         val response = try {
             // gpt-image-* edits with the same model; other hosts get the configured one.
             ImageModelRequests.request(
@@ -299,6 +311,18 @@ object ImageGen {
         val bytes = response.mediaAttachments.firstOrNull()?.data
             ?: throw ImageGenException(response.text.take(200).ifBlank { "No image in edit response" })
         decode(bytes)
+    }
+
+    /** makoMuse: runs an OpenRouter picture call and decodes it, with the same errors as the other paths. */
+    private suspend fun openRouter(call: suspend () -> ByteArray): Bitmap {
+        val bytes = try {
+            call()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw ImageGenException(e.message ?: e.javaClass.simpleName)
+        }
+        return decode(bytes)
     }
 
     /**

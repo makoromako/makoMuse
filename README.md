@@ -20,7 +20,8 @@ What is different from nanoMuse:
 - **Quieter defaults.** The agent's steps are hidden and text starts at the smallest size (both in Settings → Appearance). A finished reply notifies as "Response Ready".
 - **Usage over time.** Settings → Usage adds the last 24 hours and 7 days next to all time, and a trend chart per metric.
 - **Relay first.** A fresh install opens on the relay sign-in; *I have my own API key* is the other way in.
-- **Relay status.** While signed in, a dot by the agent's name, on Settings → Relay and on the Relay page is green when your relay answers and red when it cannot be reached.
+- **Relay status.** While signed in, a dot on Settings → Relay and on the Relay page shows the last check: grey until you tap *Check* on the Relay page, then green when your relay answered and red when it could not be reached. Nothing is checked on its own.
+- **OpenRouter pictures and clips.** The picture picker lists every OpenRouter image model (its own list, read once a day), and OpenRouter's video models can be chosen for clips; they run through OpenRouter's picture and video APIs.
 - **Video through DeepInfra.** Pick a DeepInfra provider as the video model (Settings → Models) and the agent's clips go through DeepInfra's video models.
 
 The switches live in one file, [`MakoMuse.kt`](android/src/android/app/src/main/java/io/github/nanomuse/MakoMuse.kt), and every change to upstream code is marked `// makoMuse:` so new nanoMuse versions can be merged in. The logo is [`assets/brand/makomuse-mark.svg`](assets/brand/makomuse-mark.svg); `python3 scripts/makomuse-icons.py` writes every app icon and the logo above from it. Run it after each merge, since nanoMuse's own icons come back with upstream's `gen-android-icons.py`.

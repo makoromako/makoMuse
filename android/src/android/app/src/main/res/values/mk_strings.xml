@@ -39,4 +39,7 @@
     <string name="mk_relay_online">Relay online</string>
     <string name="mk_relay_offline">Can\'t reach your relay</string>
     <string name="mk_relay_checking">Checking your relay</string>
+    <string name="mk_relay_not_checked">Not checked</string>
+    <string name="mk_relay_check">Check</string>
+    <string name="mk_relay_checked_at">Checked at %1$s</string>
 </resources>

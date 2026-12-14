@@ -100,6 +100,23 @@ fun SlotPickerScreen(slot: Slot, onBack: () -> Unit, onAddProvider: () -> Unit) 
         }
     }
 
+    // makoMuse: OpenRouter's picture models come from its own picture list, read once a day per key
+    if (slot == Slot.IMAGE) {
+        LaunchedEffect(Unit) {
+            val stale = io.github.nanomuse.avatar.ImageGen.eligibleInstances(context).filter {
+                io.github.nanomuse.media.MakoOpenRouterMedia.speaks(it) && !io.github.nanomuse.media.MakoOpenRouterMedia.imageListIsFresh(context, it)
+            }
+            if (stale.isEmpty()) return@LaunchedEffect
+            checking = true
+            stale.forEach { inst ->
+                val key = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repo?.usableApiKey(inst) }
+                if (key != null) runCatching { io.github.nanomuse.media.MakoOpenRouterMedia.refreshImageModels(context, inst, key) }
+            }
+            checking = false
+            tick++
+        }
+    }
+
     SettingsScaffold(title = stringResource(slotTitle(slot)), onBack = onBack) {
         Text(
             text = stringResource(slotSubtitle(slot)),
