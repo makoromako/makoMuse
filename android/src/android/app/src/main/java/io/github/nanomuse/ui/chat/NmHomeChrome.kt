@@ -100,7 +100,8 @@ fun NmAssistantBubble(
                 .background(ChatColors.assistantBubble)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            content()
+            // makoMuse: words that read on a bubble colour of your own
+            MakoAgentBubbleInk(content)
         }
     }
 }

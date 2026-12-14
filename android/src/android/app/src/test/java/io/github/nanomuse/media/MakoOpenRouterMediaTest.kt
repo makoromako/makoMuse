@@ -47,6 +47,16 @@ class MakoOpenRouterMediaTest {
     }
 
     @Test
+    fun json_keeps_slashes_plain() {
+        val body = org.json.JSONObject().put("url", "data:image/png;base64,ab/cd+ef==").put("path", "a\\/b")
+        val out = MakoOpenRouterMedia.plainJson(body)
+        assertTrue(out.contains("data:image/png;base64,ab/cd+ef=="))
+        assertFalse(out.contains("image\\/png"))
+        // a real backslash before a slash survives the swap
+        assertEquals("a\\/b", org.json.JSONObject(out).getString("path"))
+    }
+
+    @Test
     fun aspect_from_size() {
         assertEquals("1:1", MakoOpenRouterMedia.aspectOf("1024x1024"))
         assertEquals("2:3", MakoOpenRouterMedia.aspectOf("1024x1536"))

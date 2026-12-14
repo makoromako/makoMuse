@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import kotlinx.coroutines.launch
 
 /**
  * makoMuse: what holding a picture or video in an agent reply can do. The chat screen provides
@@ -49,11 +51,13 @@ class MakoMediaHoldState(val modifier: Modifier, val menu: @Composable () -> Uni
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun rememberMakoMediaHold(kind: String, url: String, messageId: String?, onTap: (() -> Unit)?): MakoMediaHoldState {
+fun rememberMakoMediaHold(kind: String, url: String, messageId: String?, onTap: (() -> Unit)?, file: java.io.File? = null): MakoMediaHoldState {
     val actions = LocalMakoMediaActions.current
         ?: return MakoMediaHoldState(if (onTap != null) Modifier.clickable { onTap() } else Modifier) {}
     var menu by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val modifier = Modifier.combinedClickable(
         onClick = { onTap?.invoke() },
         onLongClick = {
@@ -72,6 +76,17 @@ fun rememberMakoMediaHold(kind: String, url: String, messageId: String?, onTap: 
                 },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
+            // Save to device: the file as it is, into Pictures or Movies/makoMuse
+            if (file != null || url.startsWith("https://") || url.startsWith("http://")) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mk_save_to_device)) },
+                    onClick = {
+                        menu = false
+                        scope.launch { io.github.nanomuse.media.MakoSaveMedia.saveAndTell(context, file, url) }
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+            }
             val delete = actions.onDelete
             if (delete != null && messageId != null) {
                 DropdownMenuItem(
@@ -93,9 +108,10 @@ fun MakoMediaHold(
     url: String,
     messageId: String?,
     onTap: (() -> Unit)?,
+    file: java.io.File? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val hold = rememberMakoMediaHold(kind, url, messageId, onTap)
+    val hold = rememberMakoMediaHold(kind, url, messageId, onTap, file)
     Box {
         content(hold.modifier)
         hold.menu()

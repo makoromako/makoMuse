@@ -159,7 +159,8 @@ fun MinisTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val typography = scaledTypography(fontScale)
-    val chatPalette = if (darkTheme) DarkChatPalette else LightChatPalette
+    // makoMuse: with the bubble colours chosen under Settings → Appearance
+    val chatPalette = io.github.nanomuse.ui.chat.rememberMakoBubblePalette(if (darkTheme) DarkChatPalette else LightChatPalette)
 
     MaterialTheme(
         colorScheme = colorScheme,

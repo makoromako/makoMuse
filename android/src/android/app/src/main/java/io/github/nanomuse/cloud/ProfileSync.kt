@@ -145,7 +145,7 @@ object ProfileSync {
             // it is the plain default (nothing worth telling the other devices) — and so do
             // its connections, if it has any
             val name = SoulStore.load(context)?.metadata?.name.orEmpty()
-            if (AvatarStore.current.value != null || AvatarStore.emoji.value != null || (name.isNotBlank() && name != "makoMuse") || SharedConnectors.mine(context).length() > 0) push(context)
+            if (AvatarStore.current.value != null || AvatarStore.emoji.value != null || (name.isNotBlank() && name != io.github.nanomuse.MakoMuse.AGENT_NAME && !io.github.nanomuse.MakoMuse.isOldDefaultAgentName(name)) || SharedConnectors.mine(context).length() > 0) push(context)
             return
         }
         if (rev <= known) {
@@ -153,7 +153,8 @@ object ProfileSync {
             if (connectorsStamp(context) != prefs(context).getString(KEY_PUSHED_CONNECTORS, null)) push(context)
             return
         }
-        val name = light.optString("name").trim()
+        // makoMuse: an old default name from the account ("makoMuse") is not a choice; the agent stays Moo
+        val name = light.optString("name").trim().takeUnless { io.github.nanomuse.MakoMuse.isOldDefaultAgentName(it) }.orEmpty()
         val avatar = light.optString("avatar")
         applying = true
         try {
@@ -251,7 +252,7 @@ object ProfileSync {
 
     private fun push(context: Context) {
         val account = account(context)
-        val name = SoulStore.load(context)?.metadata?.name?.takeIf { it.isNotBlank() } ?: "makoMuse"
+        val name = SoulStore.load(context)?.metadata?.name?.takeIf { it.isNotBlank() } ?: io.github.nanomuse.MakoMuse.AGENT_NAME
         val p = prefs(context)
         val stamp = faceStamp()
         // A phone that never pushed or pulled and wears no face has nothing to say about the

@@ -1953,7 +1953,7 @@ private fun RenderBlock(block: MdBlock) {
                     .build()
             }
             // makoMuse: a hold offers Reply and Delete message
-            io.github.nanomuse.ui.chat.MakoMediaHold(kind = "Image", url = block.url, messageId = ambientMessageId, onTap = onTap) { mkGestures ->
+            io.github.nanomuse.ui.chat.MakoMediaHold(kind = "Image", url = block.url, messageId = ambientMessageId, onTap = onTap, file = file) { mkGestures ->
             SubcomposeAsyncImage(
                 model = imageRequest,
                 contentDescription = block.alt,
@@ -2378,6 +2378,7 @@ private fun RenderMdVideo(block: MdBlock.Video) {
             android.util.Log.d("MdStream", "open fullscreen video for ${file.absolutePath}")
             showPlayer = true
         }) else null,
+        file = file,
     )
 
     val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = file?.absolutePath) {

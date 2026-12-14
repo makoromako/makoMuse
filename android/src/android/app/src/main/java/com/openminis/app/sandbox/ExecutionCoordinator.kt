@@ -120,6 +120,9 @@ object ExecutionCoordinator {
                 lineCallback = lineCallback,
             )
 
+            // makoMuse: pictures, clips and sounds the command wrote into a mounted folder show in the Gallery
+            io.github.nanomuse.sandbox.MakoMounts.indexNewMedia(appContext, shell.mkExternalMounts(), startTime)
+
             val durationMs = System.currentTimeMillis() - startTime
             val sanitized = TerminalSanitizer.sanitize(rawOutput)
             val truncated = TerminalSanitizer.truncateIfNeeded(sanitized)
@@ -141,7 +144,8 @@ object ExecutionCoordinator {
     private suspend fun getOrCreateShell(sessionId: String): PersistentShell {
         // Fast path: existing alive shell
         val existing = shells[sessionId]
-        if (existing != null && existing.isAlive) {
+        // makoMuse: a shell started before a folder was mounted (or unmounted) is started again
+        if (existing != null && existing.isAlive && io.github.nanomuse.sandbox.MakoMounts.isCurrent(existing)) {
             Log.w(TAG, "[diag] reuse existing shell for sessionId=$sessionId attachmentsMount=${existing.debugBindMount("/var/minis/attachments")}")
             return existing
         }
@@ -150,7 +154,7 @@ object ExecutionCoordinator {
         return globalLock.withLock {
             // Double-check after acquiring lock
             val recheck = shells[sessionId]
-            if (recheck != null && recheck.isAlive) {
+            if (recheck != null && recheck.isAlive && io.github.nanomuse.sandbox.MakoMounts.isCurrent(recheck)) { // makoMuse
                 Log.w(TAG, "[diag] reuse existing shell (post-lock) for sessionId=$sessionId attachmentsMount=${recheck.debugBindMount("/var/minis/attachments")}")
                 return@withLock recheck
             }
@@ -227,11 +231,11 @@ object ExecutionCoordinator {
         // path (debug.ls, file_read, …) but does NOT feed the live PRoot argv.
         // Skip entries whose SAF tree URI didn't decode to a POSIX path
         // (cloud providers, unmounted removable storage).
-        PRootKernel.mountedFoldersStore?.entries?.value?.forEach { entry ->
-            val host = entry.resolvedHostPath ?: return@forEach
-            val linuxPath = "/var/minis/mounts/${entry.name}"
-            mounts[linuxPath] = host
-        }
+        // makoMuse: the folders as the file tools see them (PRootKernel.bindMounts first), so the
+        // shell and the file tools never disagree; what was written to a stand-in while it was
+        // not bound moves to the folder on the phone before the bind hides it.
+        mounts.putAll(io.github.nanomuse.sandbox.MakoMounts.desired())
+        io.github.nanomuse.sandbox.MakoMounts.rescueStranded(appContext)
 
         return mounts
     }

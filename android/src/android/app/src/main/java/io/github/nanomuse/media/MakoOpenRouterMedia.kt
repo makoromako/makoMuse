@@ -68,7 +68,7 @@ object MakoOpenRouterMedia {
             .header("Authorization", "Bearer $key")
             .header("Content-Type", "application/json")
             .header("X-Title", "makoMuse App")
-            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .post(plainJson(body).toRequestBody("application/json".toMediaType()))
             .build()
         return http.newCall(req).execute().use { r ->
             val text = r.body?.string().orEmpty()
@@ -284,6 +284,30 @@ object MakoOpenRouterMedia {
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             r.body?.bytes() ?: ByteArray(0)
         }
+    }
+
+    /**
+     * The body as JSON with its slashes left plain. Android's org.json writes every `/` as `\/`,
+     * which JSON allows, but OpenRouter reads a reference picture's data URL without undoing it
+     * and refuses `image\/png` (and the base64 after it holds slashes too). Escapes are read in
+     * pairs, so only an escaped slash changes and a real backslash (`\\`) stays as it is.
+     */
+    fun plainJson(body: JSONObject): String {
+        val s = body.toString()
+        val out = StringBuilder(s.length)
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            if (c == '\\' && i + 1 < s.length) {
+                val next = s[i + 1]
+                if (next == '/') out.append('/') else out.append(c).append(next)
+                i += 2
+            } else {
+                out.append(c)
+                i++
+            }
+        }
+        return out.toString()
     }
 
     /** OpenRouter answers errors as `{"error": {"message": …}}`. */

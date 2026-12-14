@@ -44,4 +44,16 @@
     <string name="mk_relay_stale">Last check is over 30 minutes old</string>
     <string name="mk_relay_check">Check</string>
     <string name="mk_relay_checked_at">Checked at %1$s</string>
+    <string name="mk_save_to_device">Save to device</string>
+    <string name="mk_saved_to">Saved to %1$s</string>
+    <string name="mk_save_failed">Could not save it to the device</string>
+    <string name="mk_bubble_user_title">Your bubbles</string>
+    <string name="mk_bubble_agent_title">Agent\'s bubbles</string>
+    <string name="mk_bubble_user_sample">A message from you</string>
+    <string name="mk_bubble_agent_sample">A reply from the agent</string>
+    <string name="mk_bubble_hue">Colour</string>
+    <string name="mk_bubble_saturation">Saturation</string>
+    <string name="mk_bubble_brightness">Brightness</string>
+    <string name="mk_bubble_default">Default</string>
+    <string name="mk_bubble_footer">The same colour in light and dark mode. The words on the bubble turn dark or light to stay readable.</string>
 </resources>

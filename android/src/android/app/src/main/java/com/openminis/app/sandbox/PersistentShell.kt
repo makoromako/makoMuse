@@ -59,6 +59,10 @@ class PersistentShell(
     /** [diag] Read back the mount this shell was started with (frozen at boot). */
     fun debugBindMount(linuxPath: String): String? = sessionBindMounts[linuxPath]
 
+    /** makoMuse: the mounted folders this shell was started with (`/var/minis/mounts/<name>` to host path). */
+    fun mkExternalMounts(): Map<String, String> =
+        sessionBindMounts.filterKeys { it.startsWith(io.github.nanomuse.sandbox.MakoMounts.PREFIX) }
+
     private class CommandCallback(
         val marker: String,
         val output: StringBuilder = StringBuilder(),

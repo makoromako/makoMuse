@@ -10,6 +10,12 @@ package io.github.nanomuse
 object MakoMuse {
     const val NAME = "makoMuse"
 
+    /** The agent's name until the person gives it another (the app itself stays [NAME]). */
+    const val AGENT_NAME = "Moo"
+
+    /** Names the agent wore by default before it was [AGENT_NAME]; a synced or saved one of these is not a choice. */
+    fun isOldDefaultAgentName(name: String?): Boolean = name?.trim() in setOf("makoMuse", "nanoMuse")
+
     /** Where this fork lives, for the few links that point at the project. */
     const val REPO_URL = "https://github.com/makoromako/makoMuse"
 

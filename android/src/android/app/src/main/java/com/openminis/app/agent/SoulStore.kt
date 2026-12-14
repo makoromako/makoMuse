@@ -75,7 +75,7 @@ data class SoulMetadata(
         const val DISPLAY_EMOJI = "🐾"
 
         val DEFAULT = SoulMetadata(
-            name = "makoMuse",
+            name = io.github.nanomuse.MakoMuse.AGENT_NAME, // makoMuse: the agent is Moo
             // Default emoji is intentionally empty — UI uses the fixed
             // [displayEmoji] sparkle and [SoulMDParser.serialize] no longer
             // writes the `emoji:` line. The field is kept on the struct only
@@ -317,8 +317,9 @@ object SoulStore {
      * user's display language; users extend from there. Mirrors iOS
      * `SoulStore.defaultContent` byte-for-byte (74c0daf).
      */
+    // makoMuse: the agent is Moo
     val DEFAULT_CONTENT: String = """---
-name: "makoMuse"
+name: "Moo"
 style: ""
 lang: "auto"
 ---
@@ -397,7 +398,12 @@ lang: "auto"
      * of [save] (currently only the Settings UI uses save()).
      */
     fun refreshCache(context: Context) {
-        val parsed = load(context)
+        var parsed = load(context)
+        // makoMuse: a phone still wearing an old default name ("makoMuse") becomes Moo, once
+        if (parsed != null && io.github.nanomuse.MakoMuse.isOldDefaultAgentName(parsed.metadata.name)) {
+            parsed = parsed.copy(metadata = parsed.metadata.copy(name = io.github.nanomuse.MakoMuse.AGENT_NAME))
+            runCatching { save(context, parsed) }
+        }
         _cachedMetadata.value = parsed?.metadata ?: SoulMetadata.DEFAULT
     }
 }
@@ -485,7 +491,7 @@ object SystemPromptBuilder {
         val file = SoulStore.load(context)
         val name = (file?.metadata?.name ?: SoulMetadata.DEFAULT.name)
             .trim()
-            .ifEmpty { "makoMuse" }
+            .ifEmpty { io.github.nanomuse.MakoMuse.AGENT_NAME } // makoMuse
 
         val style = (file?.metadata?.style ?: "").trim()
 

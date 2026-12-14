@@ -44,6 +44,9 @@ import io.github.nanomuse.avatar.AvatarStore
 import kotlinx.coroutines.delay
 
 /**
+ * makoMuse: the built-in character is makoMuse's own, a clip of 10 seconds for each of the five
+ * moods (rest, work, wait, done, wrong), each mood's still being its clip's first frame.
+ *
  * What the face is doing. The built-in character — a small pale-yellow dragon, drawn and posed
  * with qwen-image-3.0-pro and animated with MiniMax-H3 (the 0.1.21 defaults; a user's own face now
  * comes from qwen-image-3.0 and wan2.2-i2v-flash, the same way) —
@@ -55,10 +58,12 @@ enum class AgentMood(@DrawableRes val drawable: Int, @RawRes val motion: Int?) {
     WORKING(R.drawable.nm_avatar_working, R.raw.nm_motion_working),
     WAITING(R.drawable.nm_avatar_waiting, R.raw.nm_motion_waiting),
     HAPPY(R.drawable.nm_avatar_happy, R.raw.nm_motion_happy),
-    ERROR(R.drawable.nm_avatar_error, null),
+    ERROR(R.drawable.nm_avatar_error, R.raw.nm_motion_error), // makoMuse: the "wrong" clip
 }
 
 private const val HAPPY_AFTERGLOW_MS = 3_000L
+/** makoMuse: the longest a clip asked to finish is waited for (the built-in clips are 10 seconds). */
+private const val MK_CLIP_FINISH_LIMIT_MS = 20_000L
 private const val ERROR_AFTERGLOW_MS = 4_000L
 
 /**
@@ -157,6 +162,44 @@ fun AgentAvatar(
     val density = LocalDensity.current
     val motion = rememberInfiniteTransition(label = "avatarMotion")
 
+    // makoMuse: a clip other than rest plays to its end before the next mood shows, and a
+    // done or wrong that comes while another clip is playing waits its turn rather than being
+    // skipped. [requested] is what the chat asks for; [mood] below is what is on screen.
+    val requested = mood
+    fun hasMoodClip(m: AgentMood): Boolean = when {
+        ownMoods[m] != null -> true
+        ownClip != null -> false
+        custom != null -> clips[m] != null
+        emoji != null -> false
+        else -> m.motion != null
+    }
+    var shownMood by remember { mutableStateOf(requested) }
+    var queued by remember { mutableStateOf<AgentMood?>(null) }
+    val holdsToEnd = shownMood != AgentMood.IDLE && hasMoodClip(shownMood)
+    LaunchedEffect(requested) {
+        if (requested == AgentMood.HAPPY || requested == AgentMood.ERROR) queued = requested
+        if (!holdsToEnd) {
+            shownMood = queued ?: requested
+            queued = null
+        }
+    }
+    val finishShown: () -> Unit = {
+        val next = queued ?: requested
+        queued = null
+        shownMood = next
+    }
+    // A clip asked to finish that never says so (a broken file) is let go after its length and a margin.
+    val wantsSwitch = holdsToEnd && (queued ?: requested) != shownMood
+    val finishLatest by androidx.compose.runtime.rememberUpdatedState(finishShown)
+    LaunchedEffect(shownMood, wantsSwitch) {
+        if (wantsSwitch) {
+            delay(MK_CLIP_FINISH_LIMIT_MS)
+            finishLatest()
+        }
+    }
+    @Suppress("NAME_SHADOWING")
+    val mood = shownMood
+
     // Rest: a slow, barely visible breath. Working: a quicker one, plus a bob.
     val breath by motion.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -200,14 +243,18 @@ fun AgentAvatar(
         }
     }
 
-    val scale = when (mood) {
-        AgentMood.WORKING -> 1f + 0.045f * breath
-        AgentMood.HAPPY -> pop.value
+    // makoMuse: a face that is playing a clip holds still, so the clip shows exactly as it was
+    // made; the breath, bob, tilt, pop and shake are for faces with stills only.
+    val steady = hasMoodClip(mood) || ownClip != null
+    val scale = when {
+        steady -> 1f
+        mood == AgentMood.WORKING -> 1f + 0.045f * breath
+        mood == AgentMood.HAPPY -> pop.value
         else -> 1f + 0.018f * breath
     }
-    val bobPx = if (mood == AgentMood.WORKING) with(density) { (-2.5).dp.toPx() } * breath else 0f
-    val shakePx = with(density) { 3.dp.toPx() } * shake.value
-    val rotation = if (mood == AgentMood.WAITING) 4f * tilt else 0f
+    val bobPx = if (!steady && mood == AgentMood.WORKING) with(density) { (-2.5).dp.toPx() } * breath else 0f
+    val shakePx = if (steady) 0f else with(density) { 3.dp.toPx() } * shake.value
+    val rotation = if (!steady && mood == AgentMood.WAITING) 4f * tilt else 0f
 
     val base = modifier
         .size(size)
@@ -243,7 +290,10 @@ fun AgentAvatar(
                 val clip = if (own == null && moodOwn == null) clips[current] else null
                 if (clip != null) {
                     androidx.compose.runtime.key(clip.path) {
-                        LoopingClip(key = clip.path, modifier = Modifier.size(size)) { it.setDataSource(clip.path) }
+                        LoopingClip(
+                            key = clip.path, modifier = Modifier.size(size),
+                            finish = current == mood && wantsSwitch, onFinished = finishShown, // makoMuse
+                        ) { it.setDataSource(clip.path) }
                     }
                 }
             } else if ((moodOwn != null || own != null) && poster != null) {
@@ -273,7 +323,10 @@ fun AgentAvatar(
                 if (res != null) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     androidx.compose.runtime.key(res) {
-                        LoopingClip(key = "raw:$res", modifier = Modifier.size(size)) { player ->
+                        LoopingClip(
+                            key = "raw:$res", modifier = Modifier.size(size),
+                            finish = current == mood && wantsSwitch, onFinished = finishShown, // makoMuse
+                        ) { player ->
                             context.resources.openRawResourceFd(res).use { fd -> player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
                         }
                     }
@@ -281,7 +334,10 @@ fun AgentAvatar(
             }
             if (moodOwn != null) {
                 androidx.compose.runtime.key(moodOwn.key) {
-                    LoopingClip(key = moodOwn.key, modifier = Modifier.size(size)) { it.setDataSource(moodOwn.file.path) }
+                    LoopingClip(
+                        key = moodOwn.key, modifier = Modifier.size(size),
+                        finish = current == mood && wantsSwitch, onFinished = finishShown, // makoMuse
+                    ) { it.setDataSource(moodOwn.file.path) }
                 }
             }
         }
@@ -329,9 +385,25 @@ fun AgentAvatarDisc(
  * frame renders, paused while the app is in the background, released with the surface.
  */
 @Composable
-internal fun LoopingClip(key: String, modifier: Modifier = Modifier, open: (android.media.MediaPlayer) -> Unit) {
+internal fun LoopingClip(
+    key: String,
+    modifier: Modifier = Modifier,
+    // makoMuse: [finish] stops the looping, so the clip plays to its end and then calls [onFinished]
+    finish: Boolean = false,
+    onFinished: () -> Unit = {},
+    open: (android.media.MediaPlayer) -> Unit,
+) {
     var ready by remember(key) { mutableStateOf(false) }
     val player = remember(key) { android.media.MediaPlayer() }
+    val finishNow by androidx.compose.runtime.rememberUpdatedState(finish)
+    val onFinishedNow by androidx.compose.runtime.rememberUpdatedState(onFinished)
+    androidx.compose.runtime.LaunchedEffect(key, finish) {
+        runCatching {
+            player.isLooping = !finish
+            // the end was reached before this was asked (or the clip never started): let go now
+            if (finish && ready && !player.isPlaying) onFinishedNow()
+        }
+    }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(key) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -359,7 +431,8 @@ internal fun LoopingClip(key: String, modifier: Modifier = Modifier, open: (andr
                             player.reset()
                             open(player)
                             player.setSurface(android.view.Surface(surface))
-                            player.isLooping = true
+                            player.isLooping = !finishNow
+                            player.setOnCompletionListener { if (finishNow) onFinishedNow() } // makoMuse
                             player.setVolume(0f, 0f)
                             player.setVideoScalingMode(android.media.MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
                             player.setOnPreparedListener { it.start() }
@@ -367,7 +440,7 @@ internal fun LoopingClip(key: String, modifier: Modifier = Modifier, open: (andr
                                 if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) ready = true
                                 false
                             }
-                            player.setOnErrorListener { _, _, _ -> true }
+                            player.setOnErrorListener { _, _, _ -> if (finishNow) onFinishedNow(); true }
                             player.prepareAsync()
                         }
                     }

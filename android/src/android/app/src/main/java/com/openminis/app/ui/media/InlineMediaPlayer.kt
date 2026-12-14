@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import java.io.File
 import kotlin.math.roundToInt
@@ -323,9 +325,12 @@ fun MinisFullscreenVideoPlayer(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) // makoMuse: combinedClickable
 @Composable
 private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    var mkSaveMenu by remember { mutableStateOf(false) } // makoMuse
+    val mkScope = androidx.compose.runtime.rememberCoroutineScope() // makoMuse
     val density = LocalDensity.current
     val view = LocalView.current
 
@@ -465,11 +470,28 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .offset { IntOffset(0, dragOffsetPx.roundToInt()) }
-                .clickable(
+                // makoMuse: a tap shows the controls as before; a hold offers Save to device
+                .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
+                    onLongClick = { mkSaveMenu = true },
                 ) { showControls = !showControls },
         )
+        // makoMuse: the hold menu, opening at the middle of the screen; the clip is saved as it is into Movies/makoMuse
+        Box(Modifier.align(Alignment.Center)) {
+            androidx.compose.material3.DropdownMenu(
+                expanded = mkSaveMenu,
+                onDismissRequest = { mkSaveMenu = false },
+            ) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.openminis.app.R.string.mk_save_to_device)) },
+                    onClick = {
+                        mkSaveMenu = false
+                        mkScope.launch { io.github.nanomuse.media.MakoSaveMedia.saveAndTell(context, file, file.name) }
+                    },
+                )
+            }
+        }
 
         // Top bar: close (always visible when controls shown).
         AnimatedVisibility(
