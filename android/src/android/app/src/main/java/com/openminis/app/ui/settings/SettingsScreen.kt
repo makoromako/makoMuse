@@ -199,7 +199,7 @@ fun SettingsScreen(
                 io.github.nanomuse.ui.muse.MuseRowDivider(inset = 16.dp)
                 // nanoMuse: the relay account — signed in shows what is left of the allowance.
                 val cloudAccount = io.github.nanomuse.cloud.NanoMuseCloud.account(context)
-                val mkRelay = io.github.nanomuse.cloud.rememberRelayResult()?.state // makoMuse: last check, grey until one is made
+                val mkRelay = io.github.nanomuse.cloud.rememberRelayShown() // makoMuse: last check; green, then yellow, then grey as it ages
                 io.github.nanomuse.ui.muse.MuseRow(
                     title = stringResource(R.string.nm_cloud_title),
                     icon = Icons.Outlined.CloudQueue,
@@ -209,7 +209,7 @@ fun SettingsScreen(
                         else -> cloudAccount.hint
                     },
                     onClick = onCloudClick,
-                    // makoMuse: green or red after a check on the Relay page, grey until then
+                    // makoMuse: the last check on the Relay page: green up to 5 minutes, yellow to 30, red if it failed, grey otherwise
                     trailing = if (mkRelay != null) ({
                         io.github.nanomuse.cloud.RelayStatusDot(mkRelay, modifier = Modifier.padding(start = 2.dp, end = 6.dp))
                     }) else null,

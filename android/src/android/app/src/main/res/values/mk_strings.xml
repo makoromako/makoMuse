@@ -40,6 +40,8 @@
     <string name="mk_relay_offline">Can\'t reach your relay</string>
     <string name="mk_relay_checking">Checking your relay</string>
     <string name="mk_relay_not_checked">Not checked</string>
+    <string name="mk_relay_online_earlier">Relay was online at the last check</string>
+    <string name="mk_relay_stale">Last check is over 30 minutes old</string>
     <string name="mk_relay_check">Check</string>
     <string name="mk_relay_checked_at">Checked at %1$s</string>
 </resources>

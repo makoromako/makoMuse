@@ -241,17 +241,18 @@ fun CloudAccountScreen(
                             )
                         }
                     }
-                    // makoMuse: the relay check: grey until you tap Check, then green or red
-                    io.github.nanomuse.cloud.rememberRelayResult()?.let { r ->
+                    // makoMuse: the relay check: grey until you tap Check; green up to 5 minutes, yellow to 30, red if it failed
+                    io.github.nanomuse.cloud.rememberRelayShown()?.let { shown ->
+                        val r = shown.result
                         MuseRowDivider(inset = 16.dp)
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            io.github.nanomuse.cloud.RelayStatusDot(r.state)
+                            io.github.nanomuse.cloud.RelayStatusDot(shown)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(io.github.nanomuse.cloud.relayStateLabel(r.state)), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(io.github.nanomuse.cloud.relayLabel(shown)), style = MaterialTheme.typography.bodyMedium)
                                 if (r.at > 0L) {
                                     Text(
                                         stringResource(R.string.mk_relay_checked_at, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(r.at))),
