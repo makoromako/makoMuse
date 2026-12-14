@@ -28,29 +28,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.openminis.app.MinisApp
 import com.openminis.app.R
 import com.openminis.app.data.db.ChatDao
-import com.openminis.app.data.model.ProviderConfig
-import com.openminis.app.data.model.ProviderInstance
-import com.openminis.app.data.model.ProviderType
-import com.openminis.app.provider.ModelsDevApi
 import com.openminis.app.ui.settings.SettingsSection
-import com.openminis.app.ui.settings.SettingsValueRow
-import io.github.nanomuse.cloud.NanoMuseCloud
-import io.github.nanomuse.usage.MakoBalance
-import io.github.nanomuse.usage.MakoSpend
-import io.github.nanomuse.usage.MakoSpend.value
+import io.github.nanomuse.usage.MakoUsage
+import io.github.nanomuse.usage.MakoUsage.value
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,96 +46,20 @@ import java.util.Locale
 
 /**
  * makoMuse: the Usage page's additions, under its totals: each metric over the last 24 hours,
- * the last 7 days and all time, a trend line for one metric, the spend in US dollars (estimated
- * from models.dev list prices) and what is left on each provider account that reports it.
+ * the last 7 days and all time, and a trend line for one metric.
  */
 @Composable
-fun MakoUsageExtras(chatDao: ChatDao, providerConfig: ProviderConfig?) {
-    val context = LocalContext.current
-    val relayId = remember { NanoMuseCloud.instance(context)?.id }
-    var summary by remember { mutableStateOf<MakoSpend.Summary?>(null) }
+fun MakoUsageExtras(chatDao: ChatDao) {
+    var summary by remember { mutableStateOf<MakoUsage.Summary?>(null) }
     LaunchedEffect(Unit) {
         summary = withContext(Dispatchers.IO) {
-            val uses = chatDao.allUsageRecords().mapNotNull(MakoSpend::use)
-            val registry = runCatching { ModelsDevApi.registrySnapshot() }.getOrDefault(emptyMap())
-            val book = MakoSpend.PriceBook(registry, routes(providerConfig, relayId))
-            MakoSpend.summarize(uses, book::price, System.currentTimeMillis())
+            MakoUsage.summarize(chatDao.allUsageRecords().mapNotNull(MakoUsage::use), System.currentTimeMillis())
         }
     }
-    val accounts = remember(providerConfig) {
-        providerConfig?.instances.orEmpty().filter { it.isEnabled && it.id != relayId }
-    }
-    // null: still asking; per instance id, the amounts (null: none reported)
-    var balances by remember { mutableStateOf<Map<String, List<MakoBalance.Money>?>?>(null) }
-    LaunchedEffect(accounts) {
-        val repo = (context.applicationContext as? MinisApp)?.providerRepositoryOrNull
-        balances = withContext(Dispatchers.IO) {
-            coroutineScope {
-                accounts.map { inst ->
-                    async {
-                        val host = apiHost(inst)
-                        val key = if (MakoBalance.kindFor(host) != null) repo?.loadApiKey(inst.id) else null
-                        inst.id to if (host != null && !key.isNullOrBlank()) MakoBalance.fetch(host, key) else null
-                    }
-                }.awaitAll().toMap()
-            }
-        }
-    }
-
     val s = summary ?: return
     PeriodTable(s)
     Trend(s)
-    if (accounts.isNotEmpty()) {
-        SettingsSection(
-            header = stringResource(R.string.mk_usage_balance_header),
-            footer = stringResource(R.string.mk_usage_balance_footer),
-        ) {
-            accounts.forEachIndexed { i, inst ->
-                val supported = MakoBalance.kindFor(apiHost(inst)) != null
-                val b = balances
-                val money = b?.get(inst.id)
-                SettingsValueRow(
-                    title = inst.label,
-                    value = money?.joinToString(" · ").orEmpty(),
-                    subtitle = when {
-                        !supported -> stringResource(R.string.mk_usage_balance_none)
-                        b == null -> stringResource(R.string.mk_usage_balance_checking)
-                        money == null -> stringResource(R.string.mk_usage_balance_failed)
-                        else -> null
-                    },
-                    valueColor = MaterialTheme.colorScheme.onSurface,
-                    showDivider = i < accounts.lastIndex,
-                )
-            }
-        }
-    }
 }
-
-/** The host each configured model is served from, so its price comes from the same provider. */
-private fun routes(config: ProviderConfig?, relayId: String?): Map<String, String> {
-    if (config == null) return emptyMap()
-    val byId = config.instances.associateBy { it.id }
-    val out = LinkedHashMap<String, String>()
-    // enabled providers first, so a model offered twice is priced where it is used
-    val entries = config.modelEntries.sortedByDescending { byId[it.providerInstanceId]?.isEnabled == true }
-    for (e in entries) {
-        val inst = byId[e.providerInstanceId] ?: continue
-        if (inst.id == relayId) continue
-        val host = apiHost(inst) ?: continue
-        out.putIfAbsent(e.model.id, host)
-    }
-    return out
-}
-
-private fun apiHost(inst: ProviderInstance): String? =
-    MakoSpend.host(inst.customBaseURL) ?: when (inst.providerType) {
-        ProviderType.openRouter -> "openrouter.ai"
-        ProviderType.openAI, ProviderType.openAIResponses -> "api.openai.com"
-        ProviderType.anthropic -> "api.anthropic.com"
-        ProviderType.gemini -> "generativelanguage.googleapis.com"
-        ProviderType.xAI -> "api.x.ai"
-        else -> null
-    }
 
 private fun count(n: Long): String = when {
     n >= 1_000_000_000 -> String.format(Locale.US, "%.1fB", n / 1e9)
@@ -156,19 +68,9 @@ private fun count(n: Long): String = when {
     else -> n.toString()
 }
 
-private fun format(m: MakoSpend.Metric, v: Double): String =
-    if (m == MakoSpend.Metric.SPEND) MakoSpend.usd(v) else count(v.toLong())
-
 @Composable
-private fun PeriodTable(s: MakoSpend.Summary) {
-    val footer = buildString {
-        append(stringResource(R.string.mk_usage_periods_footer))
-        if (s.unpriced.isNotEmpty()) {
-            append(' ')
-            append(stringResource(R.string.mk_usage_unpriced, s.unpriced.take(6).joinToString(", ")))
-        }
-    }
-    SettingsSection(header = stringResource(R.string.mk_usage_periods_header), footer = footer) {
+private fun PeriodTable(s: MakoUsage.Summary) {
+    SettingsSection(header = stringResource(R.string.mk_usage_periods_header)) {
         val cols = listOf(s.day, s.week, s.all)
         TableRow(
             label = "",
@@ -179,15 +81,14 @@ private fun PeriodTable(s: MakoSpend.Summary) {
             ),
             header = true,
         )
-        TableRow(stringResource(R.string.mk_usage_row_input), cols.map { count(it.input + it.cacheRead + it.cacheWrite) })
+        TableRow(stringResource(R.string.mk_usage_row_input), cols.map { count(it.allInput) })
         TableRow(stringResource(R.string.mk_usage_row_output), cols.map { count(it.output) })
         if (s.all.cacheRead > 0) TableRow(stringResource(R.string.mk_usage_row_cache), cols.map { count(it.cacheRead) })
-        TableRow(stringResource(R.string.mk_usage_row_spend), cols.map { MakoSpend.usd(it.usd) }, strong = true)
     }
 }
 
 @Composable
-private fun TableRow(label: String, values: List<String>, header: Boolean = false, strong: Boolean = false) {
+private fun TableRow(label: String, values: List<String>, header: Boolean = false) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = if (header) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium
     Row(
@@ -200,7 +101,6 @@ private fun TableRow(label: String, values: List<String>, header: Boolean = fals
                 v,
                 style = style,
                 color = if (header) muted else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (strong) FontWeight.SemiBold else null,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
@@ -210,8 +110,8 @@ private fun TableRow(label: String, values: List<String>, header: Boolean = fals
 }
 
 @Composable
-private fun Trend(s: MakoSpend.Summary) {
-    var metric by remember { mutableStateOf(MakoSpend.Metric.INPUT) }
+private fun Trend(s: MakoUsage.Summary) {
+    var metric by remember { mutableStateOf(MakoUsage.Metric.INPUT) }
     var week by remember { mutableStateOf(true) }
     val points = if (week) s.days else s.hours
     val dayFmt = remember { SimpleDateFormat("EEE d", Locale.getDefault()) }
@@ -226,10 +126,9 @@ private fun Trend(s: MakoSpend.Summary) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(
-                MakoSpend.Metric.INPUT to R.string.mk_usage_metric_input,
-                MakoSpend.Metric.OUTPUT to R.string.mk_usage_metric_output,
-                MakoSpend.Metric.CACHE to R.string.mk_usage_metric_cache,
-                MakoSpend.Metric.SPEND to R.string.mk_usage_metric_spend,
+                MakoUsage.Metric.INPUT to R.string.mk_usage_metric_input,
+                MakoUsage.Metric.OUTPUT to R.string.mk_usage_metric_output,
+                MakoUsage.Metric.CACHE to R.string.mk_usage_metric_cache,
             ).forEach { (m, res) ->
                 FilterChip(selected = metric == m, onClick = { metric = m }, label = { Text(stringResource(res), maxLines = 1) })
             }
@@ -242,10 +141,10 @@ private fun Trend(s: MakoSpend.Summary) {
             FilterChip(selected = week, onClick = { week = true }, label = { Text(stringResource(R.string.mk_usage_col_week)) })
         }
         TrendChart(
-            values = points.map { it.totals.value(metric) },
+            values = points.map { it.totals.value(metric).toDouble() },
             starts = points.map { it.start },
             label = label,
-            format = { format(metric, it) },
+            format = { count(it.toLong()) },
             // a new metric or period starts with the latest point read out
             key = metric to week,
         )

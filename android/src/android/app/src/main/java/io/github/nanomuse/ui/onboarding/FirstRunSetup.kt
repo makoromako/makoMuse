@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +126,11 @@ object FirstRunSetup {
     fun markSourceChosen(context: Context) { prefs(context).edit().putBoolean(KEY_SOURCE, true).apply() }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // makoMuse: a fresh install opens the relay sign-in by itself, once; Back returns to Welcome
+    private const val KEY_MK_RELAY_OPENED = "mk.setup.relay_opened"
+    fun mkRelayOpened(context: Context): Boolean = prefs(context).getBoolean(KEY_MK_RELAY_OPENED, false)
+    fun mkMarkRelayOpened(context: Context) { prefs(context).edit().putBoolean(KEY_MK_RELAY_OPENED, true).apply() }
 
     /**
      * Whether the home should show the setup instead of the chat. The setup comes back when
@@ -195,10 +201,20 @@ fun FirstRunSetupScreen(
     // a sign-in that created the account owes the password page; answered (or skipped) once
     var fresh by remember(signedIn) { mutableStateOf(signedIn && NanoMuseCloud.freshAccount(context)) }
     var passwordAnswered by remember { mutableStateOf(false) }
+    // makoMuse: the relay answers nothing itself, so once a provider of your own is here (added,
+    // or brought back by the relay's sync) there is no "which model answers" question to ask
+    val mkSourceSettled = sourceChosen || (!io.github.nanomuse.MakoMuse.RELAY_MODELS && hasProviders)
     val stage = FirstRunSetup.stage(
-        signedIn, hasGroups, sourceChosen, modelsSkipped, handsSeen,
+        signedIn, hasGroups, mkSourceSettled, modelsSkipped, handsSeen,
         fresh = fresh, passwordAnswered = passwordAnswered, hasProviders = hasProviders,
     )
+    // makoMuse: on a fresh install the first screen is the relay sign-in
+    LaunchedEffect(stage) {
+        if (stage == FirstRunSetup.Stage.WELCOME && !FirstRunSetup.mkRelayOpened(context)) {
+            FirstRunSetup.mkMarkRelayOpened(context)
+            onSignIn()
+        }
+    }
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     Surface(color = MuseTones.surface, modifier = Modifier.fillMaxSize()) {
@@ -234,7 +250,8 @@ fun FirstRunSetupScreen(
                     FirstRunSetup.Stage.PASSWORD -> PasswordPage(
                         onDone = { NanoMuseCloud.clearFreshAccount(context); passwordAnswered = true; fresh = false },
                     )
-                    FirstRunSetup.Stage.SOURCE -> SourcePage(
+                    // makoMuse: the relay has no models, so this page only adds a key
+                    FirstRunSetup.Stage.SOURCE -> if (!io.github.nanomuse.MakoMuse.RELAY_MODELS) MkKeyPage(onAddProvider = onAddProvider) else SourcePage(
                         onCloud = { FirstRunSetup.markSourceChosen(context); sourceChosen = true },
                         onOwnKey = { FirstRunSetup.markSourceChosen(context); sourceChosen = true; onAddProvider() },
                     )
@@ -262,9 +279,11 @@ private fun WelcomePage(onSignIn: () -> Unit, onOwnKey: () -> Unit) {
         hero = { io.github.nanomuse.ui.muse.NmBrandMark(size = 104.dp) }, // the face comes with the conversation, on the last page
         title = stringResource(R.string.nm_setup_title),
         subtitle = stringResource(R.string.nm_welcome_tagline),
-        // makoMuse: one door, a key of your own. Your relay is connected later under Settings → Relay.
-        primaryLabel = stringResource(R.string.nm_welcome_own_key),
-        onPrimary = onOwnKey,
+        // makoMuse: your relay first; a key of your own is the other door
+        primaryLabel = stringResource(R.string.mk_welcome_relay),
+        onPrimary = onSignIn,
+        secondaryLabel = stringResource(R.string.nm_setup_own_key),
+        onSecondary = onOwnKey,
     ) {
         FeatureRow(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.nm_welcome_feat_chat), stringResource(R.string.nm_welcome_feat_chat_sub))
         Spacer(Modifier.height(10.dp))
@@ -272,6 +291,24 @@ private fun WelcomePage(onSignIn: () -> Unit, onOwnKey: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         FeatureRow(Icons.Outlined.Computer, stringResource(R.string.nm_welcome_feat_reach), stringResource(R.string.nm_welcome_feat_reach_sub))
         // makoMuse: no nanoMuse Cloud notice.
+    }
+}
+
+/**
+ * makoMuse: after the relay sign-in, when no provider of your own is here yet. The relay keeps
+ * chats and devices in step but answers nothing, so the one way on is a key. A provider the
+ * relay syncs back moves the setup past this page by itself.
+ */
+@Composable
+private fun MkKeyPage(onAddProvider: () -> Unit) {
+    Page(
+        hero = { HeroGlyph(Icons.Outlined.Key) },
+        title = stringResource(R.string.mk_setup_key_title),
+        subtitle = stringResource(R.string.mk_setup_key_sub),
+        primaryLabel = stringResource(R.string.nm_welcome_own_key),
+        onPrimary = onAddProvider,
+    ) {
+        FeatureRow(Icons.Outlined.Key, stringResource(R.string.nm_setup_own_key), stringResource(R.string.nm_setup_source_own_sub))
     }
 }
 

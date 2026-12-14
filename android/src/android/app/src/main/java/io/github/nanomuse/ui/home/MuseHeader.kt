@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -139,6 +140,13 @@ fun MuseNamePill(
         modifier = (if (onClick != null) base.clickable(onClick = onClick) else base)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
+        // makoMuse: a dot before the name says whether your relay answers (signed in only)
+        val mkRelay = io.github.nanomuse.cloud.rememberRelayState()
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+            if (mkRelay != null) {
+                io.github.nanomuse.cloud.RelayStatusDot(mkRelay, size = 7.dp)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            }
         Text(
             text = name,
             fontSize = 14.sp,
@@ -148,6 +156,7 @@ fun MuseNamePill(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        }
         if (statusLine != null) {
             Spacer(Modifier.height(2.dp))
             Text(

@@ -4263,7 +4263,8 @@ fun ChatScreen(
                                 // leaves agentHistory describing messages that
                                 // no longer exist. Opens a confirmation rather
                                 // than cutting straight away — there is no undo.
-                                onDeleteFromHere = if (isStreaming) null else ({
+                                // makoMuse: only Delete message; Delete From Here is not offered
+                                onDeleteFromHere = if (isStreaming || !io.github.nanomuse.MakoMuse.DELETE_FROM_HERE) null else ({
                                     deleteFromHereTargetId = item.message.id
                                 }),
                                 // T187: long-press → Edit pulls the user message

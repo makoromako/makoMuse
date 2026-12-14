@@ -238,6 +238,18 @@ fun CloudAccountScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            // makoMuse: whether your relay answers right now, as a dot and in words
+                            io.github.nanomuse.cloud.rememberRelayState()?.let { st ->
+                                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    io.github.nanomuse.cloud.RelayStatusDot(st)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(io.github.nanomuse.cloud.relayStateLabel(st)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                     MuseRowDivider(inset = 16.dp)

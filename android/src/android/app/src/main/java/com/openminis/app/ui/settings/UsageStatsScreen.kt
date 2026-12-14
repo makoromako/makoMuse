@@ -260,8 +260,8 @@ fun UsageStatsScreen(
             }
         }
 
-        // makoMuse: 24 h / 7 days / all time, a trend line, spend in USD and what is left on each account
-        io.github.nanomuse.ui.usage.MakoUsageExtras(chatDao, providerConfig)
+        // makoMuse: 24 h / 7 days / all time and a trend line
+        io.github.nanomuse.ui.usage.MakoUsageExtras(chatDao)
 
         for (group in providerGroups) {
             SettingsSection(header = group.name) {

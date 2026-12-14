@@ -38,4 +38,7 @@ object MakoMuse {
 
     /** The avatar studio's "Describe a new face" and "Pick one" sections. Off: a face comes from a clip of your own. */
     const val FACE_STUDIO = false
+
+    /** Upstream's *Delete From Here* (this message and everything after it). Off: holding a message offers only *Delete message*. */
+    const val DELETE_FROM_HERE = false
 }

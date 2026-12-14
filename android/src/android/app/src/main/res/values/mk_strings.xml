@@ -27,19 +27,16 @@
     <string name="mk_usage_row_input">Input (incl. cache)</string>
     <string name="mk_usage_row_output">Output</string>
     <string name="mk_usage_row_cache">Cache read</string>
-    <string name="mk_usage_row_spend">Spend</string>
-    <string name="mk_usage_periods_footer">Spend is an estimate in US dollars, from the list prices models.dev publishes for each model. Your provider\'s bill is the real figure.</string>
-    <string name="mk_usage_unpriced">No listed price, so left out of spend: %1$s.</string>
     <string name="mk_usage_trend_header">Trend</string>
     <string name="mk_usage_trend_footer">Tap or drag along the chart to read one point.</string>
     <string name="mk_usage_metric_input">Input</string>
     <string name="mk_usage_metric_output">Output</string>
     <string name="mk_usage_metric_cache">Cache read</string>
-    <string name="mk_usage_metric_spend">Spend</string>
     <string name="mk_usage_trend_empty">Nothing used in this period.</string>
-    <string name="mk_usage_balance_header">Left on account</string>
-    <string name="mk_usage_balance_footer">Asked with your key each time this page opens. OpenRouter, DeepSeek, Kimi (Moonshot) and SiliconFlow report a balance; other providers are left blank.</string>
-    <string name="mk_usage_balance_none">Does not report a balance</string>
-    <string name="mk_usage_balance_failed">Could not read the balance</string>
-    <string name="mk_usage_balance_checking">Checking</string>
+    <string name="mk_welcome_relay">Sign in to your relay</string>
+    <string name="mk_setup_key_title">Add a model</string>
+    <string name="mk_setup_key_sub">Your relay keeps chats and devices in step, but it does not answer. Add an API key from a provider to choose who replies.</string>
+    <string name="mk_relay_online">Relay online</string>
+    <string name="mk_relay_offline">Can\'t reach your relay</string>
+    <string name="mk_relay_checking">Checking your relay</string>
 </resources>
