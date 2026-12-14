@@ -151,6 +151,8 @@ fun AgentAvatar(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
+    // makoMuse: told which mood is on screen, which can trail [mood] while a clip plays to its end
+    onShown: ((AgentMood) -> Unit)? = null,
 ) {
     val custom by AvatarStore.current.collectAsState()
     val emoji by AvatarStore.emoji.collectAsState()
@@ -197,6 +199,8 @@ fun AgentAvatar(
             finishLatest()
         }
     }
+    val onShownNow by androidx.compose.runtime.rememberUpdatedState(onShown)
+    LaunchedEffect(shownMood) { onShownNow?.invoke(shownMood) }
     @Suppress("NAME_SHADOWING")
     val mood = shownMood
 
@@ -270,7 +274,8 @@ fun AgentAvatar(
     androidx.compose.foundation.layout.Box(if (onClick != null) base.clickable(onClick = onClick) else base) {
         Crossfade(
             targetState = mood,
-            animationSpec = tween(durationMillis = 260),
+            // makoMuse: a plain cut; the clips start and end on the same pose, and a fade showed as a white blur
+            animationSpec = androidx.compose.animation.core.snap(),
             label = "avatarMood",
             modifier = Modifier.size(size),
         ) { current ->

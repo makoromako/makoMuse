@@ -16,7 +16,7 @@ What is different from nanoMuse:
 - **Simpler screens.** No Ideas tab, no "Describe a new face" in the avatar studio.
 - **Chat background** is any color, picked on a gradient bar.
 - **Bubble colours.** Your bubbles and the agent's each take a colour from three sliders (colour, saturation, brightness) in Settings → Appearance; the words on them turn dark or light to stay readable.
-- **Moo.** The agent is called Moo until you rename it, with its own character: a clip for rest, work, wait, done and wrong. A clip plays without zooming or moving, and every clip but rest plays to its end before the next one.
+- **Moo.** The agent is called Moo until you rename it, with its own character: a clip for rest, work, wait, done and wrong. A clip plays without zooming or moving, every clip but rest plays to its end before the next one, and moods change with a plain cut; the avatar page names the clip that is playing.
 - **Save from chat.** Hold a picture or video in a reply (or the video in the full-screen player) and tap *Save to device*: pictures go to Pictures/makoMuse, clips to Movies/makoMuse.
 - **Reply to a message.** Hold a message, tap *Reply*, and the next message carries the quote. Pictures and videos in a reply can be held too; the quote names the file.
 - **Delete one message.** Hold a message (or select text in a reply) and tap *Delete message*. An agent reply goes with its steps; the rest of the chat stays. Upstream's *Delete From Here* is not offered.

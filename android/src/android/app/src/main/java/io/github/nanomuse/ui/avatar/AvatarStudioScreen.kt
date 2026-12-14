@@ -166,12 +166,17 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
     }
 
     // The preview face cycles through its moods so the user sees what they got.
+    // makoMuse: the label follows the mood on screen, and the next mood is asked for only once the
+    // last one is showing, so each clip plays to its end under its own name.
+    var mkShownMood by remember { mutableStateOf(AgentMood.IDLE) }
     LaunchedEffect(current?.createdAt) {
         previewMood = AgentMood.IDLE
         val order = listOf(AgentMood.IDLE, AgentMood.WORKING, AgentMood.WAITING, AgentMood.HAPPY, AgentMood.ERROR)
         var i = 0
         while (true) {
             kotlinx.coroutines.delay(if (previewMood == AgentMood.IDLE) 2600L else 2000L)
+            val asked = previewMood
+            androidx.compose.runtime.snapshotFlow { mkShownMood }.first { it == asked }
             i = (i + 1) % order.size
             previewMood = order[i]
         }
@@ -235,12 +240,12 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                         Modifier.size(148.dp).scale(pop.value).clip(CircleShape).background(avatarDiscColor()),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AgentAvatar(mood = previewMood, size = 148.dp)
+                        AgentAvatar(mood = previewMood, size = 148.dp, onShown = { mkShownMood = it }) // makoMuse
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    val moodLabel = when (previewMood) {
+                    val moodLabel = when (mkShownMood) { // makoMuse: the mood on screen
                         AgentMood.IDLE -> R.string.nm_avatar_mood_idle
                         AgentMood.WORKING -> R.string.nm_avatar_mood_working
                         AgentMood.WAITING -> R.string.nm_avatar_mood_waiting
