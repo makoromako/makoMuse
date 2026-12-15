@@ -657,6 +657,18 @@ fun AppNavigation(
                 onPick = { slot -> navController.safeNavigate(io.github.nanomuse.ui.models.modelPickRoute(slot)) },
                 onAddProvider = { navController.safeNavigate(Routes.ADD_PROVIDER) },
                 onOpenMedia = { navController.safeNavigate(io.github.nanomuse.ui.media.ROUTE_MEDIA_MODELS) },
+                onPickVoice = { output -> navController.safeNavigate(io.github.nanomuse.ui.models.makoVoicePickRoute(output)) }, // makoMuse
+            )
+        }
+        // makoMuse: the speech pickers (speech to text, text to speech) of Settings → Models
+        composable(
+            route = io.github.nanomuse.ui.models.MAKO_ROUTE_VOICE_PICK,
+            arguments = listOf(navArgument("kind") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            io.github.nanomuse.ui.models.MakoVoicePickerScreen(
+                output = backStackEntry.arguments?.getString("kind") == "tts",
+                onBack = { navController.safePopBackStack() },
+                onAddProvider = { navController.safeNavigate(Routes.ADD_PROVIDER) },
             )
         }
         composable(

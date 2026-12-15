@@ -679,6 +679,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         io.github.nanomuse.sync.MakoLayoutSync.init(this) // makoMuse: the model groups, defaults and picks, through the relay
         io.github.nanomuse.net.MakoAgentProxy.init(this) // makoMuse: the proxy for the agent's web traffic
         io.github.nanomuse.avatar.MakoClips.init(this) // makoMuse: the avatar's clip library
+        io.github.nanomuse.media.MakoOpenRouterSpeech.init(this) // makoMuse: OpenRouter's speech model lists
         io.github.nanomuse.sync.MakoClipsSync.init(this) // makoMuse: its backup on the relay
         io.github.nanomuse.account.AccountData.init(this) // nanoMuse: whose chat is whose (contract C12)
         io.github.nanomuse.sync.ConversationSync.init(this) // nanoMuse: the conversations, the same on every device

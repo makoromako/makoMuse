@@ -81,6 +81,7 @@ fun ModelsScreen(
     onPick: (Slot) -> Unit,
     onAddProvider: () -> Unit,
     onOpenMedia: () -> Unit,
+    onPickVoice: (output: Boolean) -> Unit = {}, // makoMuse: the speech pickers
 ) {
     val context = LocalContext.current
     val repo = (context.applicationContext as? MinisApp)?.providerRepositoryOrNull
@@ -170,7 +171,7 @@ fun ModelsScreen(
             }
         }
         // makoMuse: the speech models, speech to text and text to speech, next to the other picks
-        if (repo != null) MakoVoiceRows(repo)
+        if (repo != null) MakoVoiceRows(repo, onPickVoice)
         // makoMuse: no "More picture and clip options" row or its caption; the pickers above hold every choice
         SettingsSection {
             SettingsRow(

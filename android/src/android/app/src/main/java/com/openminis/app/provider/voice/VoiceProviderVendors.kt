@@ -833,7 +833,8 @@ class OpenRouterVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
      * audio-capable chat model without a second allowlist to maintain.
      */
     override fun usesChatBasedASR(model: com.openminis.app.data.model.LLMModel): Boolean =
-        !isDedicatedTranscriptionModel(model.id)
+        // makoMuse: OpenRouter now lists its transcription models; those go to /audio/transcriptions too
+        !isDedicatedTranscriptionModel(model.id) && !io.github.nanomuse.media.MakoOpenRouterSpeech.isTranscriptionModel(model.id)
 
     // -- TTS ------------------------------------------------------------------
 
@@ -895,12 +896,11 @@ class OpenRouterVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
      */
     override suspend fun synthesize(request: VoiceOutputRequest): ByteArray {
         val modelId = request.model ?: defaultVoiceOutputModel()
-        if (!usesChatAudioOutput(modelId)) {
-            // Not a known chat-audio model — behave exactly as before rather
-            // than guessing. (This path still 400s on OpenRouter, but that is
-            // the pre-existing state for those ids, not a regression, and it
-            // keeps a working relay-hosted TTS model working if one exists.)
-            return super.synthesize(request)
+        // makoMuse: OpenRouter now has /audio/speech (OpenAI's request). A model of its speech
+        // list goes there with a voice the model lists (read-aloud sends the model id as the voice).
+        val mkSpeech = io.github.nanomuse.media.MakoOpenRouterSpeech
+        if (mkSpeech.isSpeechModel(modelId) || !usesChatAudioOutput(modelId)) {
+            return super.synthesize(request.copy(model = modelId, voice = mkSpeech.voiceFor(modelId, request.voice, defaultVoiceOutputVoice())))
         }
 
         val url = composedUrlString("/v1/chat/completions")

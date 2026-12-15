@@ -69,6 +69,9 @@
     <string name="mk_models_asr_sub">Turns what you say into text in the chat box. The phone\'s own recognition works without a provider.</string>
     <string name="mk_models_tts_title">Text to speech (TTS)</string>
     <string name="mk_models_tts_sub">Reads replies aloud. The phone\'s own voice works without a provider.</string>
+    <string name="mk_voice_this_phone">This phone</string>
+    <string name="mk_voice_voices">Voice for %1$s</string>
+    <string name="mk_voice_none">No provider here offers speech models yet. OpenRouter lists its own speech and transcription models; add an OpenRouter key, or another provider with speech models.</string>
     <string name="mk_clips_menu">Clips and when they play…</string>
     <string name="mk_clips_title">Clips and when they play</string>
     <string name="mk_clips_body">Each condition plays one of its clips when it comes up. A condition\'s clips split 100% between them, apart from every other condition: change one share and the others in it make room. When a reply finishes, the reply conditions are tried from the top; the first that matches and has a clip plays instead of the finished-reply clip.</string>
