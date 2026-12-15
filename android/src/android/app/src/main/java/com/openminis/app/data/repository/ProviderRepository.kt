@@ -1263,6 +1263,14 @@ class ProviderRepository(private val context: Context) {
         saveConfig(config)
     }
 
+    // makoMuse: one save for a whole model layout from the relay (io.github.nanomuse.sync.MakoLayoutSync)
+    fun mkEdit(block: (ProviderConfig) -> Unit): Unit = synchronized(configLock) {
+        ensureConfigLoaded()
+        val config = workingCopy()
+        block(config)
+        saveConfig(config)
+    }
+
     // --- Model Group management ---
 
     fun addGroup(group: ModelGroup): Unit = synchronized(configLock) {

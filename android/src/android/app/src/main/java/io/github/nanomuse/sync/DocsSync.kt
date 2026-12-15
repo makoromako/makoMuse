@@ -134,9 +134,9 @@ object DocsSync {
         if (rev > p.getInt(KEY_SINCE_REV, 0)) {
             p.edit().putInt(KEY_SINCE_REV, rev).apply()
         }
-        val arr = reply.optJSONArray("docs") ?: return true
-        for (i in 0 until arr.length()) {
-            val item = arr.optJSONObject(i) ?: continue
+        // makoMuse: the relay answers an object keyed by name, which optJSONArray read as nothing
+        val items = MakoLayout.docsOf(reply)
+        for (item in items) {
             val name = item.optString("name", "")
             if (name !in SYNCED_NAMES || !item.has("content")) continue
             val remoteText = item.optString("content", "")
@@ -152,6 +152,9 @@ object DocsSync {
                 continue
             }
             val lastSyncedHash = p.getString("hash_$name", "")
+            // makoMuse: the relay still has what this device last synced, so the difference is an
+            // edit here that syncAll pushes next; writing the relay's copy would throw the edit away
+            if (!lastSyncedHash.isNullOrEmpty() && lastSyncedHash == remoteSha) continue
             if (name == "memory" && local != null && !local.untouched && local.text.isNotBlank() && lastSyncedHash != localHash) {
                 val merged = mergeMemoryMarkdown(local.text, remoteText)
                 writeLocal(context, "memory", merged)

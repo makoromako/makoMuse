@@ -2430,6 +2430,9 @@ class Cloud:
         "identity": 16_384,
         "memory": 32_768,
         "agents": 32_768,
+        # makoMuse: the app's model layout (groups, defaults, Models page picks, model details),
+        # JSON, written and read only by the makoMuse Android app
+        "mako_layout": 524_288,
     }
     _DOC_SECRET_RE = re.compile(
         r"(?:"

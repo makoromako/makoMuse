@@ -166,7 +166,9 @@ class ModelUseOffloadHandler(
             isVideoExt(outputExt) -> "video_output".takeIf { "video" !in outputs }
             else -> null
         }
-        if (requiredModality != null) {
+        // makoMuse: a passthrough call returns the provider's raw bytes, whatever the model's listed
+        // outputs say (OpenRouter's list has no video models), so the precheck is for generation only.
+        if (requiredModality != null && !mkIsPassthrough(args.get("input"))) {
             val supported = buildList {
                 if ("text" in entry.model.inputModalities.orEmpty()) add("text_input")
                 if ("text" in outputs) add("text_output")
@@ -190,10 +192,11 @@ class ModelUseOffloadHandler(
 
         // Parse input messages: --input <path> | stdin
         val inputText = when {
-            args.get("input") != null -> readLinuxPath(args.get("input")!!)
+            // makoMuse: --input takes a file path or the JSON itself
+            args.get("input") != null -> mkReadInput(args.get("input")!!)
                 ?: return NativeOffloadResult(
                     2,
-                    "minis-model-use run: cannot read --input '${args.get("input")}'\n",
+                    "minis-model-use run: cannot read --input '${args.get("input")}': give the path of a JSON file, or the JSON itself\n",
                 )
             else -> ""
         }
@@ -672,6 +675,18 @@ class ModelUseOffloadHandler(
         return NativeOffloadResult(result.exitCode, body.toString(2) + "\n")
     }
 
+    /** makoMuse: an --input that is itself JSON (starts with `{` or `[`) is used as it is; anything else is a path. */
+    private fun mkReadInput(value: String): String? {
+        val t = value.trimStart()
+        return if (t.startsWith("{") || t.startsWith("[")) value else readLinuxPath(value)
+    }
+
+    /** makoMuse: whether the --input carries a top-level `passthrough` object. */
+    private fun mkIsPassthrough(input: String?): Boolean {
+        val text = input?.let { mkReadInput(it) } ?: return false
+        return runCatching { JSONObject(text).optJSONObject("passthrough") != null }.getOrDefault(false)
+    }
+
     // MARK: - Passthrough mode [T-android-model-use-passthrough-mode]
 
     /**
@@ -955,6 +970,13 @@ class ModelUseOffloadHandler(
             .put("body_mode", spec.bodyMode)
             .put("model_id", entry.model.id)
 
+        // makoMuse: the file takes the extension its bytes call for (an MP4 asked for as .png is
+        // written as .mp4), so what is saved opens as what it is
+        val requestedOutput = outputPath
+        val outputPath = outputPath?.let { io.github.nanomuse.media.MakoSniff.fitExtension(it, result.data) }
+        if (outputPath != null && outputPath != requestedOutput) {
+            out.put("output_renamed", "The response is ${outputPath.substringAfterLast('.')}, so it was saved as $outputPath instead of $requestedOutput")
+        }
         if (outputPath != null) {
             val hostFile = sessionScopedHostFile(outputPath, sessionId)
                 ?: PRootKernel.resolveHostPath(outputPath)

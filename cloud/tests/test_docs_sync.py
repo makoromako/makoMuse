@@ -119,6 +119,25 @@ async def test_docs_reject_secrets_oversize_and_unknown_name():
     assert r_big.json()["error"]["code"] == "too_large"
 
 
+async def test_mako_layout_doc_round_trips_and_has_its_own_limit():
+    app, client, sender, up, cloud, settings = make()
+    key = await signed_in(client, sender)
+
+    layout = '{"v":1,"entries":[],"groups":[],"primary":null,"video_off":false}'
+    r_put = await client.put("/v1/me/docs/mako_layout", headers=auth(key), json={"content": layout, "device": "phone"})
+    assert r_put.status_code == 200
+    assert r_put.json()["name"] == "mako_layout"
+
+    r_get = await client.get("/v1/me/docs", headers=auth(key))
+    assert r_get.json()["docs"]["mako_layout"]["content"] == layout
+
+    r_large = await client.put("/v1/me/docs/mako_layout", headers=auth(key), json={"content": "a" * 300_000})
+    assert r_large.status_code == 200
+
+    r_big = await client.put("/v1/me/docs/mako_layout", headers=auth(key), json={"content": "a" * 530_000})
+    assert r_big.status_code == 413
+
+
 async def test_delete_account_cleans_account_docs():
     app, client, sender, up, cloud, settings = make()
     key = await signed_in(client, sender)

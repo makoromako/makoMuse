@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS profiles (
 -- Separate from profiles so frequent doc updates never churn 1.0.10 clients' /v1/me/profile polling.
 CREATE TABLE IF NOT EXISTS account_docs (
     account_id    TEXT NOT NULL REFERENCES accounts(id),
-    name          TEXT NOT NULL,               -- soul | user | memory | identity | agents
+    name          TEXT NOT NULL,               -- soul | user | memory | identity | agents | mako_layout
     rev           INTEGER NOT NULL DEFAULT 0,  -- monotonic per-account revision across all docs
     content       TEXT NOT NULL DEFAULT '',
     sha256        TEXT NOT NULL DEFAULT '',

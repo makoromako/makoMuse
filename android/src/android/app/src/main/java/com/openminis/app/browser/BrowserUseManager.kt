@@ -823,6 +823,19 @@ class BrowserUseManager(
         var normalized = urlString
         if (!normalized.contains("://")) normalized = "https://$normalized"
 
+        // makoMuse: minis://settings/... is a page of the app, not a file in the sandbox; open it
+        // for the person instead of reporting "File not found: settings/..."
+        if (normalized.startsWith("minis://settings", ignoreCase = true)) {
+            val ctx = appContext ?: return BrowserActionResult.error("The app's settings cannot be opened from here")
+            withContext(Dispatchers.Main) {
+                com.openminis.app.ui.chat.ChatLinkResolver.dispatchDeepLink(ctx, normalized)
+            }
+            return BrowserActionResult(
+                "$normalized is a page of the app, not a web page: it was opened on the phone's screen for the person. " +
+                    "The browser cannot read it; tell the person what to look for there.",
+            )
+        }
+
         val deferred = CompletableDeferred<Unit>()
         navigationDeferred = deferred
         _isLoading.value = true

@@ -161,6 +161,14 @@ object MediaModels {
             .apply()
     }
 
+    // makoMuse: the stored pick for the layout sync: null when none, (null, "") when switched off
+    fun mkSavedVideo(context: Context): Pair<String?, String>? {
+        val inst = prefs(context).getString(KEY_VIDEO_INSTANCE, null) ?: return null
+        if (inst == VIDEO_OFF) return null to ""
+        val model = prefs(context).getString(KEY_VIDEO_MODEL, null)?.takeIf { it.isNotBlank() } ?: return null
+        return inst to model
+    }
+
     /** True when the person chose a video model or switched it off; false when the slot follows the automatic order. */
     fun videoChosen(context: Context): Boolean = prefs(context).getString(KEY_VIDEO_INSTANCE, null) != null
 

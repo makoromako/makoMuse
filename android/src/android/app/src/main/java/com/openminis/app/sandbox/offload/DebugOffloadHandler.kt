@@ -152,11 +152,15 @@ class DebugOffloadHandler(@Suppress("UNUSED_PARAMETER") context: Context) : Nati
             "call" -> {
                 val method = rest.firstOrNull()
                     ?: throw BadArgsException("missing <method>")
-                val raw = args.get("params")
+                // makoMuse: --params-file <path> reads the JSON from a file, past the sandbox's 8 KB cap on one argument
+                val raw = args.get("params-file")?.let { path ->
+                    com.openminis.app.sandbox.PRootKernel.resolveHostPath(path)?.takeIf { it.isFile }?.readText()
+                        ?: throw BadArgsException("cannot read --params-file '$path'")
+                } ?: args.get("params")
                 val params = if (raw.isNullOrBlank()) JSONObject() else try {
                     JSONObject(raw)
                 } catch (_: Exception) {
-                    throw BadArgsException("--params must be a JSON object")
+                    throw BadArgsException("--params must be a JSON object (for a large one, write it to a file and pass --params-file <path>)")
                 }
                 RpcCall(method, params)
             }
@@ -317,7 +321,7 @@ Android-only (DEBUG_ONLY_METHODS in DebugMethodRegistry):
   model-use <argv...>                Invoke minis-model-use (debug.modelUse.exec)
 
 Escape hatch (for any method not listed above):
-  call <method> [--params '<json>']  Invoke an arbitrary registered method
+  call <method> [--params '<json>' | --params-file <path>]  Invoke an arbitrary registered method
 
 GLOBAL OPTIONS:
   --help, -h                         Show this help

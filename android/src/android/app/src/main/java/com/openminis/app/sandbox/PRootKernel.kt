@@ -727,8 +727,11 @@ object PRootKernel {
         var existed = 0
         for (name in NativeOffloadServer.registeredHandlers) {
             val stub = File(binDir, name)
-            if (stub.exists()) { existed++; continue }
-            stub.writeText("#!/bin/sh\nexit 0\n")
+            // makoMuse: the stub only runs when the hand-over to the app failed, so it says so and
+            // fails, rather than exiting 0 with nothing done; an old silent stub is replaced.
+            val text = io.github.nanomuse.sandbox.MakoMounts.loudStub(name)
+            if (stub.exists() && runCatching { stub.readText() }.getOrNull() == text) { existed++; continue }
+            stub.writeText(text)
             stub.setExecutable(true, false)
             created++
         }

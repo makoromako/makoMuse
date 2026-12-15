@@ -314,6 +314,10 @@ internal object ProviderMutationMethods {
         val modelId = params.optString("modelId", "").ifEmpty {
             throw RPCException(-32602, "Missing 'modelId' param")
         }
+        // makoMuse: adding a model the provider already has returns that entry, never a duplicate
+        repo.entriesFor(instanceId).firstOrNull { it.baseModel.id == modelId }?.let { existing ->
+            return entryToJson(existing).put("existing", true)
+        }
         val displayName = params.optString("displayName", "").ifEmpty {
             // Prettify: "deepseek-v4-pro" → "Deepseek V4 Pro" — same heuristic
             // the iOS doc describes; cheap inline impl matches the result for
@@ -333,6 +337,7 @@ internal object ProviderMutationMethods {
         if (params.optBoolean("supportsPDFInput", false)) inputModalities.add("pdf")
         val outputModalities = mutableListOf<String>()
         if (params.optBoolean("supportsImageOutput", false)) outputModalities.add("image")
+        if (params.optBoolean("supportsVideoOutput", false)) outputModalities.add("video") // makoMuse
 
         val model = LLMModel(
             id = modelId,

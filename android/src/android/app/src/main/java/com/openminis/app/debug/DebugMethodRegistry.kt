@@ -625,6 +625,7 @@ object DebugMethodRegistry {
                 ParamSpec("supportsVideoInput", "bool", required = false, description = "Modality flag."),
                 ParamSpec("supportsPDFInput", "bool", required = false, description = "Modality flag."),
                 ParamSpec("supportsImageOutput", "bool", required = false, description = "Modality flag."),
+                ParamSpec("supportsVideoOutput", "bool", required = false, description = "Modality flag (makoMuse)."),
             ),
             returns = "Entry shape (same as provider.models.list[].entries[i]).",
             example = ex("instanceId" to "pi_xyz", "modelId" to "deepseek-v4-pro"),

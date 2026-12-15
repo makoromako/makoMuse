@@ -30,6 +30,17 @@ object MakoMounts {
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "mako-mounts").apply { isDaemon = true } }
 
+    /**
+     * The placeholder for an in-app command (`nanomuse-media`, `minis-model-use`, ...). The sandbox
+     * hands the command to the app before this runs, so when it does run that hand-over failed:
+     * it says which command and fails with 127, so a caller can never mistake it for success.
+     */
+    fun loudStub(name: String): String =
+        "#!/bin/sh\n" +
+            "echo \"$name: this command runs inside the app, and the sandbox did not hand it over. " +
+            "Start a new chat or reopen the app, then try again.\" >&2\n" +
+            "exit 127\n"
+
     /** Linux path to host path for every mounted folder that resolves to a path on the phone. */
     fun desired(): Map<String, String> {
         val store = PRootKernel.mountedFoldersStore ?: return emptyMap()

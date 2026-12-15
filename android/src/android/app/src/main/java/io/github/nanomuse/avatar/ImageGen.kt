@@ -234,6 +234,14 @@ object ImageGen {
             .putString(KEY_INSTANCE, instanceId).putString(KEY_MODEL, model.trim()).apply()
     }
 
+    // makoMuse: the stored pick as (instance id, model), for the layout sync
+    fun mkSaved(context: Context): Pair<String, String>? {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val inst = p.getString(KEY_INSTANCE, null)?.takeIf { it.isNotBlank() } ?: return null
+        val model = p.getString(KEY_MODEL, null)?.takeIf { it.isNotBlank() } ?: return null
+        return inst to model
+    }
+
     /** True when the person chose an image model; false when the slot follows the automatic order. */
     fun isChosen(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_INSTANCE, null) != null

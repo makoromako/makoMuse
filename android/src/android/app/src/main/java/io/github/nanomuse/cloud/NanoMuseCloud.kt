@@ -837,6 +837,7 @@ object NanoMuseCloud {
             ProfileSync.forget(context)
             io.github.nanomuse.sync.DocsSync.forget(context)
             io.github.nanomuse.sync.ProviderSync.forget(context)
+            io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
         }
         _signedIn.value = true
         io.github.nanomuse.hub.Hub.restart(context) // the new key joins the hub
@@ -1313,6 +1314,7 @@ object NanoMuseCloud {
         ProfileSync.forget(context)
         io.github.nanomuse.sync.DocsSync.forget(context)
         io.github.nanomuse.sync.ProviderSync.forget(context)
+        io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
         io.github.nanomuse.sync.ConversationSync.forget(context) // the next account starts with its own ids and cursor
     }
 

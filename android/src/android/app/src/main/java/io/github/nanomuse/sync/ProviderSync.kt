@@ -134,7 +134,28 @@ object ProviderSync {
         worker.execute {
             runCatching { syncAllBlocking(ctx) }
                 .onFailure { AppLogger.warning(TAG, "syncAll failed: ${it.message}") }
+            MakoLayoutSync.afterProviders(ctx) // makoMuse: the model layout, once the providers it names are here
         }
+    }
+
+    // makoMuse: the model layout names a provider by its sync id (MakoLayoutSync)
+    fun mkSyncIdOf(context: Context, instanceId: String): String? {
+        val r = repo(context) ?: return null
+        val inst = r.instance(instanceId) ?: return null
+        if (inst.id == NanoMuseCloud.instance(context)?.id) return null
+        return prefs(context).getString("sync_${inst.id}", null)?.takeIf { it.isNotBlank() } ?: computeSyncId(context, inst)
+    }
+
+    // makoMuse: this install's instance for a sync id, or null when the provider is not here
+    fun mkInstanceOf(context: Context, syncId: String): String? {
+        val r = repo(context) ?: return null
+        val cloudId = NanoMuseCloud.instance(context)?.id
+        prefs(context).getString("inst_$syncId", null)
+            ?.takeIf { it != cloudId && r.instance(it) != null }
+            ?.let { return it }
+        return r.instances.firstOrNull {
+            it.id != cloudId && it.credentialType == ProviderCredential.apiKey && computeSyncId(context, it) == syncId
+        }?.id
     }
 
     fun changed(instanceId: String) {
