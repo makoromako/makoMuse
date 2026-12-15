@@ -2433,6 +2433,8 @@ class Cloud:
         # makoMuse: the app's model layout (groups, defaults, Models page picks, model details),
         # JSON, written and read only by the makoMuse Android app
         "mako_layout": 524_288,
+        # makoMuse: the app's avatar clip library (conditions, clips by hash, shares), JSON
+        "mako_clips": 131_072,
     }
     _DOC_SECRET_RE = re.compile(
         r"(?:"
@@ -3098,6 +3100,43 @@ class Cloud:
         sha, new = self.media.put(data)
         self.db.add_blob(sha, mime, len(data), caller.account_id, "upload")
         return {"sha256": sha, "bytes": len(data), "mime": mime, "known": not new}
+
+    # makoMuse: the Android app's avatar clip library. Its clips are the person's own
+    # videos, backed up so a new install gets them back, so they are kept whether or not
+    # the relay records turns (RECORD_TURNS=0 refuses PUT /v1/blobs) and never trimmed.
+    MAKO_CLIPS_MAX = 500
+
+    def put_mako_clip(self, caller: Caller, data: bytes, mime: str) -> dict:
+        """One clip of the avatar library, stored once by its hash and readable by this
+        account at GET /v1/blobs/{sha256} from now on."""
+        self._upload_allowed(caller)
+        mime = (mime or "").split(";")[0].strip().lower()[:80]
+        if not mime.startswith("video/"):
+            raise CloudError(400, "bad_request", "a clip is a video (Content-Type video/*)")
+        if not data:
+            raise CloudError(400, "bad_request", "an empty file")
+        if len(data) > self.s.blob_max_bytes:
+            raise CloudError(413, "too_large", f"a clip is at most {self.s.blob_max_bytes // (1024 * 1024)} MB")
+        sha = hashlib.sha256(data).hexdigest()
+        if not self.db.blob_readable(caller.account_id, sha):
+            self._room_for(caller, len(data))
+        sha, new = self.media.put(data)
+        self.db.add_blob(sha, mime, len(data), caller.account_id, "mako")
+        return {"sha256": sha, "bytes": len(data), "mime": mime, "known": not new}
+
+    def keep_mako_clips(self, caller: Caller, shas: object) -> dict:
+        """The library's clips are exactly ``shas`` from now on: a clip no longer listed
+        loses its place (its file goes with the next sweep once nothing else names it)."""
+        if not isinstance(shas, list):
+            raise CloudError(400, "bad_request", "keep is a list of SHA-256 hashes")
+        clean = sorted({s.lower() for s in shas if isinstance(s, str) and is_sha256(s.lower())})
+        if len(clean) != len({s.lower() for s in shas if isinstance(s, str)}):
+            raise CloudError(400, "bad_request", "every entry of keep is a hex SHA-256")
+        if len(clean) > self.MAKO_CLIPS_MAX:
+            raise CloudError(400, "bad_request", f"at most {self.MAKO_CLIPS_MAX} clips")
+        held = [s for s in clean if self.db.blob(s) is not None]
+        self.db.set_blob_refs(caller.account_id, "mako", held)
+        return {"kept": len(held), "missing": [s for s in clean if s not in held]}
 
     def _upload_allowed(self, caller: Caller) -> None:
         """One more upload from this account this minute (RECORD_UPLOADS_PER_MINUTE), or 429."""

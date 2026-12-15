@@ -1218,6 +1218,28 @@ def create_app(
         path, mime = found
         return Response(status_code=200, media_type=mime, headers={"Content-Length": str(path.stat().st_size)})
 
+    # makoMuse: the Android app's avatar clip library (service.put_mako_clip)
+    @app.put("/v1/me/mako/clips/{sha256}")
+    async def put_mako_clip(sha256: str, request: Request, caller: Caller = Depends(caller_dep)) -> dict:
+        """A clip of the avatar library, raw in the body with its `Content-Type`, named by
+        its SHA-256 (checked). Kept with RECORD_TURNS=0 too; read back at GET /v1/blobs."""
+        if not is_sha256(sha256.lower()):
+            raise CloudError(400, "bad_request", "the path is the file's hex SHA-256")
+        data = await _raw(request, settings.blob_max_bytes)
+
+        def store() -> dict:
+            if hashlib.sha256(data).hexdigest() != sha256.lower():
+                raise CloudError(400, "hash_mismatch", "the body's SHA-256 is not the one in the path")
+            return cloud.put_mako_clip(caller, data, request.headers.get("content-type") or "")
+
+        return await asyncio.to_thread(store)
+
+    @app.put("/v1/me/mako/clips")
+    async def keep_mako_clips(request: Request, caller: Caller = Depends(caller_dep)) -> dict:
+        """`{keep: [sha256, ...]}`: the library's clips; any other the account put up loses its place."""
+        body = await _json(request)
+        return cloud.keep_mako_clips(caller, body.get("keep"))
+
     @app.get("/v1/blobs/{sha256}")
     async def get_blob(sha256: str, caller: Caller = Depends(caller_dep)) -> Response:
         """The file, for an account that holds a reference to it (one of its turns, its

@@ -2116,7 +2116,8 @@ class Database:
                 r[0]
                 for r in c.execute(
                     "SELECT sha256 FROM blobs b WHERE last_used_at<? "
-                    "AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 AND (r.owner='profile' OR r.owner LIKE 'sync:%')) LIMIT ?",
+                    "AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 "
+                    "AND (r.owner IN ('profile','mako') OR r.owner LIKE 'sync:%')) LIMIT ?",  # makoMuse: 'mako'
                     (before, limit),
                 ).fetchall()
             ]
@@ -2176,7 +2177,8 @@ class Database:
             gone: list[str] = []
             for sha, size in c.execute(
                 "SELECT sha256, bytes FROM blobs b "
-                "WHERE NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 AND r.owner='profile') "
+                # makoMuse: nor a clip of the Android app's avatar library (owner='mako')
+                "WHERE NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 AND r.owner IN ('profile','mako')) "
                 "ORDER BY last_used_at, rowid LIMIT ?",
                 (limit,),
             ).fetchall():
