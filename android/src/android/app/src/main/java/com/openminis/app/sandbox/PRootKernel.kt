@@ -556,6 +556,8 @@ object PRootKernel {
      *   proxy unset → values are empty, tools fall back to direct connection
      */
     fun systemProxyEnv(context: Context): Map<String, String> {
+        // makoMuse: the agent's own proxy (Settings → Network), through the app's local forwarder
+        io.github.nanomuse.net.MakoAgentProxy.shellEnv(PROXY_KEYS)?.let { return it }
         val proxyUri = try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val info = cm?.defaultProxy

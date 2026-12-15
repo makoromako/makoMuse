@@ -56,4 +56,13 @@
     <string name="mk_bubble_brightness">Brightness</string>
     <string name="mk_bubble_default">Default</string>
     <string name="mk_bubble_footer">The same colour in light and dark mode. The words on the bubble turn dark or light to stay readable.</string>
+    <string name="mk_proxy_section">Proxy for the agent\'s web traffic</string>
+    <string name="mk_proxy_paste">Paste a proxy line</string>
+    <string name="mk_proxy_paste_hint">host:port:user:pass, a proxy URL or a cURL line</string>
+    <string name="mk_proxy_pasted">Filled in %1$s:%2$d from the clipboard.</string>
+    <string name="mk_proxy_paste_failed">The clipboard has no proxy line in a form this reads. Copy the cURL example or the host:port:user:pass line.</string>
+    <string name="mk_proxy_check_hint">Asks api.ipify.org which address it sees</string>
+    <string name="mk_proxy_check_ok">Websites see %1$s (%2$d ms).</string>
+    <string name="mk_proxy_check_failed">Could not go through the proxy: %1$s</string>
+    <string name="mk_proxy_caption">The in-app browser and the commands the agent runs (curl, wget, pip, git, Python) go through it. Model requests, your relay, Tailscale and the local network go out directly. While it is on, web traffic that cannot go through the proxy fails instead of going out without it. Kept on this phone only.</string>
 </resources>

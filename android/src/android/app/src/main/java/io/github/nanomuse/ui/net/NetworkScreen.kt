@@ -123,6 +123,7 @@ fun NetworkScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(8.dp))
+            MakoAgentProxySection() // makoMuse: the agent's own proxy, for its web traffic
             MuseCaption(stringResource(R.string.nm_network_proxy_section))
             MuseCard {
                 MuseRow(
