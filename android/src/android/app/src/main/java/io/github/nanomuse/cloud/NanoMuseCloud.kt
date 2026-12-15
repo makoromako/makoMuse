@@ -576,6 +576,42 @@ object NanoMuseCloud {
         }
     }
 
+    // makoMuse: the avatar clip library's files (relay: PUT /v1/me/mako/clips/{sha256}, kept with RECORD_TURNS=0)
+    fun mkPutClip(context: Context, sha256: String, file: java.io.File): JSONObject {
+        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val body = with(okhttp3.RequestBody.Companion) { file.asRequestBody("video/mp4".toMediaType()) }
+        val req = Request.Builder().url(baseUrl(context) + "/v1/me/mako/clips/$sha256").put(body)
+            .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
+        val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
+        return read(r)
+    }
+
+    // makoMuse: which clips the library still uses (relay: PUT /v1/me/mako/clips)
+    fun mkKeepClips(context: Context, shas: List<String>): JSONObject {
+        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        return callBlocking(context, "PUT", "/v1/me/mako/clips", JSONObject().put("keep", JSONArray(shas)), key)
+    }
+
+    // makoMuse: a clip of the library into [dst], streamed; false when the account has no such file
+    fun mkGetClip(context: Context, sha256: String, dst: java.io.File): Boolean {
+        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val req = Request.Builder().url(baseUrl(context) + "/v1/blobs/$sha256").get()
+            .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
+        val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
+        r.use {
+            if (it.code == 404) return false
+            if (!it.isSuccessful) read(it)
+            val body = it.body ?: return false
+            try {
+                body.byteStream().use { input -> dst.outputStream().use { out -> input.copyTo(out) } }
+            } catch (e: IOException) {
+                dst.delete()
+                throw CloudException("unreachable", e.message ?: "unreachable")
+            }
+            return true
+        }
+    }
+
     /** `POST /v1/turns`: a turn this phone ran on a key of the person's own, for the account's record (docs/cloud.md). */
     fun postTurn(context: Context, turn: JSONObject): JSONObject {
         val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
@@ -838,6 +874,7 @@ object NanoMuseCloud {
             io.github.nanomuse.sync.DocsSync.forget(context)
             io.github.nanomuse.sync.ProviderSync.forget(context)
             io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
+            io.github.nanomuse.sync.MakoClipsSync.forget(context) // makoMuse
         }
         _signedIn.value = true
         io.github.nanomuse.hub.Hub.restart(context) // the new key joins the hub
@@ -1315,6 +1352,7 @@ object NanoMuseCloud {
         io.github.nanomuse.sync.DocsSync.forget(context)
         io.github.nanomuse.sync.ProviderSync.forget(context)
         io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
+        io.github.nanomuse.sync.MakoClipsSync.forget(context) // makoMuse
         io.github.nanomuse.sync.ConversationSync.forget(context) // the next account starts with its own ids and cursor
     }
 

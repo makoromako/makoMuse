@@ -47,4 +47,11 @@ object MakoMuse {
 
     /** Upstream's *Delete From Here* (this message and everything after it). Off: holding a message offers only *Delete message*. */
     const val DELETE_FROM_HERE = false
+
+    /**
+     * Upstream's one own clip for every mood and its five "Choose a clip" rows. Off: the avatar
+     * page has the clip library instead (conditions, as many clips as wanted, shares), which
+     * is backed up to the relay ([io.github.nanomuse.avatar.MakoClips]).
+     */
+    const val OWN_CLIP_SHEET = false
 }

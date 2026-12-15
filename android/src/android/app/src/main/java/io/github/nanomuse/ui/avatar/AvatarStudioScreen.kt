@@ -197,7 +197,9 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.nm_avatar_menu_soul)) }, onClick = { menu = false; onOpenSoul() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.nm_avatar_menu_model)) }, onClick = { menu = false; onOpenMediaModels() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.nm_own_clip_menu)) }, onClick = { menu = false; clipChooser.choose() })
+                        if (io.github.nanomuse.MakoMuse.OWN_CLIP_SHEET) { // makoMuse: the library is on this page
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nm_own_clip_menu)) }, onClick = { menu = false; clipChooser.choose() })
+                        }
                         if (ownClip != null) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.nm_own_clip_default)) },
@@ -457,7 +459,9 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                     }
                 }
             }
-            item(key = "own-clip") {
+            // makoMuse: the clip library takes the place of upstream's one own clip and its five rows
+            if (!io.github.nanomuse.MakoMuse.OWN_CLIP_SHEET) item(key = "mako-clips") { MakoClipsSection() }
+            if (io.github.nanomuse.MakoMuse.OWN_CLIP_SHEET) item(key = "own-clip") {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                     HorizontalDivider(color = MuseTones.hairline)
                     Spacer(Modifier.height(14.dp))

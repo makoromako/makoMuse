@@ -8295,12 +8295,16 @@ class ChatViewModel(
                     // false high ratio cannot squeeze the answer to a single output token.
                     lastContextTokens = if (contextMaintenance.calibrationProbeGranted) requestEstimate
                         else usageMeter.estimate(requestSnapshot, requestEstimate, contextEstimate)
+                    val mkReplyTag = io.github.nanomuse.avatar.MakoClips.beginCall() // makoMuse: the avatar's clip tag
                     currentProvider.streamMessage(
                         requestMessages,
                         systemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens),
                         tools = requestTools,
                         thinkingLevel = if (currentModelSupportsReasoning) _thinkingLevel.value else ThinkingLevel.OFF,
-                    ).collect { chunk ->
+                    ).collect { mkRawChunk ->
+                // makoMuse: the agent's <mood:...> tag for the avatar comes out before anything shows or keeps the text
+                val chunk = if (mkRawChunk is LLMStreamChunk.Text) LLMStreamChunk.Text(mkReplyTag.feed(mkRawChunk.text)) else mkRawChunk
+                if (chunk is LLMStreamChunk.Text && chunk.text.isEmpty()) return@collect
                 // [T-STALL-DIAG] Mark first byte back from the provider and log
                 // the time-to-first-chunk once per turn.
                 if (firstChunkSeen.compareAndSet(false, true)) {
@@ -10831,6 +10835,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 globalMemoryFragment,
                 dailyMemoryFragment,
                 io.github.nanomuse.sysfiles.UserFile.promptFragment(context),
+                io.github.nanomuse.avatar.MakoClips.promptParagraph(), // makoMuse: the avatar's reply conditions
             ),
             runtimeContext = runtimeContext,
         ).prompt

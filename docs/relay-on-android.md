@@ -113,7 +113,7 @@ After editing `.env`, `pkill -f nanomuse-cloud` restarts the relay with the new 
   ```
 
 - **Updating the relay:** after you install a new makoMuse build on your phones, run `bash install-relay.sh` again on the spare phone (it moves the code to the latest `main`, reinstalls and keeps `.env` and `data/`), then `pkill -f nanomuse-cloud`. Updating both from the same `main` keeps the relay and the app on the same version of the protocol.
-- **What comes back after a reinstall:** sign in to the same account and the app takes back your chats, your providers with their keys, SOUL, USER and MEMORY, and the model layout (groups, the picks on Settings → Models, hidden models). The layout needs a relay installed or updated on or after 14 December 2026; an older relay refuses it, and the app keeps working without it.
+- **What comes back after a reinstall:** sign in to the same account and the app takes back your chats, your providers with their keys, SOUL, USER and MEMORY, the model layout (groups, the picks on Settings → Models, hidden models) and the avatar's clip library (its conditions and the clips themselves, kept even with `RECORD_TURNS=0`). These two need a relay installed or updated on or after 15 December 2026; an older relay refuses them, and the app keeps working without them.
 - **Termux upgrades:** upgrade Termux by running `install-relay.sh` again rather than `pkg upgrade` alone. When Termux moves Python to a new minor version, it removes pip-installed packages and the relay stops; the script upgrades everything, then puts the relay's packages back. Run the go/no-go test afterwards.
 - **Logs:** `: > ~/relay/cloud/relay.log` empties the log while the relay runs.
 

@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
 /**
  * makoMuse: the agent's proxy on Settings → Network ([MakoAgentProxy]): a switch, HTTP or
  * SOCKS5, the address and sign-in (typed, or pasted as one line from the provider's page), and
- * a Check row that shows which address websites see.
+ * a Test row that shows which address websites see.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,7 +192,7 @@ fun MakoAgentProxySection() {
         )
         MuseRowDivider(inset = 16.dp)
         MuseRow(
-            title = stringResource(R.string.mk_relay_check),
+            title = stringResource(R.string.nm_network_test), // the same Test as the providers' proxy below
             value = if (checking) null else stringResource(R.string.mk_proxy_check_hint),
             chevron = false,
             titleColor = MuseTones.action,

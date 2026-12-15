@@ -168,15 +168,22 @@ fun AgentAvatar(
     // done or wrong that comes while another clip is playing waits its turn rather than being
     // skipped. [requested] is what the chat asks for; [mood] below is what is on screen.
     val requested = mood
-    fun hasMoodClip(m: AgentMood): Boolean = when {
+    // makoMuse: the clip library (MakoClips) comes first; Moo's own clips in it play only while
+    // the face is Moo's, so a face of the person's own keeps its clips
+    val mkLib by io.github.nanomuse.avatar.MakoClips.library.collectAsState()
+    val mkMooFace = custom == null && emoji == null && ownClip == null && ownMoods.isEmpty()
+    // with Moo's face the library decides alone: a clip taken out of it does not play
+    fun hasMoodClip(m: AgentMood): Boolean = io.github.nanomuse.avatar.MakoClips.has(mkLib, m, mkMooFace) || (!mkMooFace && when {
         ownMoods[m] != null -> true
         ownClip != null -> false
         custom != null -> clips[m] != null
         emoji != null -> false
         else -> m.motion != null
-    }
+    })
     var shownMood by remember { mutableStateOf(requested) }
     var queued by remember { mutableStateOf<AgentMood?>(null) }
+    // makoMuse: the library's clip for the mood on screen, picked by share each time the mood starts
+    val mkChosen = remember(shownMood, mkLib, mkMooFace) { io.github.nanomuse.avatar.MakoClips.choose(mkLib, shownMood, mkMooFace) }
     val holdsToEnd = shownMood != AgentMood.IDLE && hasMoodClip(shownMood)
     LaunchedEffect(requested) {
         if (requested == AgentMood.HAPPY || requested == AgentMood.ERROR) queued = requested
@@ -279,6 +286,10 @@ fun AgentAvatar(
             label = "avatarMood",
             modifier = Modifier.size(size),
         ) { current ->
+            val mkClip = if (current == mood) mkChosen else null
+            if (mkClip != null) {
+                MakoLibraryClip(mkClip, size, contentDescription, finish = wantsSwitch, onFinished = finishShown) // makoMuse
+            } else {
             val set = custom
             val moodOwn = ownMoods[current]
             val poster = ownMoodPosters[current] ?: ownPoster
@@ -324,7 +335,7 @@ fun AgentAvatar(
                     modifier = Modifier.size(size),
                 )
                 // The built-in character ships with its clips, so it moves without a video model.
-                val res = if (own == null && moodOwn == null) current.motion else null
+                val res = if (own == null && moodOwn == null && !mkMooFace) current.motion else null // makoMuse: Moo's clips come from the library
                 if (res != null) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     androidx.compose.runtime.key(res) {
@@ -345,12 +356,51 @@ fun AgentAvatar(
                     ) { it.setDataSource(moodOwn.file.path) }
                 }
             }
+            } // makoMuse: end of the faces without a library clip
         }
         // The person's own clip (#324): one clip for every mood, so it sits outside the mood
         // fade and keeps playing while the still under it changes.
-        if (own != null && ownMoods[mood] == null) {
+        if (own != null && ownMoods[mood] == null && mkChosen == null) { // makoMuse: not over a library clip
             androidx.compose.runtime.key(own.key) {
                 LoopingClip(key = own.key, modifier = Modifier.size(size)) { it.setDataSource(own.file.path) }
+            }
+        }
+    }
+}
+
+/**
+ * makoMuse: one clip of the library, over its still: Moo's own mood picture for Moo's clips,
+ * the clip's first frame for a clip of the person's own.
+ */
+@Composable
+private fun MakoLibraryClip(
+    clip: io.github.nanomuse.avatar.MakoClipLibrary.Clip,
+    size: Dp,
+    contentDescription: String?,
+    finish: Boolean,
+    onFinished: () -> Unit,
+) {
+    val builtin = io.github.nanomuse.avatar.MakoClips.builtinMood(clip)
+    val poster = remember(clip.id) { io.github.nanomuse.avatar.MakoClips.poster(clip) }
+    if (builtin != null) {
+        Image(
+            painter = painterResource(builtin.drawable),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size),
+        )
+    } else if (poster != null) {
+        Image(bitmap = poster, contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val path = io.github.nanomuse.avatar.MakoClips.file(clip.id)?.path
+    androidx.compose.runtime.key(clip.id) {
+        LoopingClip(key = "mako:${clip.id}", modifier = Modifier.size(size), finish = finish, onFinished = onFinished) { player ->
+            val res = builtin?.motion
+            if (res != null) {
+                context.resources.openRawResourceFd(res).use { fd -> player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+            } else if (path != null) {
+                player.setDataSource(path)
             }
         }
     }

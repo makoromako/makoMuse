@@ -163,9 +163,10 @@ fun AgentProfileScreen(
                                 text = { Text(stringResource(R.string.nm_profile_edit_name)) },
                                 onClick = { penMenu = false; onEditName() },
                             )
+                            // makoMuse: clips live in the library on the avatar page
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.nm_own_clip_menu)) },
-                                onClick = { penMenu = false; clipChooser.choose() },
+                                text = { Text(stringResource(if (io.github.nanomuse.MakoMuse.OWN_CLIP_SHEET) R.string.nm_own_clip_menu else R.string.mk_clips_menu)) },
+                                onClick = { penMenu = false; if (io.github.nanomuse.MakoMuse.OWN_CLIP_SHEET) clipChooser.choose() else onChangeAvatar() },
                             )
                             if (ownClip != null) {
                                 DropdownMenuItem(
