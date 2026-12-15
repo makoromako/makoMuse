@@ -79,8 +79,32 @@ class MakoClipLibraryTest {
         val l = lib()
         assertEquals(listOf(b), MakoClipLibrary.pool(l, Trigger.REST) { it.id != a }.map { it.id })
         assertTrue(MakoClipLibrary.pool(l, Trigger.DONE) { !it.isBuiltin }.isEmpty())
-        // "off" is a reply condition but switched off
-        assertEquals(listOf(c, a), MakoClipLibrary.pool(l, Trigger.REPLY, all).map { it.id })
+        // one condition's clips only: the first reply condition that can play ("off" is switched off)
+        assertEquals(listOf(c), MakoClipLibrary.pool(l, Trigger.REPLY, all).map { it.id })
+    }
+
+    @Test
+    fun eachConditionSplitsItsOwnHundred() {
+        // two conditions on the same moment never mix their shares: the first from the top plays
+        val two = lib().let { l ->
+            l.copy(
+                conditions = l.conditions + Condition("rest2", "Also at rest", Trigger.REST),
+                clips = l.clips + Clip(c, "rest2", 100, "c.mp4"),
+            )
+        }
+        assertEquals(listOf(a, b), MakoClipLibrary.pool(two, Trigger.REST, all).map { it.id })
+        assertEquals(listOf(c), MakoClipLibrary.pool(two, Trigger.REST) { it.conditionId == "rest2" }.map { it.id })
+
+        assertEquals(listOf(30, 70), MakoClipLibrary.setShare(listOf(50, 50), 0, 30))
+        assertEquals(listOf(20, 53, 27), MakoClipLibrary.setShare(listOf(25, 50, 25), 0, 20))
+        val ten = MakoClipLibrary.setShare(List(10) { 10 }, 0, 20)
+        assertEquals(20, ten[0])
+        assertEquals(100, ten.sum())
+        assertTrue(ten.drop(1).all { it == 8 || it == 9 })
+        assertEquals(listOf(0, 50, 50), MakoClipLibrary.setShare(listOf(100, 0, 0), 0, 0))
+        assertEquals(listOf(100), MakoClipLibrary.setShare(listOf(100), 0, 30))
+        assertEquals(listOf(30, 70), MakoClipLibrary.rescale(listOf(15, 35)))
+        assertEquals(listOf(50, 50), MakoClipLibrary.rescale(listOf(0, 0)))
     }
 
     @Test

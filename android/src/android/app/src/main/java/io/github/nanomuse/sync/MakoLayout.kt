@@ -42,6 +42,9 @@ object MakoLayout {
         val image: Pair<String, String>? = null,
         val video: Pair<String, String>? = null,
         val videoOff: Boolean = false,
+        /** The speech pickers' choices (ProviderRepository.voiceInput/OutputOverrideEntryId): an entry id, a system id, or null. */
+        val voiceIn: String? = null,
+        val voiceOut: String? = null,
     )
 
     /** What [applyTo] decided for the picks outside the config; null fields mean "leave alone". */
@@ -54,6 +57,10 @@ object MakoLayout {
         val video: Pair<String, String>?,
         val videoOff: Boolean,
         val videoSet: Boolean,
+        val voiceIn: String? = null,
+        val voiceInSet: Boolean = false,
+        val voiceOut: String? = null,
+        val voiceOutSet: Boolean = false,
     ) {
         val complete: Boolean get() = unresolved.isEmpty()
     }
@@ -122,6 +129,12 @@ object MakoLayout {
         fun idOrNull(id: String?): Any = id?.takeIf { g -> cfg.modelGroups.any { it.id == g } } ?: JSONObject.NULL
         val loopEntries = JSONArray().also { arr -> cfg.agentLoopModelEntryIds.forEach { id -> ref(id)?.let { arr.put(refJson(it)) } } }
         val loopGroups = JSONArray().also { arr -> cfg.agentLoopGroupIds.filter { g -> cfg.modelGroups.any { it.id == g } }.forEach { arr.put(it) } }
+        // a model of a provider by its ref; the phone's own engine by its system id, which is the same everywhere
+        fun voice(id: String?): Any = when {
+            id == null -> JSONObject.NULL
+            id in byId -> ref(id)?.let { refJson(it) } ?: JSONObject.NULL
+            else -> JSONObject().put("raw", id)
+        }
         fun pick(p: Pair<String, String>?): Any {
             val (inst, model) = p ?: return JSONObject.NULL
             val k = key(inst) ?: return JSONObject.NULL
@@ -142,6 +155,8 @@ object MakoLayout {
             .put("image", pick(slots.image))
             .put("video", if (slots.videoOff) JSONObject.NULL else pick(slots.video))
             .put("video_off", slots.videoOff)
+            .put("voice_in", voice(slots.voiceIn))
+            .put("voice_out", voice(slots.voiceOut))
     }
 
     // ── the document → this install ─────────────────────────────────────
@@ -239,7 +254,22 @@ object MakoLayout {
         val videoOff = doc.optBoolean("video_off", false)
         val videoRef = refOf(doc.optJSONObject("video"))
         val video = if (videoOff) null else pickOf("video")
+        // a speech pick: set when the document has one (an older document has none) and it resolves here
+        fun voiceOf(name: String): Pair<String?, Boolean> {
+            if (!doc.has(name)) return null to false
+            if (doc.isNull(name)) return null to true
+            val o = doc.optJSONObject(name) ?: return null to false
+            o.optString("raw", "").takeIf { it.isNotEmpty() }?.let { return it to true }
+            val id = refOf(o)?.let { localId(it) } ?: return null to false
+            return id to true
+        }
+        val (voiceIn, voiceInSet) = voiceOf("voice_in")
+        val (voiceOut, voiceOutSet) = voiceOf("voice_out")
         return Outcome(
+            voiceIn = voiceIn,
+            voiceInSet = voiceInSet,
+            voiceOut = voiceOut,
+            voiceOutSet = voiceOutSet,
             unresolved = unresolved,
             hands = hands,
             handsSet = handsRef == null || hands != null,

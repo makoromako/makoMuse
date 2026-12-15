@@ -38,7 +38,13 @@ class MakoLayoutTest {
     }
 
     private val sourceKeys = mapOf("A" to "openrouter:abc")
-    private val slots = MakoLayout.Slots(handsEntryId = "A/x/chat", image = "A" to "x/img-gen", videoOff = true)
+    private val slots = MakoLayout.Slots(
+        handsEntryId = "A/x/chat",
+        image = "A" to "x/img-gen",
+        videoOff = true,
+        voiceIn = "A/x/chat",
+        voiceOut = "<sentinel>/system-tts",
+    )
 
     private fun doc(): JSONObject = JSONObject(MakoLayout.build(source(), { sourceKeys[it] }, slots).toString())
 
@@ -78,6 +84,11 @@ class MakoLayoutTest {
         assertEquals("B" to "x/img-gen", outcome.image)
         assertTrue(outcome.videoOff)
         assertTrue(outcome.videoSet)
+        // the speech picks: a provider's model under its new id, the phone's own engine as it is
+        assertTrue(outcome.voiceInSet)
+        assertEquals("B/x/chat", outcome.voiceIn)
+        assertTrue(outcome.voiceOutSet)
+        assertEquals("<sentinel>/system-tts", outcome.voiceOut)
     }
 
     @Test
@@ -91,6 +102,8 @@ class MakoLayoutTest {
         assertTrue(target.modelEntries.isEmpty())
         assertFalse(outcome.handsSet)
         assertFalse(outcome.imageSet)
+        assertFalse(outcome.voiceInSet)
+        assertTrue(outcome.voiceOutSet)
     }
 
     @Test

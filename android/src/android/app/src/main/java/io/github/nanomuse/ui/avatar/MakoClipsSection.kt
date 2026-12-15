@@ -343,25 +343,35 @@ private fun ConditionEditor(
         Spacer(Modifier.height(4.dp))
         if (clips.isEmpty()) Caption(stringResource(R.string.mk_clips_none))
         val chances = MakoClipLibrary.chances(clips)
-        clips.forEachIndexed { i, clip -> ClipRow(clip, chances.getOrElse(i) { 0 }) }
+        clips.forEachIndexed { i, clip ->
+            ClipRow(
+                clip = clip,
+                chance = chances.getOrElse(i) { 0 },
+                alone = clips.size == 1,
+                // the condition's other clips take the rest of 100, so its shares stay its own
+                onShare = { v -> setShares(c.id) { mine -> MakoClipLibrary.setShare(mine.map { it.weight }, i, v) } },
+                onRemove = {
+                    MakoClips.update { l ->
+                        val kept = l.clips.filterNot { it.id == clip.id && it.conditionId == c.id }
+                        val ws = MakoClipLibrary.rescale(kept.filter { it.conditionId == c.id }.map { it.weight })
+                        var k = 0
+                        l.copy(clips = kept.map { if (it.conditionId == c.id) it.copy(weight = ws[k++]) else it })
+                    }
+                },
+            )
+        }
         if (clips.isNotEmpty()) {
             val total = clips.sumOf { it.weight }
-            Caption(
-                if (total == 100) stringResource(R.string.mk_clips_total, total) else stringResource(R.string.mk_clips_total_off, total),
-            )
+            if (total != 100) Caption(stringResource(R.string.mk_clips_total_off, total))
             if (clips.any { it.isBuiltin }) Caption(stringResource(R.string.mk_clips_moo_note))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onAdd, enabled = !busy) { Text(stringResource(R.string.mk_clips_add)) }
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             if (clips.size > 1) {
-                TextButton(onClick = {
-                    val shares = MakoClipLibrary.evenShares(clips.size)
-                    MakoClips.update { l ->
-                        var k = 0
-                        l.copy(clips = l.clips.map { if (it.conditionId == c.id) it.copy(weight = shares[k++]) else it })
-                    }
-                }) { Text(stringResource(R.string.mk_clips_even)) }
+                TextButton(onClick = { setShares(c.id) { mine -> MakoClipLibrary.evenShares(mine.size) } }) {
+                    Text(stringResource(R.string.mk_clips_even))
+                }
             }
         }
         Row {
@@ -373,8 +383,15 @@ private fun ConditionEditor(
     }
 }
 
+/** The shares of one condition's clips, in their order, replaced by what [weightsOf] makes of them. */
+private fun setShares(conditionId: String, weightsOf: (List<Clip>) -> List<Int>) = MakoClips.update { l ->
+    val ws = weightsOf(l.clipsOf(conditionId))
+    var k = 0
+    l.copy(clips = l.clips.map { if (it.conditionId == conditionId && k < ws.size) it.copy(weight = ws[k++]) else it })
+}
+
 @Composable
-private fun ClipRow(clip: Clip, chance: Int) {
+private fun ClipRow(clip: Clip, chance: Int, alone: Boolean, onShare: (Int) -> Unit, onRemove: () -> Unit) {
     var text by remember(clip.id, clip.conditionId, clip.weight) { mutableStateOf(clip.weight.toString()) }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Thumb(clip, 40)
@@ -394,18 +411,15 @@ private fun ClipRow(clip: Clip, chance: Int) {
                 val digits = v.filter(Char::isDigit).take(3)
                 text = digits
                 val w = digits.toIntOrNull()?.coerceIn(0, 100) ?: return@OutlinedTextField
-                MakoClips.update { l ->
-                    l.copy(clips = l.clips.map { if (it.id == clip.id && it.conditionId == clip.conditionId) it.copy(weight = w) else it })
-                }
+                onShare(w)
             },
+            enabled = !alone,
             suffix = { Text("%") },
             label = { Text(stringResource(R.string.mk_clips_share)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.width(92.dp),
         )
-        IconButton(onClick = {
-            MakoClips.update { l -> l.copy(clips = l.clips.filterNot { it.id == clip.id && it.conditionId == clip.conditionId }) }
-        }) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.mk_clips_remove)) }
+        IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.mk_clips_remove)) }
     }
 }

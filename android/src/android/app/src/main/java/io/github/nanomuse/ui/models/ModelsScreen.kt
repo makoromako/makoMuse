@@ -169,6 +169,8 @@ fun ModelsScreen(
                 }
             }
         }
+        // makoMuse: the speech models, speech to text and text to speech, next to the other picks
+        if (repo != null) MakoVoiceRows(repo)
         // makoMuse: no "More picture and clip options" row or its caption; the pickers above hold every choice
         SettingsSection {
             SettingsRow(

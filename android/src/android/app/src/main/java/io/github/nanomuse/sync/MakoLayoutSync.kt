@@ -137,6 +137,8 @@ object MakoLayoutSync {
             image = ImageGen.mkSaved(ctx),
             video = video?.let { (inst, model) -> inst?.let { it to model } },
             videoOff = video != null && video.first == null,
+            voiceIn = repo.voiceInputOverrideEntryId,
+            voiceOut = repo.voiceOutputOverrideEntryId,
         )
         return MakoLayout.build(repo.config.value, { keyOf(ctx, it) }, slots).toString()
     }
@@ -235,6 +237,8 @@ object MakoLayoutSync {
                     else -> MediaModels.clearVideo(ctx)
                 }
             }
+            if (o.voiceInSet) repo.voiceInputOverrideEntryId = o.voiceIn
+            if (o.voiceOutSet) repo.voiceOutputOverrideEntryId = o.voiceOut
             // the main chat follows the default group, as a pick on the Models page would make it
             val cfg = repo.config.value
             val primary = cfg.defaultPrimaryGroupId

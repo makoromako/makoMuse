@@ -160,12 +160,18 @@ object MakoClipLibrary {
     // ── which clip plays ────────────────────────────────────────────────
 
     /**
-     * The clips that can play for [trigger]: of the enabled conditions it starts, those that are
-     * [usable] (a file that is here; Moo's own only while the face is Moo's).
+     * The clips that can play for [trigger]: those of the first enabled condition, from the top,
+     * that it starts and that has a clip [usable] here (a file that is here; Moo's own only while
+     * the face is Moo's). One condition's clips only, so its shares are its own: two conditions
+     * on the same moment never mix their percentages.
      */
     fun pool(lib: Library, trigger: Trigger, usable: (Clip) -> Boolean): List<Clip> {
-        val conds = lib.conditions.filter { it.enabled && it.trigger == trigger }.map { it.id }.toSet()
-        return lib.clips.filter { it.conditionId in conds && usable(it) }
+        for (c in lib.conditions) {
+            if (!c.enabled || c.trigger != trigger) continue
+            val clips = poolOf(lib, c.id, usable)
+            if (clips.isNotEmpty()) return clips
+        }
+        return emptyList()
     }
 
     fun poolOf(lib: Library, conditionId: String, usable: (Clip) -> Boolean): List<Clip> =
@@ -191,6 +197,36 @@ object MakoClipLibrary {
         val total = clips.sumOf { it.weight.coerceAtLeast(0) }
         if (total <= 0) return clips.map { if (clips.isEmpty()) 0 else 100 / clips.size }
         return clips.map { Math.round(it.weight.coerceAtLeast(0) * 100.0 / total).toInt() }
+    }
+
+    /**
+     * One condition's shares after the clip at [index] is set to [value]: the others take the
+     * rest of 100 in the proportions they had (evenly when they had none), so a condition's
+     * shares always add up to 100. A lone clip always has 100.
+     */
+    fun setShare(weights: List<Int>, index: Int, value: Int): List<Int> {
+        if (weights.size <= 1) return weights.map { 100 }
+        val v = value.coerceIn(0, 100)
+        val others = weights.indices.filter { it != index }
+        val parts = fill(others.map { weights[it].coerceAtLeast(0).toDouble() }, 100 - v)
+        val out = weights.toMutableList()
+        out[index] = v
+        others.forEachIndexed { k, i -> out[i] = parts[k] }
+        return out
+    }
+
+    /** [weights] scaled to add up to 100 (after a clip was taken out), evenly when all were 0. */
+    fun rescale(weights: List<Int>): List<Int> = fill(weights.map { it.coerceAtLeast(0).toDouble() }, 100)
+
+    /** Whole numbers in the proportions of [parts] that add up to [total] (largest remainders first). */
+    private fun fill(parts: List<Double>, total: Int): List<Int> {
+        if (parts.isEmpty()) return emptyList()
+        val sum = parts.sum()
+        val exact = if (sum > 0) parts.map { it * total / sum } else parts.map { total.toDouble() / parts.size }
+        val out = exact.map { kotlin.math.floor(it).toInt() }.toMutableList()
+        var left = total - out.sum()
+        exact.indices.sortedByDescending { exact[it] - out[it] }.forEach { if (left > 0) { out[it]++; left-- } }
+        return out
     }
 
     /** [n] shares that add up to 100, the first ones taking the remainder. */
