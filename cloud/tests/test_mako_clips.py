@@ -55,14 +55,16 @@ async def test_a_clip_is_checked_before_it_is_kept(tmp_path):
 
 
 async def test_the_keep_list_decides_and_the_trim_spares_the_library(tmp_path):
-    app, client, sender, up, cloud = relay(tmp_path, media_max_gb=0.0000001)  # ~100 bytes: everything is over
+    app, client, sender, up, cloud = relay(tmp_path)
     a = await sign_up(client, sender, identifier="clips-d@example.com")
     ha = {"Authorization": f"Bearer {a['api_key']}"}
     (d1, s1), (d2, s2) = clip(3), clip(4)
     for d, s in ((d1, s1), (d2, s2)):
         assert (await client.put(f"/v1/me/mako/clips/{s}", headers={**ha, "Content-Type": "video/mp4"}, content=d)).status_code == 200
 
-    assert cloud.sweep_record()["trimmed"] == 0
+    # a store trimmed to one byte keeps the library's clips all the same
+    assert cloud.db.trim_blobs(1) == []
+    assert cloud.db.sweep_turns(cloud.clock() + 86400) == (0, [])
     assert (await client.get(f"/v1/blobs/{s1}", headers=ha)).status_code == 200
 
     r = await client.put("/v1/me/mako/clips", headers=ha, json={"keep": [s2, "0" * 64]})
