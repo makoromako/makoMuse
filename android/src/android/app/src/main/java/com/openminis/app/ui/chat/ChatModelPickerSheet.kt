@@ -368,7 +368,8 @@ internal fun ModelPickerSheet(
             .map { instance ->
                 val pt = System.nanoTime()
                 var entries = config.modelEntries.filter {
-                    it.providerInstanceId == instance.id && !it.isHidden
+                    it.providerInstanceId == instance.id && !it.isHidden &&
+                        !io.github.nanomuse.media.MakoOpenRouterSpeech.isSpeechOnly(it.model) // makoMuse: speech models are not chat models
                 }
                 // nanoMuse: the Cloud's menu first, in the menu's order; the catalog beyond
                 // it (models a member may name) after, so the recommended ones are on top.

@@ -832,6 +832,10 @@ class OpenRouterVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
      * model. That covers gemini, gpt-audio, qwen-omni and every future
      * audio-capable chat model without a second allowlist to maintain.
      */
+    // makoMuse: a speech model that refused mp3 is asked in the format it named from then on
+    override fun preferredOutputFormat(model: String?): VoiceOutputFormat =
+        model?.let { io.github.nanomuse.media.MakoOpenRouterSpeech.formatFor(it) } ?: super.preferredOutputFormat(model)
+
     override fun usesChatBasedASR(model: com.openminis.app.data.model.LLMModel): Boolean =
         // makoMuse: OpenRouter now lists its transcription models; those go to /audio/transcriptions too
         !isDedicatedTranscriptionModel(model.id) && !io.github.nanomuse.media.MakoOpenRouterSpeech.isTranscriptionModel(model.id)
@@ -900,7 +904,20 @@ class OpenRouterVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
         // list goes there with a voice the model lists (read-aloud sends the model id as the voice).
         val mkSpeech = io.github.nanomuse.media.MakoOpenRouterSpeech
         if (mkSpeech.isSpeechModel(modelId) || !usesChatAudioOutput(modelId)) {
-            return super.synthesize(request.copy(model = modelId, voice = mkSpeech.voiceFor(modelId, request.voice, defaultVoiceOutputVoice())))
+            val voiced = request.copy(
+                model = modelId,
+                voice = mkSpeech.voiceFor(modelId, request.voice, defaultVoiceOutputVoice()),
+                responseFormat = mkSpeech.formatFor(modelId) ?: request.responseFormat,
+            )
+            return try {
+                super.synthesize(voiced)
+            } catch (e: VoiceProviderException.Http) {
+                // some speech models make wav or pcm only, and say which; ask again in one they make
+                val wanted = if (e.code == 400) mkSpeech.formatFromRefusal(e.message) else null
+                if (wanted == null || wanted == voiced.responseFormat) throw e
+                mkSpeech.rememberFormat(modelId, wanted)
+                super.synthesize(voiced.copy(responseFormat = wanted))
+            }
         }
 
         val url = composedUrlString("/v1/chat/completions")

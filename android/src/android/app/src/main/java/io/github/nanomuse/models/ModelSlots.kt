@@ -198,7 +198,8 @@ object ModelSlots {
         val all = cfg.modelEntries.filter {
             it.providerInstanceId == inst.id && !it.isHidden &&
                 (it.model.isTextOutput || isCodexOAuthChatModel(inst, it.model.id)) &&
-                !ImageGen.looksLikeImageModel(it.model.id) && !VideoGen.looksLikeVideoModel(it.model.id)
+                !ImageGen.looksLikeImageModel(it.model.id) && !VideoGen.looksLikeVideoModel(it.model.id) &&
+                !io.github.nanomuse.media.MakoOpenRouterSpeech.isSpeechOnly(it.model) // makoMuse: no chatting with whisper
         }
         if (!isCloud(context, inst)) return all
         val lane = NanoMuseCloud.chatLaneIds(context)

@@ -1,6 +1,10 @@
 package io.github.nanomuse.media
 
+import com.openminis.app.data.model.LLMModel
+import com.openminis.app.provider.voice.VoiceOutputFormat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,5 +33,25 @@ class MakoOpenRouterSpeechTest {
         assertEquals("alloy", MakoOpenRouterSpeech.voiceFor("some/unknown-tts", "some/unknown-tts", "alloy"))
         assertEquals("nova", MakoOpenRouterSpeech.voiceFor("some/unknown-tts", "nova", "alloy"))
         assertEquals("alloy", MakoOpenRouterSpeech.voiceFor("some/unknown-tts", null, "alloy"))
+    }
+
+    @Test
+    fun aRefusedFormatIsAskedAgainInOneTheModelMakes() {
+        val gemini = "Request failed (HTTP 400): response_format \"mp3\" is not supported by this provider. Supported: pcm, wav."
+        assertEquals(VoiceOutputFormat.WAV, MakoOpenRouterSpeech.formatFromRefusal(gemini))
+        assertEquals(VoiceOutputFormat.OPUS, MakoOpenRouterSpeech.formatFromRefusal("response_format not supported. Supported: pcm, opus"))
+        assertEquals(VoiceOutputFormat.WAV, MakoOpenRouterSpeech.formatFromRefusal("bad response_format"))
+        assertNull(MakoOpenRouterSpeech.formatFromRefusal("Request failed (HTTP 400): unknown voice"))
+        assertNull(MakoOpenRouterSpeech.formatFromRefusal(null))
+    }
+
+    @Test
+    fun speechOnlyModelsAreNotChatModels() {
+        fun m(id: String, ins: List<String>?, outs: List<String>?) = LLMModel(id, id, "openRouter", inputModalities = ins, outputModalities = outs)
+        assertTrue(MakoOpenRouterSpeech.isSpeechOnly(m("openai/whisper-large-v3-turbo", listOf("audio"), listOf("text"))))
+        assertTrue(MakoOpenRouterSpeech.isSpeechOnly(m("google/gemini-3.8-flash-tts", listOf("text"), listOf("audio"))))
+        assertFalse(MakoOpenRouterSpeech.isSpeechOnly(m("openai/gpt-audio", listOf("text", "audio"), listOf("text", "audio"))))
+        assertFalse(MakoOpenRouterSpeech.isSpeechOnly(m("google/gemini-flash", listOf("text", "image", "audio"), listOf("text"))))
+        assertFalse(MakoOpenRouterSpeech.isSpeechOnly(m("plain", null, null)))
     }
 }

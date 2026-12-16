@@ -1,7 +1,9 @@
 package io.github.nanomuse.media
 
 import android.content.Context
+import com.openminis.app.data.model.LLMModel
 import com.openminis.app.data.model.ProviderInstance
+import com.openminis.app.provider.voice.VoiceOutputFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -115,6 +117,40 @@ object MakoOpenRouterSpeech {
     }
 
     // ── what the voice provider asks ────────────────────────────────────
+
+    /**
+     * A model that only turns speech into text or text into speech, so not one to chat with:
+     * audio in without text in, audio out without text out, or an id from OpenRouter's own
+     * transcription or speech list.
+     */
+    fun isSpeechOnly(model: LLMModel): Boolean {
+        val ins = model.inputModalities.orEmpty().map { it.lowercase() }
+        val outs = model.outputModalities.orEmpty().map { it.lowercase() }
+        return ("audio" in ins && "text" !in ins) || ("audio" in outs && "text" !in outs) ||
+            isTranscriptionModel(model.id) || isSpeechModel(model.id)
+    }
+
+    @Volatile private var formats: Map<String, VoiceOutputFormat> = emptyMap()
+
+    /** The audio format [modelId] asked for after refusing mp3, if it did. */
+    fun formatFor(modelId: String): VoiceOutputFormat? = formats[modelId]
+
+    fun rememberFormat(modelId: String, format: VoiceOutputFormat) {
+        formats = formats + (modelId to format)
+    }
+
+    /**
+     * The format to try after a refusal like `response_format "mp3" is not supported by this
+     * provider. Supported: pcm, wav.`: the first of wav, mp3, opus and aac the message lists
+     * (raw pcm has no header to play it by), wav when it lists none. Null for other errors.
+     */
+    fun formatFromRefusal(message: String?): VoiceOutputFormat? {
+        val m = message ?: return null
+        if (!m.contains("response_format", ignoreCase = true)) return null
+        val listed = m.substringAfter("upported:", "").lowercase()
+        return listOf(VoiceOutputFormat.WAV, VoiceOutputFormat.MP3, VoiceOutputFormat.OPUS, VoiceOutputFormat.AAC)
+            .firstOrNull { Regex("\\b${it.wireValue}\\b").containsMatchIn(listed) } ?: VoiceOutputFormat.WAV
+    }
 
     /** An id from OpenRouter's transcription list: it goes to /audio/transcriptions, not to chat. */
     fun isTranscriptionModel(modelId: String): Boolean = modelId in asrIds

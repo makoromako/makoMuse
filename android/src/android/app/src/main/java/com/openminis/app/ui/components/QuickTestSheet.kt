@@ -136,7 +136,10 @@ internal fun applicableKinds(entry: ModelEntry): List<QuickTestKind> {
     if ("audio" in inputs) kinds.add(QuickTestKind.TRANSCRIPTION)
     // outputModalities null/empty ⇒ text-out (documented convention), so text
     // is applicable whenever the list is empty OR explicitly contains text.
-    if (outputs.isEmpty() || "text" in outputs) kinds.add(QuickTestKind.TEXT)
+    // makoMuse: a speech-only model (whisper, a TTS model) has no chat test: its endpoint refuses chat
+    if ((outputs.isEmpty() || "text" in outputs) && !io.github.nanomuse.media.MakoOpenRouterSpeech.isSpeechOnly(model)) {
+        kinds.add(QuickTestKind.TEXT)
+    }
     if (kinds.isEmpty()) kinds.add(QuickTestKind.TEXT)
     return kinds.take(3)
 }
