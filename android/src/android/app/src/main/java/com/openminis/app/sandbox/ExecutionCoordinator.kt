@@ -114,11 +114,15 @@ object ExecutionCoordinator {
                 lastInjectedKeys[sessionId] = envVars.keys.toSet()
             }
 
-            val (rawOutput, exitCode) = shell.executeCommand(
+            val (mkRawOutput, exitCode) = shell.executeCommand(
                 command = command,
                 timeout = timeout,
                 lineCallback = lineCallback,
             )
+            // makoMuse: what a command wrote into a mounted folder whose bind did not take is carried to
+            // the folder on the phone, and the output says so
+            val mkMoved = io.github.nanomuse.sandbox.MakoMounts.rescueStranded(appContext, startTime)
+            val rawOutput = if (mkMoved.isEmpty()) mkRawOutput else mkRawOutput + "\n" + io.github.nanomuse.sandbox.MakoMounts.movedNote(mkMoved)
 
             // makoMuse: pictures, clips and sounds the command wrote into a mounted folder show in the Gallery
             io.github.nanomuse.sandbox.MakoMounts.indexNewMedia(appContext, shell.mkExternalMounts(), startTime)

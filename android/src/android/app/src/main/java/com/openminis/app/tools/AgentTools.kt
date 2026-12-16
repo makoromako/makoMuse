@@ -89,8 +89,9 @@ object AgentTools {
             "text" to AgentToolParam("string", "Text to type (for type action)"),
             // nanoMuse: for hand_over
             "reason" to AgentToolParam("string", "For hand_over: what the person has to do on the page, a few words in their language (e.g. '登录携程')."),
-            "coordinate_x" to AgentToolParam("integer", "X coordinate for click (alternative to selector)"),
-            "coordinate_y" to AgentToolParam("integer", "Y coordinate for click (alternative to selector)"),
+            // makoMuse: screenshots are in CSS pixels now, the same pixels a click counts in
+            "coordinate_x" to AgentToolParam("integer", "X coordinate for click (alternative to selector), in CSS pixels: the same pixels as the screenshot image"),
+            "coordinate_y" to AgentToolParam("integer", "Y coordinate for click (alternative to selector), in CSS pixels: the same pixels as the screenshot image"),
             "direction" to AgentToolParam("string", "Scroll direction", enumValues = listOf("up", "down")),
             "amount" to AgentToolParam("integer", "Scroll amount in pixels (default: 500)"),
             "script" to AgentToolParam("string", "JavaScript code to execute (for execute_js action). The script runs inside an async function wrapper — `await` and top-level `return` are both supported (e.g. `var r = await fetch(url); return await r.json()`)."),

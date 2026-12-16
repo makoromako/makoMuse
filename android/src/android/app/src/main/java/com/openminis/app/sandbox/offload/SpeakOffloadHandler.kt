@@ -58,7 +58,8 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
         val sub = args.positional.firstOrNull()
         return try {
             when (sub) {
-                "speak" -> cmdSpeak(args, dropFirstPositional = true)
+                // makoMuse: --out saves the speech to a file instead of playing it
+                "speak" -> if (args.get("out") != null) mkSpeakToFile(args, request.cwd, dropFirstPositional = true) else cmdSpeak(args, dropFirstPositional = true)
                 "stop" -> cmdStop(args)
                 "voices" -> cmdVoices(args)
                 null -> NativeOffloadResult(2, "android-speak: missing command\n$HELP")
@@ -66,7 +67,8 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
                     // Backwards-compat: treat the whole positional list as
                     // free-form text. Mirrors the pre-T60 invocation
                     // `android-speak Hello world`.
-                    cmdSpeak(args, dropFirstPositional = false)
+                    if (args.get("out") != null) mkSpeakToFile(args, request.cwd, dropFirstPositional = false) // makoMuse
+                    else cmdSpeak(args, dropFirstPositional = false)
                 }
             }
         } catch (e: Throwable) {
@@ -125,6 +127,103 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
             .put("status", "speaking")
             .toString()
         return NativeOffloadResult(0, OffloadOutput.formatBody(body, args) + "\n")
+    }
+
+    /**
+     * makoMuse: `speak … --out <file>` saves the speech instead of playing it. With the Text to
+     * speech model picked on Settings → Models (a provider's model) the file is what that model
+     * makes (mp3 or wav); with the phone's own voice, or `--engine system`, it is a wav. The
+     * extension follows the bytes (`note.mp3` becomes `note.wav` when wav came back).
+     */
+    private fun mkSpeakToFile(args: OffloadArgs, cwd: String, dropFirstPositional: Boolean): NativeOffloadResult {
+        val textParts = if (dropFirstPositional) args.positional.drop(1) else args.positional
+        val text = (args.get("text") ?: textParts.joinToString(" ")).trim()
+        if (text.isBlank()) return NativeOffloadResult(2, "android-speak: missing <text>\n$HELP")
+        val out = args.get("out")!!.trim()
+        val linux = if (out.startsWith("/")) out else cwd.trimEnd('/') + "/" + out
+        val engine = args.get("engine")?.lowercase()
+        if (engine != null && engine != "model" && engine != "system") {
+            return NativeOffloadResult(2, "android-speak: --engine is model or system\n")
+        }
+        val repo = (context.applicationContext as? com.openminis.app.MinisApp)?.providerRepositoryOrNull
+        val choice = if (engine == "system") null else runCatching { repo?.resolveVoiceOutputChoice()?.entry }.getOrNull()
+        if (engine == "model" && choice == null) {
+            return mkError(args, "no_tts_model", "No provider model is picked for Text to speech. Pick one on Settings → Models (minis://settings/models), or use --engine system.")
+        }
+        val bytes: ByteArray
+        val used: String
+        if (choice != null && repo != null) {
+            val (inst, entry) = choice
+            val key = repo.loadApiKey(inst.id) ?: return mkError(args, "no_key", "No API key for ${inst.label}.")
+            val voice = com.openminis.app.provider.voice.VoiceProviderFactory.make(inst, key)
+                ?.takeIf { it.supportsVoiceOutput }
+                ?: return mkError(args, "no_tts_adapter", "${inst.label} cannot make speech here.")
+            bytes = try {
+                kotlinx.coroutines.runBlocking {
+                    voice.synthesize(
+                        com.openminis.app.provider.voice.VoiceOutputRequest(
+                            input = text,
+                            model = entry.model.id,
+                            voice = args.get("voice") ?: entry.model.id,
+                            responseFormat = voice.preferredOutputFormat(entry.model.id),
+                        ),
+                    )
+                }
+            } catch (e: Exception) {
+                return mkError(args, "tts_failed", e.message ?: "speech failed")
+            }
+            used = entry.model.id
+        } else {
+            bytes = mkSystemToWav(text, args.get("voice")) ?: return mkError(args, "tts_unavailable", "The phone's own voice could not make a file.")
+            used = "system"
+        }
+        val fitted = io.github.nanomuse.media.MakoSniff.fitExtension(linux, bytes)
+        val host = com.openminis.app.sandbox.PRootKernel.resolveHostPath(fitted)
+            ?: return mkError(args, "bad_path", "Cannot write $fitted.")
+        try {
+            host.parentFile?.mkdirs()
+            host.writeBytes(bytes)
+        } catch (e: Exception) {
+            return mkError(args, "write_failed", "Cannot write $fitted: ${e.message}")
+        }
+        val body = JSONObject()
+            .put("ok", true)
+            .put("path", fitted)
+            .put("bytes", bytes.size)
+            .put("engine", if (used == "system") "system" else "model")
+            .put("model", used)
+            .put("characters", text.length)
+        return NativeOffloadResult(0, OffloadOutput.formatBody(body.toString(), args) + "\n")
+    }
+
+    private fun mkError(args: OffloadArgs, code: String, message: String): NativeOffloadResult =
+        NativeOffloadResult(1, OffloadOutput.formatBody(JSONObject().put("error", code).put("message", message).toString(), args) + "\n")
+
+    /** The phone's own voice into a wav, through a TextToSpeech of its own; null when it cannot. */
+    private fun mkSystemToWav(text: String, voiceTag: String?): ByteArray? {
+        val ready = java.util.concurrent.CountDownLatch(1)
+        var ok = false
+        val engine = TextToSpeech(context.applicationContext) { status -> ok = status == TextToSpeech.SUCCESS; ready.countDown() }
+        try {
+            if (!ready.await(5, java.util.concurrent.TimeUnit.SECONDS) || !ok) return null
+            if (!voiceTag.isNullOrBlank()) engine.setLanguage(Locale.forLanguageTag(voiceTag))
+            val file = java.io.File(context.cacheDir, "speak-${System.nanoTime()}.wav")
+            val done = java.util.concurrent.CountDownLatch(1)
+            var failed = false
+            engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) { done.countDown() }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) { failed = true; done.countDown() }
+                override fun onError(utteranceId: String?, errorCode: Int) { failed = true; done.countDown() }
+            })
+            val id = "mk-${System.nanoTime()}"
+            if (engine.synthesizeToFile(text, android.os.Bundle(), file, id) != TextToSpeech.SUCCESS) return null
+            if (!done.await(120, java.util.concurrent.TimeUnit.SECONDS) || failed || !file.isFile) return null
+            return file.readBytes().also { file.delete() }
+        } finally {
+            runCatching { engine.shutdown() }
+        }
     }
 
     private fun cmdStop(args: OffloadArgs): NativeOffloadResult {
@@ -255,6 +354,10 @@ SPEAK OPTIONS:
   --rate <0.1-3.0>     Speech rate (default: 1.0)
   --pitch <0.5-2.0>    Pitch multiplier (default: 1.0)
   --volume <0.0-1.0>   Volume (default: 1.0)
+  --out <file>         Save the speech to this file instead of playing it. Uses the
+                       Text to speech model picked on Settings → Models, else the
+                       phone's own voice (wav). The extension follows the audio.
+  --engine <name>      With --out: model (the picked model) or system (the phone)
 
 VOICES OPTIONS:
   --language <prefix>  Filter by language prefix (e.g. "en")
@@ -263,6 +366,7 @@ EXAMPLES:
   android-speak speak "Hello world"
   android-speak speak --text "Bonjour" --voice fr-FR --rate 0.5
   android-speak voices --language en
+  android-speak speak --out /root/note.mp3 "Your order is ready"
   android-speak stop
 
 Returns structured JSON on errors:

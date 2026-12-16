@@ -1652,7 +1652,8 @@ class OpenAIProvider private constructor(
             for ((k, v) in imageExtraBody) body.put(k, v ?: JSONObject.NULL)
             body.put("model", model.id)
 
-            val bodyStr = body.toString()
+            // makoMuse: plain slashes; org.json writes "image\/png" and "openai\/gpt-image-1", which some providers keep as is
+            val bodyStr = io.github.nanomuse.media.MakoOpenRouterMedia.plainJson(body)
             val jsonMediaType = "application/json".toMediaType()
             val bodyBytes = bodyStr.toByteArray(Charsets.UTF_8)
             val requestBody = object : okhttp3.RequestBody() {
@@ -1747,6 +1748,29 @@ class OpenAIProvider private constructor(
             throw LLMError.ProviderError("images/edits requires at least one input image")
         }
         val token = getToken()
+        // makoMuse: OpenRouter has no /images/edits (404). An edit there is POST /images with the
+        // pictures in input_references, the way OpenRouter's own docs put it.
+        if (io.github.nanomuse.media.MakoOpenRouterMedia.isOpenRouterBase(basePath) && imagePathOverride.isNullOrBlank() && absoluteEndpointOverride == null) {
+            val orBody = io.github.nanomuse.media.MakoOpenRouterMedia.imagesBody(model.id, prompt, n, size, images.map { it.data to it.mimeType })
+            for ((k, v) in imageExtraBody) if (k != "model") orBody.put(k, v ?: JSONObject.NULL)
+            val builder = Request.Builder()
+                .url("$basePath/images")
+                .post(io.github.nanomuse.media.MakoOpenRouterMedia.plainJson(orBody).toRequestBody("application/json".toMediaType()))
+                .applyKeyAuth(token)
+            for ((key, value) in extraHeaders) builder.header(key, value)
+            for ((key, value) in imageExtraHeaders) builder.header(key, value)
+            builder.applyUserAgentOverride(customUserAgent)
+            val response = client.newCall(builder.build()).execute()
+            val statusCode = response.code
+            val responseBody = response.body?.string() ?: ""
+            if (statusCode !in 200..299) throw mapHttpError(statusCode, responseBody)
+            val json = try {
+                JSONObject(responseBody)
+            } catch (e: Exception) {
+                throw LLMError.ProviderError("images returned non-JSON body: ${e.message}")
+            }
+            return@withContext parseImageGenerationsResult(json)
+        }
         // Same override precedence as generateImage: explicit path override →
         // Azure deployments path → basePath. Only the default differs.
         val imagePath = imagePathOverride?.takeIf { it.isNotBlank() } ?: "/images/edits"

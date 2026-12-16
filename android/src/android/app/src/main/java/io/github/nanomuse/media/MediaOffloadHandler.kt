@@ -32,7 +32,11 @@ import java.util.Locale
 class MediaOffloadHandler(private val context: Context) : NativeOffloadHandler {
 
     override fun handle(request: NativeOffloadRequest): NativeOffloadResult {
-        val args = Args(request.argv.drop(1))
+        val argv = request.argv.drop(1)
+        // makoMuse: help anywhere is only help; `video … -h` once ran a billed take
+        if (argv.firstOrNull() == "help" || argv.any { it == "--help" || it == "-h" || it.startsWith("--help=") }) return NativeOffloadResult(0, HELP)
+        val args = Args(argv)
+        mkUnknown(args)?.let { return it }
         return when (args.positional.firstOrNull()) {
             null, "help", "--help", "-h" -> NativeOffloadResult(0, HELP)
             "status" -> ok(status())
@@ -59,6 +63,9 @@ class MediaOffloadHandler(private val context: Context) : NativeOffloadHandler {
             loadPicture(path, sessionId) ?: return NativeOffloadResult(2, "nanomuse-media: cannot read picture '$path'\n")
         }
         val size = args.get("size")?.takeIf { Regex("\\d{3,4}x\\d{3,4}").matches(it) } ?: "1024x1024"
+        if (args.get("dry-run") != null) { // makoMuse
+            return dryRun("image", ep.model, ep.label, JSONObject().put("prompt", prompt).put("size", size).put("from", args.get("from") ?: JSONObject.NULL))
+        }
         val bitmap = try {
             runBlocking {
                 if (reference != null) ImageGen.edit(context, ep, reference, prompt) else ImageGen.generate(context, ep, prompt, size)
@@ -87,6 +94,9 @@ class MediaOffloadHandler(private val context: Context) : NativeOffloadHandler {
         val from = args.get("from")?.let { path ->
             loadPicture(path, sessionId) ?: return NativeOffloadResult(2, "nanomuse-media: cannot read picture '$path'\n")
         }
+        if (args.get("dry-run") != null) { // makoMuse
+            return dryRun("video", ep.model, ep.label, JSONObject().put("prompt", prompt).put("seconds", seconds).put("ratio", ratio).put("from", args.get("from") ?: JSONObject.NULL))
+        }
         val bytes = try {
             runBlocking {
                 if (from != null) VideoGen.imageToVideo(ep, from, prompt, seconds) else VideoGen.textToVideo(ep, prompt, seconds, ratio)
@@ -106,6 +116,36 @@ class MediaOffloadHandler(private val context: Context) : NativeOffloadHandler {
             .put("seconds", seconds)
             .put("bytes", file.length()))
     }
+
+    /**
+     * makoMuse: an option the subcommand does not know, or a word outside an option, stops the
+     * command before anything is generated (and billed), and says so.
+     */
+    private fun mkUnknown(args: Args): NativeOffloadResult? {
+        val sub = args.positional.firstOrNull() ?: return null
+        val known = KNOWN[sub] ?: return null
+        val stray = args.positional.drop(1)
+        if (stray.isNotEmpty()) {
+            return NativeOffloadResult(
+                2,
+                "nanomuse-media $sub: unexpected '${stray.first()}'; nothing was generated. " +
+                    "Put the prompt in --prompt \"...\" (quoted).\n",
+            )
+        }
+        val bad = args.names().filter { it !in known }
+        if (bad.isNotEmpty()) {
+            return NativeOffloadResult(
+                2,
+                "nanomuse-media $sub: unknown option --${bad.first()}; nothing was generated. " +
+                    "Options: ${known.joinToString(" ") { "--$it" }}\n",
+            )
+        }
+        return null
+    }
+
+    /** makoMuse: what `--dry-run` answers: the call that would be made, with nothing generated. */
+    private fun dryRun(kind: String, model: String, provider: String, extra: JSONObject): NativeOffloadResult =
+        ok(extra.put("dry_run", true).put("kind", kind).put("model", model).put("provider", provider).put("generated", false))
 
     // ── helpers ───────────────────────────────────────────────────────────
 
@@ -187,11 +227,18 @@ class MediaOffloadHandler(private val context: Context) : NativeOffloadHandler {
             }
         }
         fun get(name: String): String? = values[name]
+        fun names(): Set<String> = values.keys // makoMuse: for the unknown-option check
     }
 
     companion object {
         private const val TAG = "nanomuse-media"
         private val RATIOS = setOf("16:9", "9:16", "1:1", "4:3", "3:4", "21:9")
+        // makoMuse: the options each subcommand takes; anything else stops it before a billed call
+        private val KNOWN = mapOf(
+            "status" to setOf(),
+            "image" to setOf("prompt", "from", "size", "name", "dry-run"),
+            "video" to setOf("prompt", "from", "seconds", "ratio", "name", "dry-run"),
+        )
         const val HELP = """nanomuse-media — pictures and short clips through the user's image and video models
 
 Usage:
@@ -203,6 +250,8 @@ Files are written to /var/minis/attachments/ and the JSON reply carries a `markd
 line to put in the answer so the file shows inline. `--from` takes a sandbox path or a
 minis://attachments/... link (image: edit that picture; video: start from it).
 Video takes 1-5 minutes and is billed per second; keep --seconds low.
+--dry-run shows the model and settings a call would use and generates nothing. An unknown
+option or a stray word stops the command before anything is generated.
 Exit 3 means the needed model is not configured — tell the user and link minis://settings/media.
 """
     }

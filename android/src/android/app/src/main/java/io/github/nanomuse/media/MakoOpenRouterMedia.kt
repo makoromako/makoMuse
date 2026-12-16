@@ -129,6 +129,30 @@ object MakoOpenRouterMedia {
             }
         }
 
+    /** Whether [baseUrl] is OpenRouter's API. */
+    fun isOpenRouterBase(baseUrl: String): Boolean = baseUrl.contains("openrouter.ai", ignoreCase = true)
+
+    /**
+     * The body of `POST /images` for an edit: OpenRouter has no `/images/edits`, the pictures to
+     * work from go in `input_references` as data URLs ([refs] are bytes with their MIME type).
+     */
+    fun imagesBody(model: String, prompt: String, n: Int, size: String?, refs: List<Pair<ByteArray, String>>): JSONObject {
+        val body = JSONObject().put("model", model).put("prompt", prompt).put("n", n)
+        size?.let { aspectOf(it) }?.let { body.put("aspect_ratio", it) }
+        if (refs.isNotEmpty()) {
+            val list = JSONArray()
+            refs.forEach { (bytes, mime) ->
+                val type = mime.takeIf { it.startsWith("image/") } ?: "image/png"
+                list.put(
+                    JSONObject().put("type", "image_url")
+                        .put("image_url", JSONObject().put("url", "data:$type;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP))),
+                )
+            }
+            body.put("input_references", list)
+        }
+        return body
+    }
+
     /** "1024x1536" → "2:3"; null when it is not W×H. */
     fun aspectOf(size: String): String? {
         val (w, h) = size.lowercase().split('x', '*').mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 } ?: return null

@@ -82,6 +82,7 @@ fun ModelsScreen(
     onAddProvider: () -> Unit,
     onOpenMedia: () -> Unit,
     onPickVoice: (output: Boolean) -> Unit = {}, // makoMuse: the speech pickers
+    onOpenProviders: () -> Unit = {}, // makoMuse: each provider's models, and what each one takes in
 ) {
     val context = LocalContext.current
     val repo = (context.applicationContext as? MinisApp)?.providerRepositoryOrNull
@@ -173,6 +174,15 @@ fun ModelsScreen(
         // makoMuse: the speech models, speech to text and text to speech, next to the other picks
         if (repo != null) MakoVoiceRows(repo, onPickVoice)
         // makoMuse: no "More picture and clip options" row or its caption; the pickers above hold every choice
+        // makoMuse: the way to a model's own page, where what it takes in (pictures, audio) can be set
+        SettingsSection(footer = stringResource(R.string.mk_models_providers_sub)) {
+            SettingsRow(
+                title = stringResource(R.string.mk_models_providers),
+                onClick = onOpenProviders,
+                showChevron = true,
+                showDivider = false,
+            )
+        }
         SettingsSection {
             SettingsRow(
                 title = stringResource(R.string.nm_media_add_provider),

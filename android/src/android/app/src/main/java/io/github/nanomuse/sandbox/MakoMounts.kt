@@ -56,12 +56,18 @@ object MakoMounts {
 
     /**
      * Moves what sits in a stand-in directory (written while its folder was not bound) into the
-     * folder on the phone. A name the folder already has is left where it is, never overwritten;
-     * a folder the person made read-only gets nothing.
+     * folder on the phone, and answers what moved. A name the folder already has is left where it
+     * is, unless the stand-in's copy was written at or after [sinceMs] (by the command that just
+     * ran: its `cp` meant to replace it); a folder the person made read-only gets nothing.
+     *
+     * Run when a shell starts and after every command: a bind that did not take (a folder that
+     * was missing when the shell started, a storage view the sandbox could not write through)
+     * leaves the stand-in as the place a `cp` lands, and this is what still gets it to the phone.
      */
-    fun rescueStranded(context: Context) {
-        val store = PRootKernel.mountedFoldersStore ?: return
-        val rootfs = runCatching { RootfsManager.getInstance(context).rootfsDir }.getOrNull() ?: return
+    fun rescueStranded(context: Context, sinceMs: Long = Long.MAX_VALUE): List<String> {
+        val movedAll = ArrayList<String>()
+        val store = PRootKernel.mountedFoldersStore ?: return movedAll
+        val rootfs = runCatching { RootfsManager.getInstance(context).rootfsDir }.getOrNull() ?: return movedAll
         val writable = store.entries.value.filter { it.effectiveWritable }.map { it.name }.toSet()
         for ((linux, host) in desired()) {
             val name = linux.removePrefix(PREFIX)
@@ -73,14 +79,16 @@ object MakoMounts {
             var moved = 0
             for (f in stranded) {
                 val dest = File(target, f.name)
-                if (dest.exists()) {
+                val fresh = newestIn(f) >= sinceMs
+                if (dest.exists() && !fresh) {
                     Log.w(TAG, "$name: ${f.name} is already in the folder; the stranded copy stays in the sandbox")
                     continue
                 }
                 runCatching {
-                    f.copyRecursively(dest, overwrite = false)
+                    f.copyRecursively(dest, overwrite = fresh)
                     f.deleteRecursively()
                     moved++
+                    movedAll += "$linux/${f.name}"
                 }.onFailure { Log.w(TAG, "$name: could not move ${f.name}: ${it.message}") }
             }
             if (moved > 0) {
@@ -88,7 +96,17 @@ object MakoMounts {
                 index(context, target, 0L)
             }
         }
+        return movedAll
     }
+
+    private fun newestIn(f: File): Long =
+        if (f.isDirectory) f.walkTopDown().maxOfOrNull { it.lastModified() } ?: f.lastModified() else f.lastModified()
+
+    /** The line the command's output gets when [moved] items had to be carried to the phone. */
+    fun movedNote(moved: List<String>): String =
+        "[makoMuse] The mounted folder was not bound in this shell, so these landed in the sandbox and were " +
+            "moved to the folder on the phone (they no longer show in the sandbox until the shell restarts): " +
+            moved.take(20).joinToString(", ") + if (moved.size > 20) ", and ${moved.size - 20} more" else ""
 
     /** After a command: the media files changed since [sinceMs] in [mounts] go into Android's media index. */
     fun indexNewMedia(context: Context, mounts: Map<String, String>, sinceMs: Long) {

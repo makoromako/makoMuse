@@ -805,7 +805,7 @@ class BrowserUseManager(
     private suspend fun attachSnapshot(result: BrowserActionResult): BrowserActionResult {
         return try {
             delay(300) // Let page settle
-            val bitmap = captureWebViewBitmap() ?: return result
+            val bitmap = captureWebViewBitmap()?.let { mkCssPixels(it) } ?: return result // makoMuse: CSS pixels
             val file = saveBitmapToFile(bitmap, "snapshot", SNAPSHOT_QUALITY)
             bitmap.recycle()
             result.copy(imageFilePath = file.absolutePath)
@@ -964,7 +964,7 @@ class BrowserUseManager(
             Log.i(TAG, "full_page stretch: ${savedW}x$cssCappedHeight CSS (px=$cappedPx, original=$scrollHeightPx, truncated=$truncated)")
         }
 
-        val bitmap = try {
+        val captured = try {
             captureWebViewBitmap()
         } finally {
             if (didStretch) {
@@ -973,6 +973,7 @@ class BrowserUseManager(
                 }
             }
         } ?: return BrowserActionResult.error("Failed to capture screenshot")
+        val bitmap = mkCssPixels(captured) // makoMuse: one image pixel per CSS pixel
 
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, SCREENSHOT_QUALITY, out)
@@ -1088,6 +1089,23 @@ class BrowserUseManager(
         } catch (e: Exception) {
             Log.e(TAG, "captureWebViewBitmap failed: ${e.message}")
             null
+        }
+    }
+
+    /**
+     * makoMuse: the capture scaled to CSS pixels, the page's own size and the size its click
+     * coordinates use. WebView draws in device pixels, 2.75 to 4 times as many on a phone, so a
+     * tall page came out several times its size and too big to read.
+     */
+    private suspend fun mkCssPixels(raw: Bitmap): Bitmap {
+        val density = withContext(Dispatchers.Main) { webView.resources.displayMetrics.density }
+        if (density <= 1.05f) return raw
+        val w = (raw.width / density).toInt().coerceAtLeast(1)
+        val h = (raw.height / density).toInt().coerceAtLeast(1)
+        return try {
+            Bitmap.createScaledBitmap(raw, w, h, true).also { if (it !== raw) raw.recycle() }
+        } catch (e: OutOfMemoryError) {
+            raw
         }
     }
 

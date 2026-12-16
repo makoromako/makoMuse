@@ -658,6 +658,7 @@ fun AppNavigation(
                 onAddProvider = { navController.safeNavigate(Routes.ADD_PROVIDER) },
                 onOpenMedia = { navController.safeNavigate(io.github.nanomuse.ui.media.ROUTE_MEDIA_MODELS) },
                 onPickVoice = { output -> navController.safeNavigate(io.github.nanomuse.ui.models.makoVoicePickRoute(output)) }, // makoMuse
+                onOpenProviders = { navController.safeNavigate(Routes.PROVIDER_LIST) }, // makoMuse
             )
         }
         // makoMuse: the speech pickers (speech to text, text to speech) of Settings → Models

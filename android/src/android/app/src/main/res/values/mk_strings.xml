@@ -69,6 +69,8 @@
     <string name="mk_models_asr_sub">Turns what you say into text in the chat box. The phone\'s own recognition works without a provider.</string>
     <string name="mk_models_tts_title">Text to speech (TTS)</string>
     <string name="mk_models_tts_sub">Reads replies aloud. The phone\'s own voice works without a provider.</string>
+    <string name="mk_models_providers">Providers and their models</string>
+    <string name="mk_models_providers_sub">Tap a model to set what it takes in. When a listing says a model cannot see pictures but it can, switch Image on under Input Modality, or pictures you attach are left out.</string>
     <string name="mk_voice_this_phone">This phone</string>
     <string name="mk_voice_voices">Voice for %1$s</string>
     <string name="mk_voice_none">No provider here offers speech models yet. OpenRouter lists its own speech and transcription models; add an OpenRouter key, or another provider with speech models.</string>
