@@ -3,7 +3,8 @@
 #   proot (our fork, submodule android/deps/proot)  -> assets/proot-aarch64 + jniLibs
 #   the Alpine root file system                      -> assets/alpine-minirootfs.tar.gz
 #   rclone.aar (gomobile, deps/rclone-mobile)        -> app/libs/rclone.aar
-# All three are git-ignored build artifacts. Each step is skipped when its
+#   sherpa-onnx AAR (downloaded, makoMuse)           -> app/libs/sherpa-onnx-*.aar
+# All four are git-ignored build artifacts. Each step is skipped when its
 # output exists; pass --force to rebuild.
 #
 #   bash scripts/android/build-natives.sh [--force]
@@ -67,6 +68,10 @@ else
   echo "== rclone.aar: present"
 fi
 
+# makoMuse: the sherpa-onnx library for speech models on the phone (downloaded, checksum pinned)
+bash "$NM_ROOT/scripts/android/fetch-sherpa.sh"
+
 python3 "$ALIGNMENT_CHECK" "$ASSETS/proot-aarch64"
 python3 "$ALIGNMENT_CHECK" "$LIBS/rclone.aar"
+python3 "$ALIGNMENT_CHECK" "$LIBS"/sherpa-onnx-*.aar # makoMuse
 ls -la "$ASSETS/proot-aarch64" "$ASSETS/alpine-minirootfs.tar.gz" "$JNI"/*.so "$LIBS/rclone.aar"

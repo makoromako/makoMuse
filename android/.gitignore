@@ -146,3 +146,5 @@ deps/lame-3.100/**/.deps/
 # not a vendored binary — same treatment as the iOS Rclone.xcframework it is
 # built alongside (deps/build_rclone_ios.sh).
 src/android/app/libs/rclone.aar
+# makoMuse: fetched, checksum pinned, by scripts/android/fetch-sherpa.sh
+src/android/app/libs/sherpa-onnx-*.aar

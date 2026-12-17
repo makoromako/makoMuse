@@ -326,6 +326,28 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     // -- internals --
 
     private suspend fun speakOne(text: String) {
+        // makoMuse: Pocket TTS picked on Settings → Models speaks on the phone. When it is not
+        // downloaded yet, or fails, the text falls through to the phone's own voice below.
+        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.pickedTts(appContext)
+        if (mkLocal != null && io.github.nanomuse.speech.MakoLocalSpeech.isReady(appContext, mkLocal)) {
+            if (ownsCapsule()) {
+                VoiceOutputState.activeModelLabel.value = appContext.getString(R.string.mk_local_pocket)
+                VoiceOutputState.isSynthesizing.value = true
+            }
+            val wav = try {
+                withContext(Dispatchers.IO) {
+                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, text) }
+                        .onFailure { AppLogger.error(TAG, "Pocket TTS failed, using the system engine: $it") }
+                        .getOrNull()
+                }
+            } finally {
+                VoiceOutputState.isSynthesizing.value = false
+            }
+            if (wav != null) {
+                playBytes(wav)
+                return
+            }
+        }
         val entry = runCatching {
             (appContext as? MinisApp)?.providerRepository?.resolveVoiceOutputEntry()
         }.getOrNull()

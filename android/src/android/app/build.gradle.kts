@@ -327,6 +327,14 @@ dependencies {
     // deps/rclone-mobile/backends/backends.go, shared with the iOS build.
     implementation(group = "", name = "rclone", ext = "aar")
 
+    // makoMuse: sherpa-onnx (Apache-2.0) runs speech models on the phone: Moonshine for speech
+    // to text, Pocket TTS for text to speech. The AAR with ONNX Runtime linked in (so it cannot
+    // clash with the VAD's libonnxruntime.so) is fetched, checksum pinned, by
+    // scripts/android/fetch-sherpa.sh into app/libs/; the models download in the app.
+    implementation(group = "", name = "sherpa-onnx-static-link-onnxruntime-2.0.4", ext = "aar")
+    // makoMuse: unpacks the models' .tar.bz2 archives
+    implementation("org.apache.commons:commons-compress:1.27.1")
+
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // nanoMuse: interpret the packaged public-source rules without a WebView or Java access.
     implementation("org.mozilla:rhino:1.7.15.1")

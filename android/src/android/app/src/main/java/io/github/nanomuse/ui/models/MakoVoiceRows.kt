@@ -29,7 +29,12 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
     val config by repo.config.collectAsState()
 
     val input = remember(config) { runCatching { repo.resolveVoiceInputChoice() }.getOrNull() }
+    val tick by io.github.nanomuse.speech.MakoLocalSpeech.voiceTick.collectAsState()
+    val localAsr = remember(config) { io.github.nanomuse.speech.MakoLocalSpeech.pickedAsr(context) }
+    val localTts = remember(config) { io.github.nanomuse.speech.MakoLocalSpeech.pickedTts(context) }
+    val localVoice = remember(tick) { localVoiceName(context) }
     val inputLabel = when {
+        localAsr != null -> stringResource(R.string.mk_local_moonshine) + " · " + stringResource(R.string.mk_local_on_phone)
         input == null -> null
         input.entry != null -> input.entry.let { (inst, entry) -> ModelSlots.providerLabel(context, inst) + " · " + entry.model.displayName }
         input.systemPreferOffline == true -> stringResource(R.string.voice_system_recognition_offline)
@@ -37,6 +42,7 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
     }
     val output = remember(config) { runCatching { repo.resolveVoiceOutputChoice() }.getOrNull() }
     val outputLabel = when {
+        localTts != null -> stringResource(R.string.mk_local_pocket) + " · " + localVoice
         output == null -> null
         output.entry != null -> output.entry.let { (inst, entry) ->
             val voice = io.github.nanomuse.media.MakoOpenRouterSpeech.voicesOf(entry.baseModel.id).takeIf { it.isNotEmpty() }
@@ -69,3 +75,10 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
         )
     }
 }
+
+/** The chosen Pocket voice as shown. */
+internal fun localVoiceName(context: android.content.Context): String =
+    when (val v = io.github.nanomuse.speech.MakoLocalSpeech.voice(context)) {
+        io.github.nanomuse.speech.MakoLocalModels.VOICE_SAMPLE -> context.getString(R.string.mk_local_voice_sample)
+        else -> v.replaceFirstChar { it.uppercase() }
+    }

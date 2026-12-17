@@ -40,6 +40,8 @@ Transitive packages (pinned in `Package.resolved`), all **Apache-2.0**, maintain
 | Reorderable (sh.calvin.reorderable) | 2.4.0 | **Apache-2.0** |
 | ACRA (acra-core) | 5.12.0 | **Apache-2.0** |
 | Shizuku API + provider (dev.rikka.shizuku) | 13.1.5 | **MIT** |
+| sherpa-onnx (static ONNX Runtime build, fetched by `scripts/android/fetch-sherpa.sh`; makoMuse) | 2.0.4 | **Apache-2.0** (ONNX Runtime **MIT**) |
+| Apache Commons Compress (makoMuse) | 1.27.1 | **Apache-2.0** |
 
 Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apache-2.0**), kotlinx-coroutines-test 1.9.0 (**Apache-2.0**), org.json 20231013 (**Public Domain / JSON License**).
 
@@ -49,6 +51,7 @@ Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apac
 |---|---|---|
 | KaTeX | Android `app/src/main/assets/katex/` | **MIT** |
 | jieba dictionaries | iOS bundle / Android `assets/jieba/` | **MIT** (cppjieba distribution) |
+| Moonshine Tiny (English) and Pocket TTS models (makoMuse) | downloaded in the app on request, not in the APK | Moonshine English models **MIT**; Pocket TTS weights **CC-BY-4.0** (Kyutai), ONNX export **Apache-2.0** |
 
 ## Removed / historical
 

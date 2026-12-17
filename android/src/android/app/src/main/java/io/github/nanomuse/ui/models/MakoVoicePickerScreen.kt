@@ -56,6 +56,8 @@ import io.github.nanomuse.media.MakoOpenRouterMedia
 import io.github.nanomuse.media.MakoOpenRouterSpeech
 import io.github.nanomuse.models.ModelSlots
 import io.github.nanomuse.models.PickerList
+import io.github.nanomuse.speech.MakoLocalModels
+import io.github.nanomuse.speech.MakoLocalSpeech
 import io.github.nanomuse.ui.home.MuseTones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,6 +72,7 @@ fun makoVoicePickRoute(output: Boolean): String = "mako/models/voice/" + if (out
  * transcription list (read once a day per key), since those models are not in its model list;
  * picking one adds it to the provider. Text to speech also lists the chosen model's voices.
  * A pick is the same per-phone choice the voice panel and the read-aloud capsule write.
+ * Under the phone's own engine come the models that run offline on the phone (sherpa-onnx).
  */
 @Composable
 fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: () -> Unit) {
@@ -99,6 +102,10 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
 
     fun pick(id: String?) {
         if (output) repo.voiceOutputOverrideEntryId = id else repo.voiceInputOverrideEntryId = id
+        // leaving an on-phone model lets go of its memory; it loads again when picked
+        if (MakoLocalModels.modelOfPick(id) == null) {
+            MakoLocalSpeech.release(if (output) MakoLocalModels.POCKET else MakoLocalModels.MOONSHINE)
+        }
         tick++
     }
 
@@ -135,6 +142,13 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
                     showDivider = i < ids.lastIndex,
                 )
             }
+        }
+
+        MakoLocalModelSection(output = output, override = override, pick = { pick(it) }, onBack = onBack)
+        val localStates by MakoLocalSpeech.states.collectAsState()
+        val pocketReady = remember(override, tick, localStates) { MakoLocalSpeech.isReady(context, MakoLocalModels.POCKET) }
+        if (output && pocketReady && MakoLocalModels.modelOfPick(override) == MakoLocalModels.POCKET) {
+            MakoPocketVoiceSection()
         }
 
         // the chosen OpenRouter speech model's voices

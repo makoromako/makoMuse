@@ -132,7 +132,8 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
     /**
      * makoMuse: `speak … --out <file>` saves the speech instead of playing it. With the Text to
      * speech model picked on Settings → Models (a provider's model) the file is what that model
-     * makes (mp3 or wav); with the phone's own voice, or `--engine system`, it is a wav. The
+     * makes (mp3 or wav); with Pocket TTS on the phone, the phone's own voice, or
+     * `--engine system`, it is a wav. The
      * extension follows the bytes (`note.mp3` becomes `note.wav` when wav came back).
      */
     private fun mkSpeakToFile(args: OffloadArgs, cwd: String, dropFirstPositional: Boolean): NativeOffloadResult {
@@ -146,13 +147,23 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
             return NativeOffloadResult(2, "android-speak: --engine is model or system\n")
         }
         val repo = (context.applicationContext as? com.openminis.app.MinisApp)?.providerRepositoryOrNull
-        val choice = if (engine == "system") null else runCatching { repo?.resolveVoiceOutputChoice()?.entry }.getOrNull()
-        if (engine == "model" && choice == null) {
+        // makoMuse: Pocket TTS on the phone, when it is the Text to speech pick and downloaded.
+        val local = if (engine == "system") null else io.github.nanomuse.speech.MakoLocalSpeech.pickedTts(context)
+            ?.takeIf { io.github.nanomuse.speech.MakoLocalSpeech.isReady(context, it) }
+        val choice = if (engine == "system" || local != null) null else runCatching { repo?.resolveVoiceOutputChoice()?.entry }.getOrNull()
+        if (engine == "model" && choice == null && local == null) {
             return mkError(args, "no_tts_model", "No provider model is picked for Text to speech. Pick one on Settings → Models (minis://settings/models), or use --engine system.")
         }
         val bytes: ByteArray
         val used: String
-        if (choice != null && repo != null) {
+        if (local != null) {
+            bytes = try {
+                io.github.nanomuse.speech.MakoLocalSpeech.synthesize(context, text)
+            } catch (e: Exception) {
+                return mkError(args, "tts_failed", e.message ?: "speech failed")
+            }
+            used = local.key
+        } else if (choice != null && repo != null) {
             val (inst, entry) = choice
             val key = repo.loadApiKey(inst.id) ?: return mkError(args, "no_key", "No API key for ${inst.label}.")
             val voice = com.openminis.app.provider.voice.VoiceProviderFactory.make(inst, key)
