@@ -2258,7 +2258,8 @@ fun ChatScreen(
     // both can fire on the same turn without racing.
     LaunchedEffect(Unit) {
         viewModel.requestBudgetEvent.collect { plan ->
-            if (plan.droppedCount > 0) {
+            // makoMuse: no popup; the budget is a setting on Settings → Models
+            if (io.github.nanomuse.MakoMuse.IMAGE_BUDGET_NOTICE && plan.droppedCount > 0) {
                 snackbarHostState.showSnackbar(
                     context.getString(
                         R.string.image_budget_request_elided,

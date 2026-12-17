@@ -19,7 +19,7 @@
     <string name="mk_delete_confirm_title">Delete this message?</string>
     <string name="mk_delete_confirm_body">It is removed from this chat, here and on your other devices. An agent reply goes with its steps. This can\'t be undone.</string>
     <string name="mk_notif_reply_title">Response Ready</string>
-    <string name="mk_notif_reply_body">Tap to open chat.</string>
+    <string name="mk_notif_reply_body">Tap to open</string>
     <string name="mk_usage_periods_header">By period</string>
     <string name="mk_usage_col_day">24 h</string>
     <string name="mk_usage_col_week">7 days</string>
@@ -71,6 +71,9 @@
     <string name="mk_models_tts_sub">Reads replies aloud. The phone\'s own voice works without a provider.</string>
     <string name="mk_models_providers">Providers and their models</string>
     <string name="mk_models_providers_sub">Tap a model to set what it takes in. When a listing says a model cannot see pictures but it can, switch Image on under Input Modality, or pictures you attach are left out.</string>
+    <string name="mk_image_budget_title">Pictures in each request</string>
+    <string name="mk_image_budget_value">%1$d MB</string>
+    <string name="mk_image_budget_sub">How much of the chat\'s pictures goes to the model with each message. Past it, the oldest are left out first; the agent can open them again when it needs them.</string>
     <string name="mk_voice_this_phone">This phone</string>
     <string name="mk_voice_voices">Voice for %1$s</string>
     <string name="mk_voice_none">No provider here offers speech models yet. OpenRouter lists its own speech and transcription models; add an OpenRouter key, or another provider with speech models.</string>

@@ -242,7 +242,8 @@ private fun LibraryRow(entry: LibraryEntry, onClick: () -> Unit, onOpenSession: 
                     listOfNotNull(
                         relativeDay(context, item.modifiedMs),
                         android.text.format.Formatter.formatShortFileSize(LocalContext.current, item.size),
-                        entry.sessionTitle ?: if (entry.sessionId == null) stringResource(R.string.nm_library_from_shared) else null,
+                        // makoMuse: no chat title under each file, only when it came from a share.
+                        if (entry.sessionId == null) stringResource(R.string.nm_library_from_shared) else null,
                     ).joinToString(" · "),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

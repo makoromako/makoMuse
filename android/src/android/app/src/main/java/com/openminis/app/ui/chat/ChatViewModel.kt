@@ -2671,8 +2671,11 @@ class ChatViewModel(
         if (images.isEmpty()) return messages
 
         // nanoMuse: the four newest screenshots only, whatever the bytes — the relay caps a request at 6 MiB (C9)
-        val plan = io.github.nanomuse.chat.ScreenshotBudget.apply(
-            ImageBudget.planRequestBudget(images.map { it.image }),
+        // makoMuse: the budget is the one set on Settings → Models; the screenshot cap is the relay's,
+        // and model requests do not go through the relay here
+        val mkPlan = ImageBudget.planRequestBudget(images.map { it.image }, io.github.nanomuse.chat.MakoImageBudget.bytes(context))
+        val plan = if (!io.github.nanomuse.MakoMuse.RELAY_MODELS) mkPlan else io.github.nanomuse.chat.ScreenshotBudget.apply(
+            mkPlan,
             images.map { it.image },
             images.map { it.screenshot },
         )

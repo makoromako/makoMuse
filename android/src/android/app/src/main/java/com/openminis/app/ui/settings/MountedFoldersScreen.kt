@@ -384,9 +384,13 @@ fun MountedFoldersScreen(
  * a mount implies.
  */
 private fun initialPickerUri(): Uri? = runCatching {
+    // makoMuse: the picker opens in Internal storage / DCIM / makoMuse (made if it can be), else DCIM
+    val dcim = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DCIM)
+    val mako = java.io.File(dcim, "makoMuse")
+    val here = mako.isDirectory || runCatching { mako.mkdirs() }.getOrDefault(false)
     DocumentsContract.buildDocumentUri(
         "com.android.externalstorage.documents",
-        "primary:Documents",
+        if (here) "primary:DCIM/makoMuse" else "primary:DCIM",
     )
 }.getOrNull()
 

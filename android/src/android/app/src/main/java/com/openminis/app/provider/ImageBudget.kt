@@ -301,9 +301,10 @@ object ImageBudget {
      */
     fun elidedImagePlaceholder(linuxPath: String?): String {
         return if (linuxPath != null) {
-            "[image elided to fit 25MB request budget. Original at $linuxPath — re-fetch with `read_image $linuxPath` if you need to see it.]"
+            // makoMuse: the budget is a setting now, so the placeholder names no size
+            "[image elided to fit the request's picture budget. Original at $linuxPath — re-fetch with `read_image $linuxPath` if you need to see it.]"
         } else {
-            "[image elided to fit 25MB request budget. Original bytes no longer addressable; ask the user to re-attach if needed.]"
+            "[image elided to fit the request's picture budget. Original bytes no longer addressable; ask the user to re-attach if needed.]"
         }
     }
 

@@ -174,6 +174,7 @@ fun ModelsScreen(
         // makoMuse: the speech models, speech to text and text to speech, next to the other picks
         if (repo != null) MakoVoiceRows(repo, onPickVoice)
         // makoMuse: no "More picture and clip options" row or its caption; the pickers above hold every choice
+        MakoImageBudgetSection() // makoMuse: how many megabytes of pictures go with each request
         // makoMuse: the way to a model's own page, where what it takes in (pictures, audio) can be set
         SettingsSection(footer = stringResource(R.string.mk_models_providers_sub)) {
             SettingsRow(

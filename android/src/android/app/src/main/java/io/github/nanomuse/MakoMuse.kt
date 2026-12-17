@@ -54,4 +54,7 @@ object MakoMuse {
      * is backed up to the relay ([io.github.nanomuse.avatar.MakoClips]).
      */
     const val OWN_CLIP_SHEET = false
+
+    /** The "Older N image(s) elided from request" popup. Off: the budget is a slider on Settings → Models. */
+    const val IMAGE_BUDGET_NOTICE = false
 }
