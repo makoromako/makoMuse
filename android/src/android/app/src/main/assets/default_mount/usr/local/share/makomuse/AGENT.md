@@ -26,6 +26,8 @@ only and download once (Settings → Models, or the `download` subcommand).
 - `pocket-tts`: text to speech with Kyutai Pocket TTS.
   - `pocket-tts speak "text" [--voice NAME|FILE] [--out FILE.wav] [--wait]`: speak aloud on the
     phone, or save a wav. `--voice FILE` copies the voice of any audio sample for that call.
+    Spoken aloud, it keeps a copy in the chat's attachments and answers an `embed` line: put it
+    on its own line in your reply, or the person cannot play it again.
   - `pocket-tts clone <audio> --name NAME [--use]`: keep a new voice from a 10 to 20 second
     sample. It then shows on Settings → Models with the other voices.
   - `pocket-tts voices`, `use NAME [--pick]`, `delete NAME`, `stop`, `status`, `download`.
@@ -37,6 +39,25 @@ only and download once (Settings → Models, or the `download` subcommand).
 
 The voice panel and read-aloud use the Speech to text and Text to speech models picked on
 Settings → Models (`minis://settings/models`): a provider model, or these two.
+
+## Audio and video in replies
+
+- Link a file on its own line as `![title](minis://attachments/name.wav)` (or `.mp3`, `.m4a`,
+  `.mp4`). Audio shows as a player with play and pause, a bar to drag, and replay from the start;
+  it stays in the chat, so the person can scroll back and play it again. Files elsewhere in the
+  sandbox work too (`![title](/var/minis/workspace/name.wav)`), but attachments are the place
+  for anything the person should keep.
+
+## Media from the web
+
+- YouTube, TikTok, Instagram and X block automated downloads from apps and servers: yt-dlp and
+  similar tools usually stop at a bot check ("Sign in to confirm you are not a bot") here, and
+  retrying, other clients or cookies rarely help. After one failure, stop and say so. Ask the
+  person for a direct link to the file, or to share the file into the chat (it lands in
+  attachments), or open the page in the in-app browser (`minis-browser-use`) to find a direct
+  media address.
+- A direct file address (ending in .mp4, .mp3, .wav, ...) downloads with `curl -L -o`.
+- Only download what the person has the right to use.
 
 ## Your face in the app
 

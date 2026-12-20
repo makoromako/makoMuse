@@ -29,7 +29,7 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
     private var player: MediaPlayer? = null
 
     override fun handle(request: NativeOffloadRequest): NativeOffloadResult {
-        val args = OffloadArgs(request.argv.drop(1), setOf("use", "wait", "pick", "help", "h"))
+        val args = OffloadArgs(request.argv.drop(1), setOf("use", "wait", "pick", "no-keep", "help", "h"))
         val sub = args.positional.firstOrNull()
         if (args.hasFlag("h", "help") || sub == "help") return NativeOffloadResult(0, HELP)
         return try {
@@ -100,6 +100,21 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
             f.parentFile?.mkdirs()
             f.writeBytes(wav)
             return ok(args, body.put("path", linux).put("bytes", wav.size))
+        }
+        // A copy stays in the chat's attachments, so the reply can carry it and it can be played again.
+        if (!args.hasFlag("no-keep")) {
+            val name = "speech-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date()) + ".wav"
+            val named = voiceName ?: if (voiceArg == null) MakoLocalSpeech.voice(app) else null
+            val alt = named?.let { "Speech, " + MakoLocalModels.voiceTitle(it) } ?: "Speech"
+            SandboxPaths.host(app, "/var/minis/attachments/$name", req.sessionId)?.let { kept ->
+                runCatching {
+                    kept.parentFile?.mkdirs()
+                    kept.writeBytes(wav)
+                    body.put("kept", "minis://attachments/$name")
+                        .put("embed", "![$alt](minis://attachments/$name)")
+                        .put("note", "Put the embed line on its own line in your reply: the person gets a player there and can play it again later.")
+                }
+            }
         }
         val file = File(app.cacheDir, "pocket-say-${System.nanoTime()}.wav").apply { writeBytes(wav) }
         play(file, args.hasFlag("wait"))
@@ -266,8 +281,10 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
 
         private const val HELP = """pocket-tts: text to speech on the phone with Kyutai Pocket TTS (offline, English).
 
-  pocket-tts speak <text> [--voice NAME|FILE] [--out FILE.wav] [--wait]
+  pocket-tts speak <text> [--voice NAME|FILE] [--out FILE.wav] [--wait] [--no-keep]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
+      Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
+      line: put it in your reply so the person can play it again (--no-keep skips the copy).
       --text-file FILE reads the text from a file. --voice FILE copies the voice of any audio
       sample (mp3, m4a, wav, ...) for this one call.
   pocket-tts stop                         stop speaking

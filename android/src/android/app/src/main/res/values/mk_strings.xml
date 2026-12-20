@@ -169,4 +169,10 @@
     <string name="mk_proxy_status_ok">Proxy working</string>
     <string name="mk_proxy_status_ok_earlier">Proxy worked at the last test</string>
     <string name="mk_proxy_status_failed">The proxy failed the last test</string>
+    <!-- makoMuse: audio files in replies -->
+    <string name="mk_audio_play">Play</string>
+    <string name="mk_audio_pause">Pause</string>
+    <string name="mk_audio_replay">Play from the start</string>
+    <string name="mk_audio_open">Open in another app</string>
+    <string name="mk_audio_cannot_play">This phone cannot play it here</string>
 </resources>

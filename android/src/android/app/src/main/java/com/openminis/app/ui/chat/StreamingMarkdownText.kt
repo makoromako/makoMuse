@@ -2286,6 +2286,11 @@ internal fun resolveMdMediaFile(context: Context, url: String, sessionId: String
             else PRootKernel.resolveHostPath(linuxPath)
         }
         stripped.startsWith("file://") -> File(Uri.parse(stripped).path ?: return null)
+        // makoMuse: a sandbox path (/var/minis/...) the agent wrote is a file in this chat's
+        // sandbox, not on the phone's own file system.
+        stripped.startsWith("/var/minis/") ->
+            if (sessionId != null) PRootKernel.resolveSessionHostPath(sessionId, stripped, context)
+            else PRootKernel.resolveHostPath(stripped)
         stripped.startsWith("/") -> File(stripped)
         else -> null
     }
@@ -2299,11 +2304,12 @@ internal fun resolveMdMediaFile(context: Context, url: String, sessionId: String
     // draft session whose bind mount has already switched over, and the case
     // where `resolveHostPath`'s global bindMounts map points at a different
     // session than the one owning this message.
-    if (!stripped.startsWith("minis://")) {
+    if (!stripped.startsWith("minis://") && !stripped.startsWith("/var/minis/")) { // makoMuse: sandbox paths too
         android.util.Log.d("MdStream", "resolveMdMediaFile primary miss url=$url (non-minis scheme, no fallback)")
         return null
     }
-    val decoded = java.net.URLDecoder.decode(stripped.removePrefix("minis://"), "UTF-8")
+    val decoded = if (stripped.startsWith("/var/minis/")) stripped.removePrefix("/var/minis/") // makoMuse
+        else java.net.URLDecoder.decode(stripped.removePrefix("minis://"), "UTF-8")
     val basename = decoded.substringAfterLast('/')
     val subdir = decoded.substringBefore('/', missingDelimiterValue = "").takeIf { it.isNotEmpty() } ?: "attachments"
     val root = File(context.filesDir, "minis-sessions")
@@ -2463,104 +2469,23 @@ private fun RenderMdVideo(block: MdBlock.Video) {
 
 @Composable
 private fun RenderMdAudio(block: MdBlock.Audio) {
+    // makoMuse: a real player (play or pause, a bar to drag, replay) on one shared player, so a
+    // clip keeps playing while its message scrolls away and every earlier clip stays playable.
     val context = LocalContext.current
     val colors = currentMdColors()
     val sessionId = LocalMarkdownSessionId.current
     val file = remember(block.url, sessionId) { resolveMdMediaFile(context, block.url, sessionId) }
     val filename = remember(block.url) { filenameFromMdUrl(block.url) }
-
-    val player = remember(file?.absolutePath) {
-        if (file == null) null else try {
-            MediaPlayer().apply { setDataSource(file.absolutePath); prepare() }
-        } catch (t: Throwable) {
-            android.util.Log.w("MdStream", "audio prepare failed: ${t.message}")
-            null
-        }
-    }
-    DisposableEffect(player) {
-        onDispose { try { player?.release() } catch (_: Throwable) {} }
-    }
-    var isPlaying by remember { mutableStateOf(false) }
-    var positionMs by remember { mutableStateOf(0) }
-    val durationMs = player?.duration ?: 0
-
-    LaunchedEffect(isPlaying) {
-        while (isPlaying && player != null) {
-            positionMs = try { player.currentPosition } catch (_: Throwable) { 0 }
-            if (!player.isPlaying) { isPlaying = false; break }
-            delay(200)
-        }
-    }
-    DisposableEffect(player) {
-        player?.setOnCompletionListener {
-            isPlaying = false
-            positionMs = 0
-            try { player.seekTo(0) } catch (_: Throwable) {}
-        }
-        onDispose { try { player?.setOnCompletionListener(null) } catch (_: Throwable) {} }
-    }
-
-    val tint = colors.link
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.inlineCodeBg)
-            .border(0.5.dp, colors.tableBorder, RoundedCornerShape(10.dp))
-            .clickable(enabled = file != null) {
-                if (player == null) {
-                    file?.let { openMdMediaExternally(context, it, "audio/*") }
-                } else {
-                    if (isPlaying) { try { player.pause() } catch (_: Throwable) {} ; isPlaying = false }
-                    else { try { player.start(); isPlaying = true } catch (_: Throwable) {} }
-                }
-            }
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Audiotrack,
-            contentDescription = null,
-            tint = colors.blockquote,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 10.dp),
-        ) {
-            MdText(
-                text = AnnotatedString(block.alt.ifEmpty { filename }),
-                fontSize = 13.sp,
-                color = colors.text,
-                maxLines = 1,
-            )
-            val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .height(3.dp),
-                color = tint,
-                trackColor = tint.copy(alpha = 0.2f),
-            )
-            if (durationMs > 0) {
-                MdText(
-                    text = AnnotatedString("${formatMdMediaMs(positionMs)} / ${formatMdMediaMs(durationMs)}"),
-                    fontSize = 11.sp,
-                    color = colors.blockquote,
-                )
-            }
-        }
-        Icon(
-            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-            contentDescription = if (isPlaying) "Pause" else "Play",
-            tint = tint,
-            modifier = Modifier.size(28.dp),
-        )
-    }
+    io.github.nanomuse.ui.chat.MakoAudioCard(
+        file = file,
+        title = block.alt.ifEmpty { filename },
+        text = colors.text,
+        muted = colors.blockquote,
+        accent = colors.link,
+        background = colors.inlineCodeBg,
+        border = colors.tableBorder,
+        onOpenElsewhere = { openMdMediaExternally(context, it, "audio/*") },
+    )
 }
 
 /**
