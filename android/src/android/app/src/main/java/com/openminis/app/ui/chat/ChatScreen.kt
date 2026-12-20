@@ -3156,6 +3156,7 @@ fun ChatScreen(
                                     )
                                 },
                             )
+                            if (io.github.nanomuse.MakoMuse.CHAT_TOKEN_USAGE) { // makoMuse: off, with its line
                             MinisMenuDivider()
                             // Token Usage (iOS parity)
                             DropdownMenuItem(
@@ -3168,6 +3169,7 @@ fun ChatScreen(
                                     Icon(Icons.Default.DataUsage, contentDescription = null)
                                 },
                             )
+                            } // makoMuse
                             // Enhanced Cache (iOS parity, commit 57aaf122):
                             // 1-hour Anthropic cache TTL. Only shown for the
                             // official Anthropic API (not relays / other
@@ -6754,7 +6756,8 @@ fun ChatScreen(
                         val nmVoiceToggleAllowed = io.github.nanomuse.speech.NanoMuseSpeechPrefs
                             .shouldShowComposerMic(nmShowVoiceInput, com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive)
                         val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || !nmVoiceToggleAllowed)
-                        if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed && !nmPillBusy) {
+                        // makoMuse: the mic stays beside send, so you can speak more after typing.
+                        if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed) {
                             MicButton(
                                 isRecording = !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
                                     (sttState == com.openminis.app.speech.RecognitionState.RECORDING ||
@@ -6765,6 +6768,7 @@ fun ChatScreen(
                                 isVoiceActive = com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive,
                                 plain = nmPill, // nanoMuse
                             )
+                            if (nmPill && nmPillBusy) Spacer(modifier = Modifier.width(4.dp)) // makoMuse
                         }
 
                         if (!nmPill) Spacer(modifier = Modifier.width(8.dp))

@@ -76,4 +76,7 @@ object MakoMuse {
 
     /** Settings → Manage providers. Off: providers are reached from the Models page. */
     const val PROVIDERS_ROW = false
+
+    /** *Token Usage* in a chat's menu, with the line above it. Off: the menu ends at *Read replies*. */
+    const val CHAT_TOKEN_USAGE = false
 }

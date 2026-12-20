@@ -19,8 +19,10 @@ import com.openminis.app.ui.settings.getAppearancePrefs
 object NanoMuseSpeechPrefs {
     const val KEY_FINAL_REPLY_ONLY = "nm.tts.final_only"
     const val DEFAULT_FINAL_REPLY_ONLY = true
-    const val KEY_SHOW_VOICE_INPUT = "nm.voice.show_input_button"
-    const val DEFAULT_SHOW_VOICE_INPUT = false
+    // makoMuse: the mic is on by default. A new key, so an "off" saved under upstream's
+    // default does not keep it hidden.
+    const val KEY_SHOW_VOICE_INPUT = "mk.voice.show_input_button"
+    const val DEFAULT_SHOW_VOICE_INPUT = true
 
     fun finalReplyOnly(context: Context): Boolean =
         getAppearancePrefs(context).getBoolean(KEY_FINAL_REPLY_ONLY, DEFAULT_FINAL_REPLY_ONLY)

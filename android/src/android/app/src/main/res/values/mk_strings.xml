@@ -175,4 +175,7 @@
     <string name="mk_audio_replay">Play from the start</string>
     <string name="mk_audio_open">Open in another app</string>
     <string name="mk_audio_cannot_play">This phone cannot play it here</string>
+    <!-- makoMuse: the mic in the chat box -->
+    <string name="mk_voice_input_button_title">Mic in the chat box</string>
+    <string name="mk_voice_input_button_sub">Tap the mic and speak: your words appear in the chat box as text, with the speech to text model chosen on Models</string>
 </resources>

@@ -57,8 +57,8 @@ class NanoMuseSpeechPrefsTest {
     }
 
     @Test
-    fun `built-in voice input button defaults off but remains escapable while active`() {
-        assertFalse(NanoMuseSpeechPrefs.DEFAULT_SHOW_VOICE_INPUT)
+    fun `built-in voice input button defaults on and remains escapable while active`() {
+        assertTrue(NanoMuseSpeechPrefs.DEFAULT_SHOW_VOICE_INPUT) // makoMuse: on by default
         assertFalse(NanoMuseSpeechPrefs.shouldShowComposerMic(showVoiceInputButton = false, isVoiceActive = false))
         assertTrue(NanoMuseSpeechPrefs.shouldShowComposerMic(showVoiceInputButton = false, isVoiceActive = true))
         assertTrue(NanoMuseSpeechPrefs.shouldShowComposerMic(showVoiceInputButton = true, isVoiceActive = false))

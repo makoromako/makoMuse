@@ -405,11 +405,17 @@ fun InlineVoiceInputPanel(
         com.openminis.app.speech.correction.VoiceCorrection.warmUp(panelContext)
         // Seed the transcript from whatever was typed (text→voice carry).
         transcript = inputText
+        val mkFromMic = VoiceModePrefs.enteredFromText // makoMuse
         if (VoiceModePrefs.enteredFromText) {
             VoiceModePrefs.enteredFromText = false
             persistExpanded(true)
         }
         SpeechRecognitionManager.refreshSupportedLocales()
+        // makoMuse: the chat's mic starts listening at once; with no speech model the panel
+        // says so instead.
+        if (mkFromMic && !(choice.isSystem && mkLocalAsr == null && !io.github.nanomuse.MakoMuse.SYSTEM_SPEECH)) {
+            handleMicTap()
+        }
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose {

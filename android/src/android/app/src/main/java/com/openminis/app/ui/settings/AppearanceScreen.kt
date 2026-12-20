@@ -307,7 +307,7 @@ fun AppearanceScreen(
     var headerModel by remember { mutableStateOf(prefs.getBoolean(KEY_NM_HEADER_MODEL, false)) } // nanoMuse
     var showSteps by remember { mutableStateOf(prefs.getBoolean(KEY_NM_SHOW_STEPS, MK_SHOW_STEPS_DEFAULT)) } // makoMuse: off by default
     var finalReplyOnly by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.finalReplyOnly(context)) } // nanoMuse: on by default
-    var showVoiceInput by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.showVoiceInputButton(context)) } // nanoMuse: off by default
+    var showVoiceInput by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.showVoiceInputButton(context)) } // nanoMuse: off by default upstream; makoMuse: on
     var avatarSize by remember { mutableStateOf(io.github.nanomuse.ui.avatar.AvatarSize.current(context)) } // nanoMuse
 
     // makoMuse: XS is the default, so Reset appears once any size differs from it
@@ -372,8 +372,8 @@ fun AppearanceScreen(
             SettingsSwitchRow(
                 icon = Icons.Outlined.Mic,
                 iconColor = tileOrange,
-                title = stringResource(R.string.nm_voice_input_button_title),
-                subtitle = stringResource(R.string.nm_voice_input_button_sub),
+                title = stringResource(R.string.mk_voice_input_button_title), // makoMuse
+                subtitle = stringResource(R.string.mk_voice_input_button_sub), // makoMuse
                 checked = showVoiceInput,
                 onCheckedChange = {
                     showVoiceInput = it
