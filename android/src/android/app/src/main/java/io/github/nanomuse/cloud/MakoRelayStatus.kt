@@ -143,14 +143,14 @@ fun rememberRelayShown(): RelayShown? {
 
 /** makoMuse: the dot itself, in the colour [relayShade] gives, named for TalkBack. */
 @Composable
-fun RelayStatusDot(shown: RelayShown, modifier: Modifier = Modifier, size: Dp = 8.dp) {
+fun RelayStatusDot(shown: RelayShown, modifier: Modifier = Modifier, size: Dp = 8.dp, labelRes: Int = relayLabel(shown)) {
     val color = when (shown.shade) {
         RelayShade.GREEN -> Color(0xFF34C759)
         RelayShade.YELLOW -> Color(0xFFFFB800)
         RelayShade.RED -> Color(0xFFFF3B30)
         RelayShade.GREY -> MaterialTheme.colorScheme.outlineVariant
     }
-    val label = stringResource(relayLabel(shown))
+    val label = stringResource(labelRes)
     Box(
         modifier
             .size(size)

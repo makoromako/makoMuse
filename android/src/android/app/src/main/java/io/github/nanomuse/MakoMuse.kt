@@ -66,4 +66,14 @@ object MakoMuse {
      * `pocket-tts`.
      */
     const val SYSTEM_SPEECH = false
+
+    /**
+     * Upstream's HTTP proxy for own providers and the ChatGPT plan ([io.github.nanomuse.net.OwnProviderProxy])
+     * and its half of the Network page. Off: model requests go out directly; the page is Settings
+     * → Proxy, the agent's own proxy for its web traffic.
+     */
+    const val PROVIDER_PROXY = false
+
+    /** Settings → Manage providers. Off: providers are reached from the Models page. */
+    const val PROVIDERS_ROW = false
 }

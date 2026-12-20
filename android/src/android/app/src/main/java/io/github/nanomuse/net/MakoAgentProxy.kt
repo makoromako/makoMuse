@@ -74,6 +74,10 @@ object MakoAgentProxy {
     private const val KEY_PASSWORD = "password"
 
     @Volatile private var current: Config = Config()
+
+    private val _shown = kotlinx.coroutines.flow.MutableStateFlow(Config())
+    /** The settings in force without the password, for Settings' Proxy row. */
+    val shown: kotlinx.coroutines.flow.StateFlow<Config> = _shown
     @Volatile private var forwarder: MakoProxyForwarder? = null
     @Volatile private var secretsStore: SharedPreferences? = null
     private val lock = Any()
@@ -100,7 +104,7 @@ object MakoAgentProxy {
     /** The saved settings with the password (opens the encrypted file: not on the main thread at start). */
     fun config(context: Context): Config =
         settings(prefs(context)).copy(password = secrets(context).getString(KEY_PASSWORD, "").orEmpty())
-            .also { current = it }
+            .also { current = it; _shown.value = it.copy(password = "") }
 
     fun save(context: Context, config: Config) {
         val clean = config.copy(host = config.host.trim(), user = config.user.trim())
@@ -116,7 +120,10 @@ object MakoAgentProxy {
                 if (clean.password.isEmpty()) remove(KEY_PASSWORD) else putString(KEY_PASSWORD, clean.password)
             }.apply()
         }
+        // a check of another address, kind or sign-in says nothing about this one
+        if (clean.copy(enabled = false) != current.copy(enabled = false)) MakoProxyStatus.reset()
         current = clean
+        _shown.value = clean.copy(password = "")
         refresh(context.applicationContext)
     }
 
@@ -124,6 +131,7 @@ object MakoAgentProxy {
     fun init(context: Context) {
         val ctx = context.applicationContext
         current = settings(prefs(ctx))
+        _shown.value = current
         refresh(ctx)
         scope.launch { runCatching { config(ctx) } }
     }

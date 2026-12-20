@@ -107,7 +107,7 @@ fun NetworkScreen(onBack: () -> Unit) {
         containerColor = MuseTones.canvas,
         topBar = {
             MuseTopAppBar(
-                title = { Text(stringResource(R.string.nm_network_title)) },
+                title = { Text(stringResource(if (io.github.nanomuse.MakoMuse.PROVIDER_PROXY) R.string.nm_network_title else R.string.mk_proxy_title)) }, // makoMuse: Settings → Proxy
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
@@ -124,6 +124,8 @@ fun NetworkScreen(onBack: () -> Unit) {
         ) {
             Spacer(Modifier.height(8.dp))
             MakoAgentProxySection() // makoMuse: the agent's own proxy, for its web traffic
+            // makoMuse: the providers' proxy and its text are gone with MakoMuse.PROVIDER_PROXY
+            if (io.github.nanomuse.MakoMuse.PROVIDER_PROXY) {
             MuseCaption(stringResource(R.string.nm_network_proxy_section))
             MuseCard {
                 MuseRow(
@@ -200,6 +202,7 @@ fun NetworkScreen(onBack: () -> Unit) {
             if (hosts.isNotEmpty()) {
                 MuseCaption(stringResource(R.string.nm_network_hosts_caption, hosts.joinToString(", ")))
             }
+            } // makoMuse: PROVIDER_PROXY
             MuseGap(24.dp)
         }
     }

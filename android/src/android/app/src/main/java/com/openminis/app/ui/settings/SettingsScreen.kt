@@ -215,12 +215,35 @@ fun SettingsScreen(
                     }) else null,
                 )
                 io.github.nanomuse.ui.muse.MuseRowDivider()
-                io.github.nanomuse.ui.muse.MuseRow(
-                    title = stringResource(R.string.settings_manage_providers),
-                    icon = Icons.Outlined.Lock,
-                    onClick = onProvidersClick,
-                )
+                // makoMuse: Proxy, under Relay: the agent's proxy for its web traffic, with the Relay
+                // dot's rules for its last Test (green, then yellow, red when it failed, grey when old).
+                run {
+                    val proxy by io.github.nanomuse.net.MakoAgentProxy.shown.collectAsState()
+                    val proxyShown = io.github.nanomuse.net.rememberProxyShown()
+                    io.github.nanomuse.ui.muse.MuseRow(
+                        title = stringResource(R.string.mk_proxy_title),
+                        icon = Icons.Outlined.Language,
+                        value = if (proxy.enabled) proxy.host.ifBlank { stringResource(R.string.mk_proxy_on) } else stringResource(R.string.mk_proxy_off),
+                        onClick = onNetworkClick,
+                        trailing = if (proxyShown != null) ({
+                            io.github.nanomuse.cloud.RelayStatusDot(
+                                proxyShown,
+                                modifier = Modifier.padding(start = 2.dp, end = 6.dp),
+                                labelRes = io.github.nanomuse.net.proxyLabel(proxyShown),
+                            )
+                        }) else null,
+                    )
+                }
                 io.github.nanomuse.ui.muse.MuseRowDivider()
+                // makoMuse: no Manage providers row (MakoMuse.PROVIDERS_ROW); the Models page has them
+                if (io.github.nanomuse.MakoMuse.PROVIDERS_ROW) {
+                    io.github.nanomuse.ui.muse.MuseRow(
+                        title = stringResource(R.string.settings_manage_providers),
+                        icon = Icons.Outlined.Lock,
+                        onClick = onProvidersClick,
+                    )
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                }
                 // nanoMuse: the image and video models moved into the Models card above (0.1.41).
                 io.github.nanomuse.ui.muse.MuseRow(
                     title = stringResource(R.string.settings_token_usage),
@@ -310,8 +333,11 @@ fun SettingsScreen(
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_access_settings_title), icon = Icons.Outlined.Shield, onClick = onLockSettingsClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 // nanoMuse: network — the HTTP proxy for own providers and the ChatGPT plan.
-                io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_network_title), icon = Icons.Outlined.Language, onClick = onNetworkClick)
-                io.github.nanomuse.ui.muse.MuseRowDivider()
+                // makoMuse: moved up under Relay as Proxy, unless the providers' proxy is back.
+                if (io.github.nanomuse.MakoMuse.PROVIDER_PROXY) {
+                    io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_network_title), icon = Icons.Outlined.Language, onClick = onNetworkClick)
+                    io.github.nanomuse.ui.muse.MuseRowDivider()
+                }
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_section_logs), icon = Icons.Outlined.Description, onClick = onLogsClick)
             }
             io.github.nanomuse.ui.muse.MuseGap()

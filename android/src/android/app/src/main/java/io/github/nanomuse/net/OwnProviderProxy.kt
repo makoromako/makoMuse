@@ -158,7 +158,8 @@ object OwnProviderProxy {
             .flatMap { listOfNotNull(it.baseUrl, it.baseUrlGlobal) }
             .mapNotNull { hostOf(it).takeIf(String::isNotBlank) }
         rebuildHosts(catalogue, emptyList(), null)
-        ProxySelector.setDefault(Selector(ProxySelector.getDefault()))
+        // makoMuse: the providers' proxy is off; model requests go out directly
+        if (io.github.nanomuse.MakoMuse.PROVIDER_PROXY) ProxySelector.setDefault(Selector(ProxySelector.getDefault()))
         if (providers != null) {
             scope.launch {
                 providers.collect { cfg ->

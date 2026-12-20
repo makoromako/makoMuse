@@ -177,9 +177,9 @@ fun ProviderReachCard(reach: ProviderReach.Reach, onRetry: () -> Unit, modifier:
 
             // what helps
             val helps = when (reach.kind) {
-                ProviderReach.Kind.UNREACHABLE, ProviderReach.Kind.REGION_BLOCKED -> listOf(
+                ProviderReach.Kind.UNREACHABLE, ProviderReach.Kind.REGION_BLOCKED -> listOfNotNull(
                     R.string.nm_reach_help_vpn,
-                    R.string.nm_reach_help_proxy,
+                    R.string.nm_reach_help_proxy.takeIf { io.github.nanomuse.MakoMuse.PROVIDER_PROXY }, // makoMuse: no providers' proxy
                     R.string.nm_reach_help_other,
                 )
                 ProviderReach.Kind.QUOTA -> listOf(R.string.nm_reach_help_wait, R.string.nm_reach_help_other)
@@ -223,7 +223,7 @@ fun ProviderReachCard(reach: ProviderReach.Reach, onRetry: () -> Unit, modifier:
                             Text(stringResource(R.string.nm_reach_try_again), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
                         Spacer(Modifier.width(6.dp))
-                        if (reach.kind == ProviderReach.Kind.UNREACHABLE || reach.kind == ProviderReach.Kind.REGION_BLOCKED) {
+                        if (io.github.nanomuse.MakoMuse.PROVIDER_PROXY && (reach.kind == ProviderReach.Kind.UNREACHABLE || reach.kind == ProviderReach.Kind.REGION_BLOCKED)) { // makoMuse
                             TextButton(onClick = { ChatLinkResolver.dispatchDeepLink(context, NETWORK_DEEP_LINK) }) {
                                 Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(15.dp), tint = MuseTones.action)
                                 Spacer(Modifier.width(5.dp))

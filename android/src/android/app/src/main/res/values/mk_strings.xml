@@ -161,4 +161,12 @@
     <string name="mk_local_no_tts">Nothing could read this aloud. Check Text to speech on Settings → Models.</string>
     <string name="mk_local_auto_footer">Automatic uses the speech group\'s models in order, then the model on this phone once it is downloaded.</string>
     <string name="mk_local_mic_denied">Recording a sample needs the microphone</string>
+    <!-- makoMuse: Settings → Proxy -->
+    <string name="mk_proxy_title">Proxy</string>
+    <string name="mk_proxy_on">On</string>
+    <string name="mk_proxy_off">Off</string>
+    <string name="mk_proxy_status_checking">Testing the proxy</string>
+    <string name="mk_proxy_status_ok">Proxy working</string>
+    <string name="mk_proxy_status_ok_earlier">Proxy worked at the last test</string>
+    <string name="mk_proxy_status_failed">The proxy failed the last test</string>
 </resources>

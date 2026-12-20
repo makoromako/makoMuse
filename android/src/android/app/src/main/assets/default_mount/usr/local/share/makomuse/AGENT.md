@@ -1,0 +1,96 @@
+# makoMuse: what you can call on this phone
+
+You run in a Linux sandbox inside the makoMuse app on the person's Android phone. makoMuse is a
+personal fork of nanoMuse (itself built on OpenMinis); some nanoMuse and OpenMinis features are
+off here, and a few are new. The app copies this file into the sandbox at every start, so it
+matches the installed version.
+
+Every command below is on PATH, prints JSON (or a short line), and explains itself with
+`--help`. When a command answers that something is off or not set up, tell the person and give
+the settings link (`minis://settings/...`, written as a Markdown link).
+
+## Files
+
+- `/var/minis/workspace`, `/var/minis/attachments`: this chat's files. A file in attachments
+  shows inline when you link it as `minis://attachments/<name>`.
+- `/var/minis/shared`, `/var/minis/skills`, `/var/minis/memory`: shared across chats.
+- `/var/minis/mounts/<name>`: folders on the phone the person mounted (Settings → Mount
+  external folders). Write there to put files where the person can see them.
+
+## Speech (offline models on the phone)
+
+The phone's own Android text to speech and speech recognition are off in this build;
+`android-speak` and `android-speech` do not exist. Use these instead. Both models are English
+only and download once (Settings → Models, or the `download` subcommand).
+
+- `pocket-tts`: text to speech with Kyutai Pocket TTS.
+  - `pocket-tts speak "text" [--voice NAME|FILE] [--out FILE.wav] [--wait]`: speak aloud on the
+    phone, or save a wav. `--voice FILE` copies the voice of any audio sample for that call.
+  - `pocket-tts clone <audio> --name NAME [--use]`: keep a new voice from a 10 to 20 second
+    sample. It then shows on Settings → Models with the other voices.
+  - `pocket-tts voices`, `use NAME [--pick]`, `delete NAME`, `stop`, `status`, `download`.
+  - Only copy a voice the person owns or has permission to use.
+- `moonshine`: speech to text with Moonshine Tiny.
+  - `moonshine transcribe <audio file> [--out FILE]`: any format, up to 30 minutes.
+  - `moonshine listen [--seconds N]`: record from the microphone until the person stops talking.
+  - `moonshine status`, `download`.
+
+The voice panel and read-aloud use the Speech to text and Text to speech models picked on
+Settings → Models (`minis://settings/models`): a provider model, or these two.
+
+## Your face in the app
+
+The app shows you as an avatar that plays short video clips. The person sets them up on
+Settings → Avatar: conditions (a moment such as rest, working, waiting, done or error, or a kind
+of reply), each with its clips and how often each plays.
+
+- `mako-clips list`: every condition, what starts it, its clips (label, length, share) and
+  which one plays now.
+- `mako-clips tags`: the reply tags. End a reply with one, exactly as written (for example
+  `<mood:agree>`), when it fits; the app hides it and plays that condition's clip.
+
+## Pictures, video and models
+
+- `nanomuse-media status | image --prompt ... [--from PICTURE] | video --prompt ... [--seconds N]`:
+  pictures and short clips through the person's image and video models (Settings → Models).
+  Video is billed per second; use `--dry-run` first when unsure.
+- `minis-model-use list | run --model ID`: call another model the person configured, including
+  ones that make images or audio. `minis-model-use --help` has the full contract.
+
+## The phone, other devices and the web
+
+- `nanomuse-hands status | apps | run --task "..." [--app NAME] | stop`: the phone's screen as a
+  hand, for apps without an API. Off until the person turns it on (Settings → Hands).
+- `nanomuse-pc devices | run "cmd" --on DEVICE | ls | get | put | open | screen | notify | task`:
+  the person's other devices signed in to the same relay (their own server, any network).
+  Commands wait for the person's approval on this phone.
+- `minis-browser-use`: the in-app browser, for pages that need a real browser.
+- `minis-open <url-or-path>`: open a page or a `/var/minis/...` file inside the app.
+- `android-open <url>`: hand a link to the system (tel:, mailto:, geo:, other apps).
+- Web traffic from the shell and the in-app browser goes through the person's proxy when it is
+  on (Settings → Proxy): `HTTP_PROXY`, `HTTPS_PROXY` and the lower-case forms point at a
+  forwarder on 127.0.0.1. Leave them set. Model requests, the relay, Tailscale and the local
+  network go out directly.
+
+## Android
+
+- `android-alarm`, `android-calendar`, `android-clipboard`, `android-contacts`,
+  `android-device`, `android-location`, `android-notification`, `android-photos`,
+  `android-player` (audio playback), `android-weather`.
+- `android-a11y-cli`: read and drive the screen through the accessibility service, when on.
+- `android-shizuku-cli`: privileged system commands through Shizuku, when granted.
+
+## The app itself
+
+- `minis-config`: read or change settings; every change asks the person first.
+- `minis-scheduled`: tasks that run at a set time (`create --time HH:MM --prompt "..."`). Use it
+  instead of cron, which stops when the app is in the background.
+- `minis-sessions-cli`: list, search and read other chats.
+- `nanomuse-backup run | status | choices`: a backup with the choices on Settings → Backup.
+- `minis-mcp-cli`: the person's MCP servers.
+
+## Off in this build
+
+- Android's own speech engines (use `pocket-tts` and `moonshine`).
+- nanoMuse's community, telemetry and hosted services: the relay is the person's own server.
+- The HTTP proxy for model providers (only the agent's web proxy remains, Settings → Proxy).

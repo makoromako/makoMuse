@@ -46,9 +46,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * makoMuse: the agent's proxy on Settings → Network ([MakoAgentProxy]): a switch, HTTP or
+ * makoMuse: the agent's proxy on Settings → Proxy ([MakoAgentProxy]): a switch, HTTP or
  * SOCKS5, the address and sign-in (typed, or pasted as one line from the provider's page), and
- * a Test row that shows which address websites see.
+ * a Test row that shows which address websites see and sets the status dot.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,8 +108,10 @@ fun MakoAgentProxySection() {
         }
         checking = true
         note = null
+        io.github.nanomuse.net.MakoProxyStatus.checking()
         scope.launch {
             val r = MakoAgentProxy.check(probe)
+            io.github.nanomuse.net.MakoProxyStatus.record(r.ok) // the dot here and on Settings
             noteOk = r.ok
             note = if (r.ok) {
                 context.getString(R.string.mk_proxy_check_ok, r.ip, r.millis)
@@ -120,6 +122,7 @@ fun MakoAgentProxySection() {
         }
     }
 
+    val shown = io.github.nanomuse.net.rememberProxyShown()
     MuseCaption(stringResource(R.string.mk_proxy_section))
     MuseCard {
         MuseRow(
@@ -192,12 +195,19 @@ fun MakoAgentProxySection() {
         )
         MuseRowDivider(inset = 16.dp)
         MuseRow(
-            title = stringResource(R.string.nm_network_test), // the same Test as the providers' proxy below
-            value = if (checking) null else stringResource(R.string.mk_proxy_check_hint),
+            title = stringResource(R.string.nm_network_test),
+            value = if (checking) null else shown?.let { stringResource(io.github.nanomuse.net.proxyLabel(it)) } ?: stringResource(R.string.mk_proxy_check_hint),
             chevron = false,
             titleColor = MuseTones.action,
             onClick = { check() },
-            trailing = { if (checking) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) },
+            trailing = {
+                if (checking) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else if (shown != null) {
+                    // the Relay dot's rules: green, then yellow, red when it failed, grey when old
+                    io.github.nanomuse.cloud.RelayStatusDot(shown, Modifier.padding(start = 2.dp, end = 6.dp), labelRes = io.github.nanomuse.net.proxyLabel(shown))
+                }
+            },
         )
         note?.let { n ->
             Text(

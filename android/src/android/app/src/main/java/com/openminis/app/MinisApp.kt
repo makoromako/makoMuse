@@ -557,6 +557,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         }
         NativeOffloadServer.register("pocket-tts", io.github.nanomuse.speech.PocketTtsOffloadHandler(this))
         NativeOffloadServer.register("moonshine", io.github.nanomuse.speech.MoonshineOffloadHandler(this))
+        // makoMuse: mako-clips, the agent's view of its face's clip library
+        NativeOffloadServer.register("mako-clips", io.github.nanomuse.avatar.MakoClipsOffloadHandler())
         NativeOffloadServer.register("android-weather", WeatherOffloadHandler(this))
         // T323: UI-layer automation backed by MinisAccessibilityService.
         NativeOffloadServer.register("android-a11y-cli", AccessibilityOffloadHandler(this))
