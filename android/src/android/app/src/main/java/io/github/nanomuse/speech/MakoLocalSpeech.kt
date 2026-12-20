@@ -75,7 +75,7 @@ object MakoLocalSpeech {
             .build()
     }
 
-    fun root(context: Context): File = File(context.applicationContext.filesDir, "mako_speech")
+    fun root(context: Context): File = File((context.applicationContext ?: context).filesDir, "mako_speech")
     fun dirOf(context: Context, m: Model): File = File(root(context), m.dir)
     fun isReady(context: Context, m: Model): Boolean = m.files.all { File(dirOf(context, m), it).isFile }
 
@@ -239,6 +239,7 @@ object MakoLocalSpeech {
      */
     fun effectiveAsr(context: Context): Model? {
         pickedAsr(context)?.let { return it }
+        if (repo(context) == null) return null // the app is not up yet: nothing to decide with
         if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || providerServes(context, false)) return null
         return MakoLocalModels.MOONSHINE.takeIf { isReady(context, it) }
     }
@@ -246,6 +247,7 @@ object MakoLocalSpeech {
     /** As [effectiveAsr], for text to speech and Pocket TTS. */
     fun effectiveTts(context: Context): Model? {
         pickedTts(context)?.let { return it }
+        if (repo(context) == null) return null
         if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || providerServes(context, true)) return null
         return MakoLocalModels.POCKET.takeIf { isReady(context, it) }
     }
