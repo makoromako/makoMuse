@@ -240,9 +240,11 @@ fun InlineVoiceInputPanel(
     val choice = remember(config) { providerRepository.resolveVoiceInputChoice() }
     val groupName = remember(config) { providerRepository.voiceInputGroupName() }
     // makoMuse: an on-phone model picked on Settings → Models shows its own name.
-    val mkLocalAsr = remember(config) { io.github.nanomuse.speech.MakoLocalSpeech.pickedAsr(panelContext) }
+    val mkLocalAsr = remember(config) { io.github.nanomuse.speech.MakoLocalSpeech.effectiveAsr(panelContext) }
     val modelLabel = if (mkLocalAsr != null) {
         stringResource(R.string.mk_local_moonshine)
+    } else if (choice.isSystem && !io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) {
+        stringResource(R.string.mk_local_no_asr)
     } else if (choice.isSystem) {
         stringResource(
             if (choice.systemPreferOffline == true) R.string.voice_system_recognition_offline
@@ -331,7 +333,8 @@ fun InlineVoiceInputPanel(
     fun startCapture() {
         // Route the engine per the resolved choice (mirrors iOS provider resolve
         // on prepare/refresh).
-        val engineId = if (choice.isSystem && mkLocalAsr == null) "system" else "provider" // makoMuse: on-phone models run in the provider engine
+        // makoMuse: on-phone models run in the provider engine; the phone's own engines may be off
+        val engineId = if (choice.isSystem && mkLocalAsr == null && io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) "system" else "provider"
         SpeechRecognitionManager.selectEngine(engineId)
         (SpeechRecognitionManager.availableEngines()
             .firstOrNull { it.id == "system" } as? com.openminis.app.speech.SystemSpeechRecognitionEngine)

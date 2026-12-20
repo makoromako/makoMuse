@@ -76,7 +76,8 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
     /** Cheap check only: is a provider ASR selection resolvable right now? */
     override val isAvailable: Boolean
         // makoMuse: an on-phone model picked on Settings → Models is served here too.
-        get() = !degraded && (io.github.nanomuse.speech.MakoLocalSpeech.pickedAsr(appContext) != null || repository()?.resolveVoiceInputEntry() != null)
+        // With the phone's own engines off this is the only engine, and it says what is missing.
+        get() = !degraded && (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || io.github.nanomuse.speech.MakoLocalSpeech.effectiveAsr(appContext) != null || repository()?.resolveVoiceInputEntry() != null)
 
     /** Cloud ASR is language-agnostic (auto-detect); no fixed locale list. */
     override val supportedLocales: List<Locale> = emptyList()
@@ -148,7 +149,7 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
             loadBalanceSeed = kotlin.random.Random.nextInt(Int.MAX_VALUE),
         ).orEmpty()
         // makoMuse: an on-phone model needs no provider; its takes go through the same capture.
-        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.pickedAsr(appContext) != null
+        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.effectiveAsr(appContext) != null
         io.github.nanomuse.speech.MakoLocalSpeech.asrNotReady(appContext)?.let { listener.onError(RecognitionError.TRANSCRIPTION_FAILED, it); return }
         if (repo == null || (candidates.isEmpty() && !mkLocal)) {
             listener.onError(
@@ -460,7 +461,7 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
         listener: SpeechRecognitionEngine.Listener,
     ) {
         // makoMuse: an on-phone model (Moonshine) transcribes the take here, without a network.
-        if (io.github.nanomuse.speech.MakoLocalSpeech.pickedAsr(appContext) != null) {
+        if (io.github.nanomuse.speech.MakoLocalSpeech.effectiveAsr(appContext) != null) {
             val text = try {
                 io.github.nanomuse.speech.MakoLocalSpeech.transcribe(appContext, wav)
             } catch (e: Throwable) {

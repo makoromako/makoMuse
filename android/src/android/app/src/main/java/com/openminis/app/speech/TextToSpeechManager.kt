@@ -106,6 +106,12 @@ class TextToSpeechManager : TextToSpeech.OnInitListener {
      * Initializes the TTS engine. Must be called before speaking.
      */
     fun init(context: Context) {
+        // makoMuse: the phone's own text to speech is off; nothing binds to it.
+        if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) {
+            initFailed = true
+            initResult.complete(false)
+            return
+        }
         tts = TextToSpeech(context.applicationContext, this)
     }
 

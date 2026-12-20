@@ -5,8 +5,10 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.util.Log
-import io.codeconcept.realtimecutvadlibrary.VADCallback
-import io.codeconcept.realtimecutvadlibrary.VADWrapper
+// makoMuse: the VAD runs on sherpa-onnx (MakoVad, same surface) instead of the RealTimeCutVAD
+// library, which carried its own ONNX Runtime and WebRTC audio processing (about 35 MB).
+import io.github.nanomuse.speech.MakoVad.Callback as VADCallback
+import io.github.nanomuse.speech.MakoVad as VADWrapper
 import kotlinx.coroutines.CoroutineScope
 // nanoMuse: an allocated recorder must reach its finally even when dispatch is cancelled.
 import kotlinx.coroutines.CoroutineStart

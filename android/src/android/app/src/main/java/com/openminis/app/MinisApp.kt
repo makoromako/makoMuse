@@ -549,8 +549,14 @@ class MinisApp : Application(), ImageLoaderFactory {
         NativeOffloadServer.register("android-open", OpenOffloadHandler(this))
         NativeOffloadServer.register("android-photos", PhotosOffloadHandler(this))
         NativeOffloadServer.register("android-player", PlayerOffloadHandler())
-        NativeOffloadServer.register("android-speak", SpeakOffloadHandler(this))
-        NativeOffloadServer.register("android-speech", SpeechOffloadHandler(this))
+        // makoMuse: the phone's own speech engines are off; the agent speaks and listens through
+        // the models on the phone instead (pocket-tts, moonshine).
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) {
+            NativeOffloadServer.register("android-speak", SpeakOffloadHandler(this))
+            NativeOffloadServer.register("android-speech", SpeechOffloadHandler(this))
+        }
+        NativeOffloadServer.register("pocket-tts", io.github.nanomuse.speech.PocketTtsOffloadHandler(this))
+        NativeOffloadServer.register("moonshine", io.github.nanomuse.speech.MoonshineOffloadHandler(this))
         NativeOffloadServer.register("android-weather", WeatherOffloadHandler(this))
         // T323: UI-layer automation backed by MinisAccessibilityService.
         NativeOffloadServer.register("android-a11y-cli", AccessibilityOffloadHandler(this))

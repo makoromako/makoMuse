@@ -148,3 +148,4 @@ deps/lame-3.100/**/.deps/
 src/android/app/libs/rclone.aar
 # makoMuse: fetched, checksum pinned, by scripts/android/fetch-sherpa.sh
 src/android/app/libs/sherpa-onnx-*.aar
+src/android/app/src/main/assets/mako/silero_vad_v5.onnx

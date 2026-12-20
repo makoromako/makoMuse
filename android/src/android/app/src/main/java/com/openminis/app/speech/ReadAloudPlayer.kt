@@ -328,7 +328,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     private suspend fun speakOne(text: String) {
         // makoMuse: Pocket TTS picked on Settings → Models speaks on the phone. When it is not
         // downloaded yet, or fails, the text falls through to the phone's own voice below.
-        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.pickedTts(appContext)
+        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.effectiveTts(appContext)
         if (mkLocal != null && io.github.nanomuse.speech.MakoLocalSpeech.isReady(appContext, mkLocal)) {
             if (ownsCapsule()) {
                 VoiceOutputState.activeModelLabel.value = appContext.getString(R.string.mk_local_pocket)
@@ -337,7 +337,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
             val wav = try {
                 withContext(Dispatchers.IO) {
                     runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, text) }
-                        .onFailure { AppLogger.error(TAG, "Pocket TTS failed, using the system engine: $it") }
+                        .onFailure { AppLogger.error(TAG, "Pocket TTS failed: $it") }
                         .getOrNull()
                 }
             } finally {
@@ -373,7 +373,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
             if (ok) return
         }
         if (ownsCapsule()) VoiceOutputState.activeModelLabel.value = null // system engine
-        if (!speakViaSystem(text)) {
+        if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || !speakViaSystem(text)) { // makoMuse: no system voice to fall back on
             // [T-android-tts-silent-blackhole] Terminal state: the provider path
             // did not produce audio AND the device speech engine is unusable.
             // iOS can't reach this (AVSpeechSynthesizer always exists), which is
@@ -398,7 +398,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         // The worker runs on Dispatchers.Main.immediate, so Toast is safe here.
         Toast.makeText(
             appContext,
-            appContext.getString(R.string.read_aloud_unavailable),
+            appContext.getString(if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) R.string.read_aloud_unavailable else R.string.mk_local_no_tts), // makoMuse
             Toast.LENGTH_LONG,
         ).show()
     }

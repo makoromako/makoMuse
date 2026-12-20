@@ -140,15 +140,14 @@
     <string name="mk_local_footer_asr">Turns speech into text on the phone, with no network, after one download from sherpa-onnx. English only. Uninstalling the app removes the download.</string>
     <string name="mk_local_footer_tts">Reads replies aloud on the phone, with no network, after one download from sherpa-onnx. It speaks English in the voice of a short sample. Uninstalling the app removes the download.</string>
     <string name="mk_local_voice_header">Voice for Pocket TTS</string>
-    <string name="mk_local_voice_sample">Your sample</string>
-    <string name="mk_local_voice_record">Record a sample</string>
+        <string name="mk_local_voice_record">Record a sample</string>
     <string name="mk_local_voice_file">Use an audio file</string>
-    <string name="mk_local_voice_delete">Delete your sample</string>
+    <string name="mk_local_voice_delete">Delete %1$s</string>
     <string name="mk_local_voice_try">Try it</string>
     <string name="mk_local_voice_trying">Making the speech</string>
     <string name="mk_local_try_text">Hello. This is how I sound when I read your replies aloud.</string>
-    <string name="mk_local_voice_footer">Pocket copies the voice in the sample. Use your own voice, or one you have permission to use. 10 to 20 seconds of clear speech in a quiet room works best.</string>
-    <string name="mk_local_voice_saved">Voice sample saved</string>
+    <string name="mk_local_voice_footer">Pocket copies the voice in a sample. A recording is kept as "My voice", a file under its name, and the agent can add voices with pocket-tts clone. Use your own voice, or one you have permission to use. 10 to 20 seconds of clear speech in a quiet room works best.</string>
+    <string name="mk_local_voice_saved_as">Saved as %1$s</string>
     <string name="mk_local_voice_unreadable">That file could not be read as audio, or it is shorter than 3 seconds</string>
     <string name="mk_local_record_title">Record a voice sample</string>
     <string name="mk_local_record_body">Read this aloud in your normal voice, in a quiet room:\n\n%1$s</string>
@@ -157,5 +156,9 @@
     <string name="mk_local_record_stop">Stop and save</string>
     <string name="mk_local_record_seconds">Recording, %1$d of %2$d seconds</string>
     <string name="mk_local_record_short">That was too short. Record at least 5 seconds.</string>
+    <string name="mk_local_no_asr">No model yet</string>
+    <string name="mk_local_no_tts_short">No model yet</string>
+    <string name="mk_local_no_tts">Nothing could read this aloud. Check Text to speech on Settings → Models.</string>
+    <string name="mk_local_auto_footer">Automatic uses the speech group\'s models in order, then the model on this phone once it is downloaded.</string>
     <string name="mk_local_mic_denied">Recording a sample needs the microphone</string>
 </resources>

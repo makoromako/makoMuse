@@ -1774,7 +1774,8 @@ class ProviderRepository(private val context: Context) {
         val sentinel = SystemVoiceIds.BUILTIN_PROVIDER_ID
         val group = ModelGroup(
             name = "Voice Input",
-            memberEntryIds = mutableListOf(
+            // makoMuse: no system members when the phone's own engines are off
+            memberEntryIds = if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) mutableListOf() else mutableListOf(
                 "$sentinel/${SystemVoiceIds.SYSTEM_ASR_ONLINE}",
                 "$sentinel/${SystemVoiceIds.SYSTEM_ASR_OFFLINE}",
             ),
@@ -1800,7 +1801,8 @@ class ProviderRepository(private val context: Context) {
         val sentinel = SystemVoiceIds.BUILTIN_PROVIDER_ID
         val group = ModelGroup(
             name = "Voice Output",
-            memberEntryIds = mutableListOf("$sentinel/${SystemVoiceIds.SYSTEM_TTS}"),
+            // makoMuse: no system member when the phone's own engines are off
+            memberEntryIds = if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) mutableListOf() else mutableListOf("$sentinel/${SystemVoiceIds.SYSTEM_TTS}"),
         )
         config.modelGroups.add(group)
         config.voiceOutputGroupId = group.id
@@ -1841,6 +1843,13 @@ class ProviderRepository(private val context: Context) {
         val isSystem: Boolean get() = entry == null
     }
 
+    /**
+     * makoMuse: whether a built-in voice id may serve: the phone's own engines only while
+     * [io.github.nanomuse.MakoMuse.SYSTEM_SPEECH] is on, the on-phone models always.
+     */
+    private fun mkBuiltinUsable(id: String): Boolean =
+        io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || io.github.nanomuse.speech.MakoLocalModels.modelOfPick(id) != null
+
     fun resolveVoiceInputChoice(): VoiceInputChoice {
         ensureConfigLoaded()
         val config = _config.value
@@ -1858,7 +1867,9 @@ class ProviderRepository(private val context: Context) {
         }
 
         voiceInputOverrideEntryId?.let { override ->
-            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) return systemChoice(override)
+            // makoMuse: with the phone's own engines off only an on-phone model (Moonshine) is a
+            // built-in pick; an old system pick falls through to the group.
+            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && mkBuiltinUsable(override)) return systemChoice(override)
             providerEntry(override)?.let { return VoiceInputChoice(null, it) }
             // Stale override (entry removed) — fall through to the group.
         }
@@ -1866,7 +1877,9 @@ class ProviderRepository(private val context: Context) {
         val group = gid?.let { g -> config.modelGroups.find { it.id == g } }
         if (group != null) {
             for (memberId in group.memberEntryIds) {
-                if (memberId.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) return systemChoice(memberId)
+                if (memberId.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) {
+                    if (mkBuiltinUsable(memberId)) return systemChoice(memberId) else continue // makoMuse
+                }
                 providerEntry(memberId)?.let { return VoiceInputChoice(null, it) }
             }
         }
@@ -1914,7 +1927,7 @@ class ProviderRepository(private val context: Context) {
         val out = mutableListOf<Pair<ProviderInstance, ModelEntry>>()
         voiceInputOverrideEntryId?.let { override ->
             // Explicit System override → System engine, no cloud candidates.
-            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) return emptyList()
+            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && mkBuiltinUsable(override)) return emptyList() // makoMuse
             providerEntry(override)?.let { out.add(it) }
             // Stale override (entry removed) — fall through to the group.
         }
@@ -1996,7 +2009,9 @@ class ProviderRepository(private val context: Context) {
         }
 
         voiceOutputOverrideEntryId?.let { override ->
-            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) {
+            // makoMuse: with the phone's own engines off only an on-phone model (Pocket TTS) is
+            // a built-in pick; an old system pick falls through to the group.
+            if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && mkBuiltinUsable(override)) {
                 return VoiceOutputChoice(isSystemEngine = true, entry = null)
             }
             providerEntry(override)?.let { return VoiceOutputChoice(false, it) }
@@ -2007,6 +2022,7 @@ class ProviderRepository(private val context: Context) {
         if (group != null) {
             for (memberId in group.memberEntryIds) {
                 if (memberId.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) {
+                    if (!mkBuiltinUsable(memberId)) continue // makoMuse
                     return VoiceOutputChoice(isSystemEngine = true, entry = null)
                 }
                 providerEntry(memberId)?.let { return VoiceOutputChoice(false, it) }
@@ -2040,7 +2056,7 @@ class ProviderRepository(private val context: Context) {
         for (memberId in group.memberEntryIds) {
             // System sentinels are always usable — the on-device engine needs
             // no instance and is never disabled.
-            if (memberId.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) return memberId
+            if (memberId.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)) { if (mkBuiltinUsable(memberId)) return memberId else continue } // makoMuse
             val entry = config.modelEntries.find { it.id == memberId } ?: continue
             val inst = config.instances.find { it.id == entry.providerInstanceId } ?: continue
             if (!inst.isEnabled) continue

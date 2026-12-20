@@ -84,7 +84,7 @@ enum class PickerModalityFilter {
     }
 
     /** System virtual entries that serve this direction, in display order. */
-    fun systemEntries(): List<ModelEntry> = when (this) {
+    fun systemEntries(): List<ModelEntry> = if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) emptyList() else when (this) { // makoMuse: the phone's own engines are off
         AUDIO_INPUT -> listOf(SystemVoiceEntries.asrOnline, SystemVoiceEntries.asrOffline)
         AUDIO_OUTPUT -> listOf(SystemVoiceEntries.tts)
         IMAGE_INPUT -> emptyList()

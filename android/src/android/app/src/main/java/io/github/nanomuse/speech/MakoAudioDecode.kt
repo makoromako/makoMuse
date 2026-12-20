@@ -10,11 +10,18 @@ import java.nio.ByteOrder
 
 /**
  * makoMuse: an audio file (mp3, m4a, ogg, wav, …) decoded to mono float samples with the
- * phone's own decoders, for a Pocket TTS voice sample. Reads at most [maxSeconds].
+ * phone's own decoders: a Pocket TTS voice sample, or audio for Moonshine. Reads at most
+ * [maxSeconds]; with a [targetRate] below the file's, samples are averaged down to it on the
+ * way, so a long file does not sit in memory at 48 kHz.
  */
 object MakoAudioDecode {
 
-    fun decode(context: Context, uri: Uri, maxSeconds: Int = MakoLocalModels.SAMPLE_MAX_SECONDS): Pair<FloatArray, Int>? {
+    fun decode(
+        context: Context,
+        uri: Uri,
+        maxSeconds: Int = MakoLocalModels.SAMPLE_MAX_SECONDS,
+        targetRate: Int? = null,
+    ): Pair<FloatArray, Int>? {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(context, uri, null)
@@ -28,14 +35,16 @@ object MakoAudioDecode {
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var floatPcm = false
             val codec = MediaCodec.createDecoderByType(mime)
-            val out = Floats(rate * maxSeconds)
+            val down = Downsampler(targetRate)
+            down.setRate(rate)
+            val out = Floats(down.outRate * minOf(maxSeconds, 60)) // grows as needed
             try {
                 codec.configure(format, null, null, 0)
                 codec.start()
                 val info = MediaCodec.BufferInfo()
                 var inputDone = false
                 var outputDone = false
-                var limit = rate * maxSeconds
+                var limit = down.outRate * maxSeconds
                 while (!outputDone && out.size < limit) {
                     if (!inputDone) {
                         val i = codec.dequeueInputBuffer(10_000)
@@ -59,7 +68,8 @@ object MakoAudioDecode {
                             channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                             floatPcm = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
                                 f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
-                            limit = rate * maxSeconds
+                            down.setRate(rate)
+                            limit = down.outRate * maxSeconds
                         }
                         o >= 0 -> {
                             val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.LITTLE_ENDIAN)
@@ -71,14 +81,14 @@ object MakoAudioDecode {
                                 while (fb.remaining() >= ch) {
                                     var s = 0f
                                     repeat(ch) { s += fb.get() }
-                                    out += s / ch
+                                    down.push(s / ch, out)
                                 }
                             } else {
                                 val sb = buf.asShortBuffer()
                                 while (sb.remaining() >= ch) {
                                     var s = 0f
                                     repeat(ch) { s += sb.get() / 32768f }
-                                    out += s / ch
+                                    down.push(s / ch, out)
                                 }
                             }
                             codec.releaseOutputBuffer(o, false)
@@ -91,11 +101,45 @@ object MakoAudioDecode {
                 codec.release()
             }
             if (out.isEmpty()) return null
-            return out.take(rate * maxSeconds) to rate
+            return out.take(down.outRate * maxSeconds) to down.outRate
         } catch (_: Exception) {
             return null
         } finally {
             extractor.release()
+        }
+    }
+
+    /** Averages samples down to [target] Hz (a box filter: cheap, and enough against aliasing for speech). */
+    private class Downsampler(private val target: Int?) {
+        private var step = 1.0
+        private var acc = 0.0
+        private var sum = 0f
+        private var count = 0
+        var outRate = 0
+            private set
+
+        fun setRate(rate: Int) {
+            outRate = if (target != null && target < rate) target else rate
+            step = outRate.toDouble() / rate
+            acc = 0.0
+            sum = 0f
+            count = 0
+        }
+
+        fun push(v: Float, out: Floats) {
+            if (step >= 1.0) {
+                out += v
+                return
+            }
+            sum += v
+            count++
+            acc += step
+            if (acc >= 1.0) {
+                out += sum / count
+                sum = 0f
+                count = 0
+                acc -= 1.0
+            }
         }
     }
 

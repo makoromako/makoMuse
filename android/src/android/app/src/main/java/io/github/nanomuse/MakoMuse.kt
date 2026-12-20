@@ -57,4 +57,13 @@ object MakoMuse {
 
     /** The "Older N image(s) elided from request" popup. Off: the budget is a slider on Settings → Models. */
     const val IMAGE_BUDGET_NOTICE = false
+
+    /**
+     * The phone's own speech engines: Android's text to speech and speech recognition (online
+     * and offline), their rows in the model pickers, and the agent's android-speak and
+     * android-speech commands. Off: speech runs on provider models or on the models that run
+     * on the phone (Moonshine, Pocket TTS), which the agent reaches as `moonshine` and
+     * `pocket-tts`.
+     */
+    const val SYSTEM_SPEECH = false
 }

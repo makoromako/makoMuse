@@ -120,7 +120,7 @@ fun UnifiedModelPickerSheet(
     val pickedSystemVoice by com.openminis.app.speech.VoiceOutputState
         .systemVoiceName.collectAsState()
     androidx.compose.runtime.LaunchedEffect(modalityFilter) {
-        if (modalityFilter == PickerModalityFilter.AUDIO_OUTPUT) {
+        if (modalityFilter == PickerModalityFilter.AUDIO_OUTPUT && io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) { // makoMuse
             com.openminis.app.speech.VoiceOutputState.init(pickerContext)
             systemVoices = com.openminis.app.speech.SystemTtsVoiceCatalog.voices(pickerContext)
         }

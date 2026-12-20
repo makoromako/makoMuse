@@ -737,6 +737,10 @@ object PRootKernel {
             stub.setExecutable(true, false)
             created++
         }
+        // makoMuse: commands no longer registered (the phone's own speech engines are off) go away.
+        for (gone in listOf("android-speak", "android-speech")) {
+            if (gone !in NativeOffloadServer.registeredHandlers) File(binDir, gone).delete()
+        }
         Log.d(TAG, "installHandlerStubs dir=${binDir.absolutePath} created=$created existed=$existed")
 
         installShellWrappers(binDir)

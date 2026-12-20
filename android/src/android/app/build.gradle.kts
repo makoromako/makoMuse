@@ -318,7 +318,10 @@ dependencies {
     // both platforms share one model and one set of thresholds. Carries
     // native .so payloads for ONNX Runtime and the APM — see the abiFilters
     // note in `ndk`; we ship arm64-v8a only.
-    implementation("com.github.helloooideeeeea:RealTimeCutVADLibraryForAndroid:1.0.5@aar")
+    // makoMuse: not shipped. The VAD runs on sherpa-onnx below (io.github.nanomuse.speech.MakoVad,
+    // the same Silero v5 model and cut rule), which saves this library's own ONNX Runtime,
+    // WebRTC audio processing and two models (about 35 MB in the APK).
+    // implementation("com.github.helloooideeeeea:RealTimeCutVADLibraryForAndroid:1.0.5@aar")
 
     // rclone, via its official gomobile binding, for backup destinations
     // (SMB / WebDAV / SFTP / S3 / FTP). Build it with
@@ -330,7 +333,8 @@ dependencies {
     // makoMuse: sherpa-onnx (Apache-2.0) runs speech models on the phone: Moonshine for speech
     // to text, Pocket TTS for text to speech. The AAR with ONNX Runtime linked in (so it cannot
     // clash with the VAD's libonnxruntime.so) is fetched, checksum pinned, by
-    // scripts/android/fetch-sherpa.sh into app/libs/; the models download in the app.
+    // scripts/android/fetch-sherpa.sh into app/libs/ (with the Silero VAD model the voice panel
+    // uses, into assets/mako/); the speech models download in the app.
     implementation(group = "", name = "sherpa-onnx-static-link-onnxruntime-2.0.4", ext = "aar")
     // makoMuse: unpacks the models' .tar.bz2 archives
     implementation("org.apache.commons:commons-compress:1.27.1")

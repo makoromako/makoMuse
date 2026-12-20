@@ -56,7 +56,10 @@ object SystemVoiceEntries {
     val all: List<ModelEntry> = listOf(asrOnline, asrOffline, tts)
 
     /** Resolve a group member id to a virtual system entry, or null. */
-    fun resolve(memberId: String): ModelEntry? = all.find { it.id == memberId }
+    // makoMuse: with the phone's own engines off their ids resolve to nothing, so groups and
+    // pickers no longer list them.
+    fun resolve(memberId: String): ModelEntry? =
+        if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) null else all.find { it.id == memberId }
 
     fun isSystemEntryId(id: String): Boolean =
         id.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID)

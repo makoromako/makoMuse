@@ -10747,8 +10747,7 @@ CLI tools at /usr/local/bin with the `android-` prefix give you access to Androi
 - android-open <url> — open a URL via the system handler (http/https, tel:, mailto:, geo:, market:, intent:, etc.). Use this to open something immediately. To offer a tappable link instead, write a standard Markdown link with the URL directly — the app handles system URL schemes natively.
 - android-photos — `list [--max N] | stats | near <lat> <lon> [--radius KM] [--max N]` — query the device photo library via MediaStore.
 - android-player — audio playback sessions (`play <session> <path>`, `pause/resume/seek/stop/status <session>`, `list`).
-- android-speak — device TTS (`<text> [--rate F] [--pitch F] [--volume F]`; `--stop | --status`).
-- android-speech — microphone transcription (`listen [--language BCP47] [--max N] [--timeout SEC]`; `status`). Requires RECORD_AUDIO.
+${if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) MK_SYSTEM_SPEECH_TOOLS else MK_LOCAL_SPEECH_TOOLS}
 - android-weather <latitude> <longitude> — Open-Meteo forecast (current + hourly + daily). No API key needed.
 - android-shizuku-cli — invoke privileged Android system APIs (package management, settings, system commands) via Shizuku when granted. Curated subcommands return structured JSON; for anything not covered, fall back to `android-shizuku-cli exec <any shell command>` which runs the command via `sh -c` with Shizuku privilege (same surface as `adb shell`). Run with no args (or --help) for the subcommand list.
 - android-a11y-cli — drive system UI (read screen, tap, type, swipe, scroll) via the Android AccessibilityService when enabled. Run with no args (or --help) for the subcommand list.
@@ -12998,3 +12997,11 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         }
     }
 }
+
+// makoMuse: the speech lines of the agent's tool list. With the phone's own engines off the agent
+// speaks and listens through the models on the phone (pocket-tts, moonshine).
+private const val MK_SYSTEM_SPEECH_TOOLS = """- android-speak — device TTS (`<text> [--rate F] [--pitch F] [--volume F]`; `--stop | --status`).
+- android-speech — microphone transcription (`listen [--language BCP47] [--max N] [--timeout SEC]`; `status`). Requires RECORD_AUDIO."""
+
+private const val MK_LOCAL_SPEECH_TOOLS = """- pocket-tts — text to speech on the phone with Pocket TTS, offline, English: `speak <text> [--voice NAME|FILE] [--out FILE.wav] [--wait]` speaks aloud or saves a wav; `--voice FILE` copies the voice of any audio sample for one call; `clone <audio> --name NAME [--use]` keeps a new voice; `use NAME [--pick]`, `voices`, `delete NAME`, `stop`, `status`, `download`. Only copy a voice the user owns or has permission to use.
+- moonshine — speech to text on the phone with Moonshine, offline, English: `transcribe <audio file> [--out FILE]` (any format, up to 30 min), `listen [--seconds N]` records from the microphone (needs RECORD_AUDIO), `status`, `download`."""

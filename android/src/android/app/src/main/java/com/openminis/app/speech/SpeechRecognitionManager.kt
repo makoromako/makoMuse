@@ -171,7 +171,7 @@ object SpeechRecognitionManager {
         prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         engines.clear()
-        engines.add(SystemSpeechRecognitionEngine(appContext))
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) engines.add(SystemSpeechRecognitionEngine(appContext)) // makoMuse
         engines.add(ProviderSpeechRecognitionEngine(appContext))
 
         _selectedEngineId.value = prefs.getString(KEY_ENGINE_ID, null) ?: pickDefaultEngineId()

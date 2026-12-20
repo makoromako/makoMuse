@@ -67,7 +67,7 @@ fun makoVoicePickRoute(output: Boolean): String = "mako/models/voice/" + if (out
 
 /**
  * makoMuse: the picker behind the speech rows of Settings → Models, laid out like the other
- * model pickers: *Automatic* (follow the voice group), the phone's own engine, then one group
+ * model pickers: *Automatic* (follow the voice group), the phone's own engine (when on), then one group
  * per provider with the models that can do it. For OpenRouter that is its own speech or
  * transcription list (read once a day per key), since those models are not in its model list;
  * picking one adds it to the provider. Text to speech also lists the chosen model's voices.
@@ -117,7 +117,15 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
         )
-        SettingsSection {
+        // An old pick of the phone's own engine (off in this build) goes back to Automatic.
+        LaunchedEffect(override) {
+            if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH && override != null &&
+                override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && MakoLocalModels.modelOfPick(override) == null
+            ) {
+                pick(null)
+            }
+        }
+        SettingsSection(footer = if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) null else stringResource(R.string.mk_local_auto_footer)) {
             SettingsChoiceRow(
                 title = stringResource(R.string.nm_models_auto),
                 selected = override == null,
@@ -125,7 +133,7 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
                 showDivider = false,
             )
         }
-        SettingsSection(header = stringResource(R.string.mk_voice_this_phone)) {
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) SettingsSection(header = stringResource(R.string.mk_voice_this_phone)) {
             val ids = if (output) {
                 listOf("${SystemVoiceIds.BUILTIN_PROVIDER_ID}/${SystemVoiceIds.SYSTEM_TTS}" to R.string.tts_capsule_system_engine)
             } else {
@@ -146,8 +154,10 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
 
         MakoLocalModelSection(output = output, override = override, pick = { pick(it) }, onBack = onBack)
         val localStates by MakoLocalSpeech.states.collectAsState()
-        val pocketReady = remember(override, tick, localStates) { MakoLocalSpeech.isReady(context, MakoLocalModels.POCKET) }
-        if (output && pocketReady && MakoLocalModels.modelOfPick(override) == MakoLocalModels.POCKET) {
+        val pocketServes = remember(override, tick, localStates) {
+            output && MakoLocalSpeech.isReady(context, MakoLocalModels.POCKET) && MakoLocalSpeech.effectiveTts(context) == MakoLocalModels.POCKET
+        }
+        if (pocketServes) {
             MakoPocketVoiceSection()
         }
 

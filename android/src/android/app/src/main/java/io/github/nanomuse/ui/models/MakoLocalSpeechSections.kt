@@ -154,8 +154,9 @@ internal fun MakoLocalModelSection(output: Boolean, override: String?, pick: (St
 }
 
 /**
- * makoMuse: the voice Pocket TTS speaks in: one of the samples that come with it, or your own
- * (recorded here or taken from an audio file), with *Try it* to hear the result.
+ * makoMuse: the voice Pocket TTS speaks in: one of the samples that come with it, or a saved one
+ * (recorded here as "My voice", taken from an audio file, or cloned by the agent with
+ * `pocket-tts clone`), with *Try it* to hear the result.
  */
 @Composable
 internal fun MakoPocketVoiceSection() {
@@ -163,7 +164,8 @@ internal fun MakoPocketVoiceSection() {
     val scope = rememberCoroutineScope()
     val tick by MakoLocalSpeech.voiceTick.collectAsState()
     val current = remember(tick) { MakoLocalSpeech.voice(context) }
-    val hasSample = remember(tick) { MakoLocalSpeech.sampleFile(context).isFile }
+    val voices = remember(tick) { MakoLocalSpeech.allVoices(context) }
+    val saved = remember(tick) { MakoLocalSpeech.savedVoices(context) }
     var recording by remember { mutableStateOf(false) }
     var trying by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -176,8 +178,12 @@ internal fun MakoPocketVoiceSection() {
             if (decoded == null || decoded.first.size < decoded.second * 3) {
                 Toast.makeText(context, R.string.mk_local_voice_unreadable, Toast.LENGTH_LONG).show()
             } else {
-                withContext(Dispatchers.IO) { MakoLocalSpeech.saveSample(context, decoded.first, decoded.second) }
-                Toast.makeText(context, R.string.mk_local_voice_saved, Toast.LENGTH_SHORT).show()
+                val name = withContext(Dispatchers.IO) {
+                    val base = displayName(context, uri)?.substringBeforeLast('.')
+                    val key = base?.let { MakoLocalModels.voiceKey(it) } ?: "voice-${MakoLocalSpeech.savedVoices(context).size + 1}"
+                    MakoLocalSpeech.saveVoice(context, key, decoded.first, decoded.second)
+                }
+                Toast.makeText(context, context.getString(R.string.mk_local_voice_saved_as, MakoLocalModels.voiceTitle(name ?: "")), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -185,11 +191,10 @@ internal fun MakoPocketVoiceSection() {
         if (granted) recording = true else Toast.makeText(context, R.string.mk_local_mic_denied, Toast.LENGTH_LONG).show()
     }
 
-    val voices = MakoLocalModels.POCKET_VOICES.map { it.first } + if (hasSample) listOf(MakoLocalModels.VOICE_SAMPLE) else emptyList()
     SettingsSection(header = stringResource(R.string.mk_local_voice_header), footer = stringResource(R.string.mk_local_voice_footer)) {
         voices.forEach { v ->
             SettingsChoiceRow(
-                title = if (v == MakoLocalModels.VOICE_SAMPLE) stringResource(R.string.mk_local_voice_sample) else v.replaceFirstChar { it.uppercase() },
+                title = MakoLocalModels.voiceTitle(v),
                 selected = v == current,
                 onSelect = { MakoLocalSpeech.setVoice(context, v) },
             )
@@ -209,11 +214,11 @@ internal fun MakoPocketVoiceSection() {
             onClick = { pickFile.launch("audio/*") },
             showChevron = false,
         )
-        if (hasSample) {
+        if (current in saved) {
             SettingsRow(
-                title = stringResource(R.string.mk_local_voice_delete),
+                title = stringResource(R.string.mk_local_voice_delete, MakoLocalModels.voiceTitle(current)),
                 titleColor = MaterialTheme.colorScheme.error,
-                onClick = { MakoLocalSpeech.deleteSample(context) },
+                onClick = { MakoLocalSpeech.deleteVoice(context, current) },
                 showChevron = false,
             )
         }
@@ -300,8 +305,8 @@ private fun MakoRecordSampleDialog(onDone: () -> Unit) {
         if (captured.size < RECORD_RATE * RECORD_MIN_SECONDS) {
             Toast.makeText(context, R.string.mk_local_record_short, Toast.LENGTH_LONG).show()
         } else {
-            MakoLocalSpeech.saveSample(context, captured.floats(), RECORD_RATE)
-            Toast.makeText(context, R.string.mk_local_voice_saved, Toast.LENGTH_SHORT).show()
+            MakoLocalSpeech.saveVoice(context, MakoLocalModels.MY_VOICE, captured.floats(), RECORD_RATE)
+            Toast.makeText(context, context.getString(R.string.mk_local_voice_saved_as, MakoLocalModels.voiceTitle(MakoLocalModels.MY_VOICE)), Toast.LENGTH_SHORT).show()
         }
         onDone()
     }
@@ -376,3 +381,11 @@ private fun MakoRadio(selected: Boolean) {
         }
     }
 }
+
+/** The file name a picked document goes by, if the provider says. */
+private fun displayName(context: android.content.Context, uri: android.net.Uri): String? =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()

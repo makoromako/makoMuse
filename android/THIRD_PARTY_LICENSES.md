@@ -51,6 +51,7 @@ Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apac
 |---|---|---|
 | KaTeX | Android `app/src/main/assets/katex/` | **MIT** |
 | jieba dictionaries | iOS bundle / Android `assets/jieba/` | **MIT** (cppjieba distribution) |
+| Silero VAD v5 model (makoMuse; the voice panel's voice detection) | `assets/mako/silero_vad_v5.onnx`, fetched by `scripts/android/fetch-sherpa.sh` | **MIT** (Silero Team) |
 | Moonshine Tiny (English) and Pocket TTS models (makoMuse) | downloaded in the app on request, not in the APK | Moonshine English models **MIT**; Pocket TTS weights **CC-BY-4.0** (Kyutai), ONNX export **Apache-2.0** |
 
 ## Removed / historical

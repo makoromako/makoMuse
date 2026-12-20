@@ -74,8 +74,25 @@ object MakoLocalModels {
         "loona" to "test_wavs/loona.wav",
         "hibiki" to "test_wavs/sample_fr_hibiki_crepes.wav",
     )
-    const val VOICE_SAMPLE = "sample"
     const val DEFAULT_VOICE = "bria"
+
+    /** The name a sample recorded on Settings → Models is kept under. */
+    const val MY_VOICE = "my-voice"
+
+    /**
+     * The stored name for a voice called [name]: lower case, spaces as `-`, only letters, digits,
+     * `-` and `_`, at most 32 characters, and not one of the bundled voices. Null when nothing
+     * usable is left or it would replace a bundled voice.
+     */
+    fun voiceKey(name: String): String? {
+        val key = name.trim().lowercase().replace(Regex("\\s+"), "-").filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            .trim('-', '_').take(32)
+        if (key.isEmpty() || POCKET_VOICES.any { it.first == key }) return null
+        return key
+    }
+
+    /** A voice name as shown: "my-voice" → "My voice". */
+    fun voiceTitle(key: String): String = key.replace('-', ' ').replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     /** The longest sample kept for copying a voice, in seconds. */
     const val SAMPLE_MAX_SECONDS = 20

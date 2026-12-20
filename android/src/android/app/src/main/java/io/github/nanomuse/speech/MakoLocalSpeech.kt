@@ -126,6 +126,14 @@ object MakoLocalSpeech {
         }
     }
 
+    /** Starts downloading [m] unless it is on the phone or already coming; answers whether it is coming. */
+    fun startDownload(context: Context, m: Model): Boolean {
+        if (isReady(context, m)) return false
+        synchronized(jobs) { if (jobs[m.key]?.isActive == true) return true }
+        downloadOrCancel(context, m)
+        return true
+    }
+
     private suspend fun install(app: Context, m: Model) {
         val root = root(app).apply { mkdirs() }
         val part = File(root, ".part-${m.key}.tar.bz2")
@@ -216,14 +224,50 @@ object MakoLocalSpeech {
         MakoLocalModels.modelOfPick(runCatching { repo(context)?.voiceOutputOverrideEntryId }.getOrNull())
             ?.takeIf { it.kind == MakoLocalModels.Kind.TTS }
 
-    /** Why the picked speech to text model cannot run yet, or null when it can (or none is picked). */
+    /** Whether a provider model would serve speech to text (or text to speech, [output]). */
+    private fun providerServes(context: Context, output: Boolean): Boolean {
+        val repo = repo(context) ?: return false
+        return runCatching {
+            if (output) repo.resolveVoiceOutputChoice().entry != null else repo.resolveVoiceInputChoice().entry != null
+        }.getOrDefault(false)
+    }
+
+    /**
+     * The on-phone model that serves speech to text now: the one picked, or, when nothing else
+     * can (no provider model and the phone's own engines are off), Moonshine once it is
+     * downloaded. Null: a provider model serves, or nothing can.
+     */
+    fun effectiveAsr(context: Context): Model? {
+        pickedAsr(context)?.let { return it }
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || providerServes(context, false)) return null
+        return MakoLocalModels.MOONSHINE.takeIf { isReady(context, it) }
+    }
+
+    /** As [effectiveAsr], for text to speech and Pocket TTS. */
+    fun effectiveTts(context: Context): Model? {
+        pickedTts(context)?.let { return it }
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || providerServes(context, true)) return null
+        return MakoLocalModels.POCKET.takeIf { isReady(context, it) }
+    }
+
+    /** Why speech to text cannot run now, or null when it can. */
     fun asrNotReady(context: Context): String? {
-        val m = pickedAsr(context) ?: return null
-        return if (isReady(context, m)) null else ASR_MISSING
+        effectiveAsr(context)?.let { return if (isReady(context, it)) null else ASR_MISSING }
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || repo(context) == null || providerServes(context, false)) return null
+        return ASR_NONE
+    }
+
+    /** Why text to speech cannot run now, or null when it can. */
+    fun ttsNotReady(context: Context): String? {
+        effectiveTts(context)?.let { return if (isReady(context, it)) null else TTS_MISSING }
+        if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || repo(context) == null || providerServes(context, true)) return null
+        return TTS_NONE
     }
 
     private const val ASR_MISSING = "Moonshine is not downloaded yet. Open Settings → Models → Speech to text to download it."
     private const val TTS_MISSING = "Pocket TTS is not downloaded yet. Open Settings → Models → Text to speech to download it."
+    private const val ASR_NONE = "No speech to text model. Download Moonshine, or pick a model, on Settings → Models → Speech to text."
+    private const val TTS_NONE = "No text to speech model. Download Pocket TTS, or pick a model, on Settings → Models → Text to speech."
 
     // ── engines ────────────────────────────────────────────────────────────────────────────
 
@@ -255,9 +299,14 @@ object MakoLocalSpeech {
      * moments into pieces Moonshine handles well. Blocking: call it off the main thread.
      */
     fun transcribe(context: Context, wav: ByteArray): String {
+        val (samples, rate) = MakoLocalModels.pcm16Of(wav) ?: error("the recording is not 16-bit PCM audio")
+        return transcribeSamples(context, samples, rate)
+    }
+
+    /** Text from mono float samples at [rate] (Moonshine works at 16 kHz; other rates are resampled). */
+    fun transcribeSamples(context: Context, samples: FloatArray, rate: Int): String {
         val m = MakoLocalModels.MOONSHINE
         if (!isReady(context, m)) error(ASR_MISSING)
-        val (samples, rate) = MakoLocalModels.pcm16Of(wav) ?: error("the recording is not 16-bit PCM audio")
         synchronized(asrLock) {
             val rec = recognizer ?: run {
                 val dir = dirOf(context, m).absolutePath
@@ -288,8 +337,12 @@ object MakoLocalSpeech {
         }
     }
 
-    /** [text] spoken by Pocket TTS in the chosen voice, as a 16-bit WAV. Blocking. */
-    fun synthesize(context: Context, text: String): ByteArray {
+    /**
+     * [text] spoken by Pocket TTS as a 16-bit WAV. Blocking. The voice is [voiceFile] when given
+     * (any 16-bit WAV, copied for this call), else the saved or bundled voice [voiceName], else the
+     * chosen one.
+     */
+    fun synthesize(context: Context, text: String, voiceName: String? = null, voiceFile: File? = null): ByteArray {
         val m = MakoLocalModels.POCKET
         if (!isReady(context, m)) error(TTS_MISSING)
         synchronized(ttsLock) {
@@ -312,7 +365,8 @@ object MakoLocalSpeech {
                     ),
                 ).also { tts = it }
             }
-            val ref = referenceWave(context)
+            val name = voiceName ?: voice(context)
+            val ref = referenceWave(context, voiceFile ?: voiceFile(context, name) ?: error("there is no voice called $name"))
             val audio = engine.generateWithConfig(
                 text,
                 GenerationConfig(
@@ -327,51 +381,88 @@ object MakoLocalSpeech {
         }
     }
 
-    // ── the Pocket voice ───────────────────────────────────────────────────────────────────
+    // ── Pocket voices ──────────────────────────────────────────────────────────────────────
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Your own sample, kept apart from the model so removing the model keeps it. */
-    fun sampleFile(context: Context): File = File(context.applicationContext.filesDir, "mako_voice_sample.wav")
+    /** Saved voices, one 16-bit WAV per name, kept apart from the model so removing it keeps them. */
+    fun voicesDir(context: Context): File =
+        File(context.applicationContext.filesDir, "mako_voices").apply { migrateOldSample(context, this) }
 
-    /** The chosen voice: a key of [MakoLocalModels.POCKET_VOICES], or [MakoLocalModels.VOICE_SAMPLE]. */
+    /** The first build kept one sample in files/mako_voice_sample.wav; it becomes "my-voice". */
+    private fun migrateOldSample(context: Context, dir: File) {
+        val old = File(context.applicationContext.filesDir, "mako_voice_sample.wav")
+        if (!old.isFile) return
+        dir.mkdirs()
+        old.renameTo(File(dir, "${MakoLocalModels.MY_VOICE}.wav"))
+        if (prefs(context).getString(KEY_VOICE, null) == "sample") prefs(context).edit().putString(KEY_VOICE, MakoLocalModels.MY_VOICE).apply()
+    }
+
+    /** Names of the saved voices, sorted. */
+    fun savedVoices(context: Context): List<String> =
+        voicesDir(context).listFiles { f -> f.isFile && f.name.endsWith(".wav") }
+            ?.map { it.name.removeSuffix(".wav") }?.sorted().orEmpty()
+
+    /** Every voice: the bundled ones (when the model is downloaded) and the saved ones. */
+    fun allVoices(context: Context): List<String> {
+        val bundled = if (isReady(context, MakoLocalModels.POCKET)) MakoLocalModels.POCKET_VOICES.map { it.first } else emptyList()
+        return bundled + savedVoices(context)
+    }
+
+    /** The file for voice [name], or null when there is no such voice. */
+    fun voiceFile(context: Context, name: String): File? {
+        MakoLocalModels.POCKET_VOICES.firstOrNull { it.first == name }?.let { (_, rel) ->
+            return File(dirOf(context, MakoLocalModels.POCKET), rel).takeIf { it.isFile }
+        }
+        val key = MakoLocalModels.voiceKey(name) ?: return null
+        return File(voicesDir(context), "$key.wav").takeIf { it.isFile }
+    }
+
+    /** The voice replies are read in. */
     fun voice(context: Context): String {
-        val v = prefs(context).getString(KEY_VOICE, null) ?: MakoLocalModels.DEFAULT_VOICE
-        if (v == MakoLocalModels.VOICE_SAMPLE && !sampleFile(context).isFile) return MakoLocalModels.DEFAULT_VOICE
+        val v = prefs(context).getString(KEY_VOICE, null) ?: return MakoLocalModels.DEFAULT_VOICE
+        val saved = MakoLocalModels.POCKET_VOICES.none { it.first == v }
+        if (saved && voiceFile(context, v) == null) return MakoLocalModels.DEFAULT_VOICE
         return v
     }
 
-    fun setVoice(context: Context, key: String) {
-        prefs(context).edit().putString(KEY_VOICE, key).apply()
+    fun setVoice(context: Context, name: String) {
+        prefs(context).edit().putString(KEY_VOICE, name).apply()
         synchronized(ttsLock) { reference = null }
         _voiceTick.value++
     }
 
-    /** Keeps [samples] as your voice sample (at most [MakoLocalModels.SAMPLE_MAX_SECONDS]) and picks it. */
-    fun saveSample(context: Context, samples: FloatArray, sampleRate: Int) {
+    /**
+     * Keeps [samples] (at most [MakoLocalModels.SAMPLE_MAX_SECONDS]) as voice [name] and, when
+     * [use], makes it the voice replies are read in. Answers the stored name, or null when the
+     * name cannot be used.
+     */
+    fun saveVoice(context: Context, name: String, samples: FloatArray, sampleRate: Int, use: Boolean = true): String? {
+        val key = MakoLocalModels.voiceKey(name) ?: return null
         val max = MakoLocalModels.SAMPLE_MAX_SECONDS * sampleRate
         val kept = if (samples.size > max) samples.copyOf(max) else samples
-        sampleFile(context).writeBytes(MakoLocalModels.wav16(kept, sampleRate))
-        setVoice(context, MakoLocalModels.VOICE_SAMPLE)
+        File(voicesDir(context).apply { mkdirs() }, "$key.wav").writeBytes(MakoLocalModels.wav16(kept, sampleRate))
+        synchronized(ttsLock) { reference = null }
+        if (use) setVoice(context, key) else _voiceTick.value++
+        return key
     }
 
-    fun deleteSample(context: Context) {
-        sampleFile(context).delete()
-        setVoice(context, MakoLocalModels.DEFAULT_VOICE)
+    /** Removes saved voice [name]; answers false when there is none (bundled voices stay). */
+    fun deleteVoice(context: Context, name: String): Boolean {
+        val key = MakoLocalModels.voiceKey(name) ?: return false
+        val gone = File(voicesDir(context), "$key.wav").delete()
+        if (gone && prefs(context).getString(KEY_VOICE, null) == key) setVoice(context, MakoLocalModels.DEFAULT_VOICE) else _voiceTick.value++
+        return gone
     }
 
-    private fun referenceWave(context: Context): com.k2fsa.sherpa.onnx.WaveData {
-        val v = voice(context)
-        val file = if (v == MakoLocalModels.VOICE_SAMPLE) {
-            sampleFile(context)
-        } else {
-            val rel = MakoLocalModels.POCKET_VOICES.firstOrNull { it.first == v }?.second
-                ?: MakoLocalModels.POCKET_VOICES.first().second
-            File(dirOf(context, MakoLocalModels.POCKET), rel)
-        }
-        val key = file.absolutePath + ":" + file.lastModified()
+    private fun referenceWave(context: Context, file: File?): com.k2fsa.sherpa.onnx.WaveData {
+        val f = file ?: voiceFile(context, MakoLocalModels.DEFAULT_VOICE) ?: error("no voice sample to speak with")
+        val key = f.absolutePath + ":" + f.lastModified()
         reference?.let { (k, w) -> if (k == key) return w }
-        return WaveReader.readWave(file.absolutePath).also { reference = key to it }
+        val wave = MakoLocalModels.pcm16Of(f.readBytes())?.let { (samples, rate) -> com.k2fsa.sherpa.onnx.WaveData(samples, rate) }
+            ?: WaveReader.readWave(f.absolutePath)
+        reference = key to wave
+        return wave
     }
 }
