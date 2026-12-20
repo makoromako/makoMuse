@@ -66,6 +66,18 @@ class MakoCutVadTest {
         assertTrue(!vad.recording)
     }
 
+    @Test fun `a stop while speaking hands over the take so far, and nothing without one`() {
+        val vad = panel()
+        assertNull(vad.flush())
+        repeat(20) { vad.feed(0.1f, frame(0f)) }
+        repeat(30) { vad.feed(0.9f, frame(0.3f)) }
+        assertTrue(vad.recording)
+        val take = vad.flush()!!
+        assertTrue("run-up and speech: ${take.size}", take.size >= 30 * 512)
+        assertTrue(!vad.recording)
+        assertNull(vad.flush())
+    }
+
     @Test fun `the run-up stays bounded however long the silence before speech`() {
         val vad = panel()
         repeat(5_000) { vad.feed(0.1f, frame(0.01f)) }
@@ -108,14 +120,12 @@ class MakoCutVadTest {
         assertTrue(up.drop(2).all { abs(it - 0.25f) < 1e-6 })
     }
 
-    @Test fun `voice names are kept tidy and never replace a bundled voice`() {
+    @Test fun `voice names are kept tidy`() {
         assertEquals("johnny-silverhand", MakoLocalModels.voiceKey("  Johnny Silverhand "))
         assertEquals("my_voice-2", MakoLocalModels.voiceKey("My_Voice-2!"))
-        assertNull(MakoLocalModels.voiceKey("bria"))
-        assertNull(MakoLocalModels.voiceKey("Loona"))
         assertNull(MakoLocalModels.voiceKey("!!!"))
         assertEquals("etc", MakoLocalModels.voiceKey("../etc"))
         assertEquals(32, MakoLocalModels.voiceKey("x".repeat(50))!!.length)
-        assertEquals("My voice", MakoLocalModels.voiceTitle(MakoLocalModels.MY_VOICE))
+        assertEquals("My voice", MakoLocalModels.voiceTitle("my-voice"))
     }
 }

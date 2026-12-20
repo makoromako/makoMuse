@@ -58,6 +58,7 @@ import io.github.nanomuse.models.ModelSlots
 import io.github.nanomuse.models.PickerList
 import io.github.nanomuse.speech.MakoLocalModels
 import io.github.nanomuse.speech.MakoLocalSpeech
+import io.github.nanomuse.speech.MakoPiper
 import io.github.nanomuse.ui.home.MuseTones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -103,9 +104,8 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
     fun pick(id: String?) {
         if (output) repo.voiceOutputOverrideEntryId = id else repo.voiceInputOverrideEntryId = id
         // leaving an on-phone model lets go of its memory; it loads again when picked
-        if (MakoLocalModels.modelOfPick(id) == null) {
-            MakoLocalSpeech.release(if (output) MakoLocalModels.POCKET else MakoLocalModels.MOONSHINE)
-        }
+        if (output && MakoPiper.keyOfPick(id) == null) MakoLocalSpeech.releaseVoice()
+        if (!output && MakoLocalModels.modelOfPick(id) == null) MakoLocalSpeech.release(MakoLocalModels.MOONSHINE)
         tick++
     }
 
@@ -117,13 +117,13 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
         )
-        // An old pick of the phone's own engine (off in this build) goes back to Automatic.
+        // An old pick of the phone's own engine (off in this build), of Pocket TTS (gone) or of a
+        // Piper voice no longer on the phone goes back to Automatic.
         LaunchedEffect(override) {
-            if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH && override != null &&
-                override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && MakoLocalModels.modelOfPick(override) == null
-            ) {
-                pick(null)
-            }
+            val piper = MakoPiper.keyOfPick(override)
+            val stale = override != null && override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) &&
+                ((MakoLocalModels.modelOfPick(override) == null && piper == null) || (piper != null && !MakoLocalSpeech.hasVoice(context, piper)))
+            if (!io.github.nanomuse.MakoMuse.SYSTEM_SPEECH && stale) pick(null)
         }
         SettingsSection(footer = if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) null else stringResource(R.string.mk_local_auto_footer)) {
             SettingsChoiceRow(
@@ -153,13 +153,6 @@ fun MakoVoicePickerScreen(output: Boolean, onBack: () -> Unit, onAddProvider: ()
         }
 
         MakoLocalModelSection(output = output, override = override, pick = { pick(it) }, onBack = onBack)
-        val localStates by MakoLocalSpeech.states.collectAsState()
-        val pocketServes = remember(override, tick, localStates) {
-            output && MakoLocalSpeech.isReady(context, MakoLocalModels.POCKET) && MakoLocalSpeech.effectiveTts(context) == MakoLocalModels.POCKET
-        }
-        if (pocketServes) {
-            MakoPocketVoiceSection()
-        }
 
         // the chosen OpenRouter speech model's voices
         if (output) {

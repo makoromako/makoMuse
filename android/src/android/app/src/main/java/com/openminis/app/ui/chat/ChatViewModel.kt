@@ -13001,12 +13001,12 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
 
 // makoMuse: the fork's lines of the agent's tool list: the guide file, the clip library, and speech.
 // With the phone's own engines off the agent speaks and listens through the models on the phone
-// (pocket-tts, moonshine).
+// (piper, moonshine).
 private const val MK_SYSTEM_SPEECH_TOOLS = """- android-speak — device TTS (`<text> [--rate F] [--pitch F] [--volume F]`; `--stop | --status`).
 - android-speech — microphone transcription (`listen [--language BCP47] [--max N] [--timeout SEC]`; `status`). Requires RECORD_AUDIO."""
 
 private const val MK_FORK_TOOLS = """- makoMuse guide: /usr/local/share/makomuse/AGENT.md lists every command on this phone, what each is for, and what is off in this build. Read it when unsure what to call.
 - mako-clips — your face in the app: `list` shows each clip condition (rest, working, waiting, done, error, or a kind of reply), its clips and shares; `tags` shows the reply tags that play a clip."""
 
-private const val MK_LOCAL_SPEECH_TOOLS = """- pocket-tts — text to speech on the phone with Pocket TTS, offline, English: `speak <text> [--voice NAME|FILE] [--out FILE.wav] [--wait]` speaks aloud or saves a wav (spoken aloud, it keeps a copy and answers an `embed` line: put it in your reply so the person can play it again); `--voice FILE` copies the voice of any audio sample for one call; `clone <audio> --name NAME [--use]` keeps a new voice; `use NAME [--pick]`, `voices`, `delete NAME`, `stop`, `status`, `download`. Only copy a voice the user owns or has permission to use.
+private const val MK_LOCAL_SPEECH_TOOLS = """- piper — text to speech on the phone with the person's Piper voices, offline, English: `speak <text> [--voice NAME] [--out FILE.wav] [--wait] [--speed X]` speaks aloud or saves a wav (spoken aloud, it keeps a copy and answers an `embed` line: put it in your reply so the person can play it again); `voices`, `use NAME`, `add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]`, `delete NAME`, `stop`, `status`. Voices are trained ahead of time with Piper's tools; nothing is cloned on the phone.
 - moonshine — speech to text on the phone with Moonshine, offline, English: `transcribe <audio file> [--out FILE]` (any format, up to 30 min), `listen [--seconds N]` records from the microphone (needs RECORD_AUDIO), `status`, `download`."""

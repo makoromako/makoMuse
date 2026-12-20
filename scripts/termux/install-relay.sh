@@ -119,6 +119,11 @@ EOF
     chmod 600 .env
     echo "Your admin token (also in cloud/.env): $admin"
 fi
+# makoMuse: the app's Piper voices are about 60 MB each; the relay's own default limit is 32 MB.
+if ! grep -q '^BLOB_MAX_BYTES=' .env; then
+    say "Letting the relay keep files up to 128 MB (Piper voices)"
+    printf '# Piper voices from the app are about 60 MB each.\nBLOB_MAX_BYTES=134217728\n' >> .env
+fi
 
 say "Writing the boot script"
 mkdir -p "$HOME/.termux/boot"

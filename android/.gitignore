@@ -149,3 +149,7 @@ src/android/app/libs/rclone.aar
 # makoMuse: fetched, checksum pinned, by scripts/android/fetch-sherpa.sh
 src/android/app/libs/sherpa-onnx-*.aar
 src/android/app/src/main/assets/mako/silero_vad_v5.onnx
+# makoMuse: eSpeak NG's source and English data (scripts/android/fetch-espeak.sh)
+src/android/app/src/main/cpp/espeak-ng/
+src/android/app/src/main/assets/mako/espeak-ng-data/
+src/android/app/src/main/assets/mako/espeak-ng-data.version

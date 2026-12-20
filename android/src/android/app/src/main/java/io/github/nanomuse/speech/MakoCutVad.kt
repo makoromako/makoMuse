@@ -65,6 +65,14 @@ class MakoCutVad {
         return null
     }
 
+    /** The take in progress, handed over now (a stop while speaking); null when none is. */
+    fun flush(): FloatArray? {
+        if (!recording) return null
+        val take = audio.toArray()
+        reset()
+        return take
+    }
+
     fun reset() {
         preVad.clear()
         endVad.clear()

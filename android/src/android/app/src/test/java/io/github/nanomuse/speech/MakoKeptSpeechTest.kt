@@ -9,7 +9,7 @@ class MakoKeptSpeechTest {
     private val now = 1_800_000_000_000L
 
     @Test
-    fun `only the files pocket-tts kept are named like this`() {
+    fun `only the spoken lines piper kept are named like this`() {
         assertTrue(MakoKeptSpeech.isKeptSpeech(MakoKeptSpeech.nameFor(now)))
         assertTrue(MakoKeptSpeech.isKeptSpeech("speech-20261220-114501.wav"))
         assertFalse(MakoKeptSpeech.isKeptSpeech("speech-final.wav"))

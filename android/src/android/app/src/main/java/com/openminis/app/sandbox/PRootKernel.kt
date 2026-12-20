@@ -737,8 +737,9 @@ object PRootKernel {
             stub.setExecutable(true, false)
             created++
         }
-        // makoMuse: commands no longer registered (the phone's own speech engines are off) go away.
-        for (gone in listOf("android-speak", "android-speech")) {
+        // makoMuse: commands no longer registered (the phone's own speech engines are off, Pocket TTS
+        // is gone) go away.
+        for (gone in listOf("android-speak", "android-speech", "pocket-tts")) {
             if (gone !in NativeOffloadServer.registeredHandlers) File(binDir, gone).delete()
         }
         Log.d(TAG, "installHandlerStubs dir=${binDir.absolutePath} created=$created existed=$existed")

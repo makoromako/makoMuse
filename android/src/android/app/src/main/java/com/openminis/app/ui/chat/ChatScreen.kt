@@ -624,7 +624,7 @@ fun ChatScreen(
         }
         com.openminis.app.ui.chat.voice.VoiceModePrefs.lastSpokenAssistantKey = key
         nmReplyTts.stop()
-        // makoMuse: when the agent speaks aloud during this turn (pocket-tts), its written reply is not read again
+        // makoMuse: when the agent speaks aloud during this turn (piper), its written reply is not read again
         val mkTurnStart = System.currentTimeMillis()
         fun mkAgentSpoke() = io.github.nanomuse.speech.MakoAudioGate.agentSpokeSince(viewModel.activeSessionId, mkTurnStart)
         var lastToolCount = 0

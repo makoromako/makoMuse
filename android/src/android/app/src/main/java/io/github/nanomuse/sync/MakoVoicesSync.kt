@@ -16,30 +16,28 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * makoMuse: backs the saved Pocket TTS voices (files/mako_voices) up to the relay, with the
- * voice replies are read in: each recording with `PUT /v1/me/mako/voices/{sha256}`, the list
- * as the `mako_voices` document. The bundled voices come with the model and are not sent.
+ * makoMuse: backs the Piper voices the person added (files/mako_piper) up to the relay: each
+ * voice's model and config with `PUT /v1/me/mako/voices/{sha256}`, the list (names and titles) as
+ * the `mako_voices` document. The Text to speech pick travels with the model layout.
  *
  * The rules of [MakoClipsSync]: an install takes the relay's voices before it sends its own
- * (keeping any it recorded before signing in); after that a change here goes up a few seconds
- * later, and one from another device comes down when this install has not changed its voices
- * since. A relay older than this answers 404 or 400; the backup then stops until the next start.
+ * (keeping any added before signing in); after that a change here goes up a few seconds later,
+ * and one from another device comes down when this install has not changed its voices since. A
+ * relay older than this answers 404 or 400 and the backup stops until the next start; a relay
+ * whose file limit is below a voice's size (BLOB_MAX_BYTES) answers 413 and the same happens.
  */
 object MakoVoicesSync {
     private const val TAG = "MakoVoicesSync"
     const val DOC = "mako_voices"
-    private const val PREFS = "mako_voices_sync"
+    private const val PREFS = "mako_piper_sync"
     private const val KEY_ADOPTED = "adopted"
     private const val KEY_LOCAL = "local_hash"
     private const val KEY_REMOTE = "remote_sha"
     private const val KEY_UPLOADED = "uploaded"
     private const val PUSH_DELAY_MS = 5_000L
 
-    /** One saved voice: its name and its recording's SHA-256. */
-    data class Voice(val key: String, val sha256: String)
-
-    /** What the `mako_voices` document holds. */
-    data class State(val voices: List<Voice>, val pick: String?)
+    /** One voice: its stored name, its title, and the SHA-256 of its model and its config. */
+    data class Voice(val key: String, val title: String, val model: String, val config: String)
 
     private val worker = Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "mako-voices-sync").apply { isDaemon = true }
@@ -49,7 +47,7 @@ object MakoVoicesSync {
     @Volatile private var unsupported = false
     @Volatile private var pending: ScheduledFuture<*>? = null
 
-    /** Recording hashes by path, size and time, so an unchanged file is not read again. */
+    /** File hashes by path, size and time, so an unchanged model is not read again. */
     private val shaCache = HashMap<String, String>()
 
     private fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -100,25 +98,27 @@ object MakoVoicesSync {
 
     // ── The document ────────────────────────────────────────────────────────────────────
 
-    fun toJson(state: State): JSONObject = JSONObject()
-        .put("v", 1)
+    fun toJson(voices: List<Voice>): JSONObject = JSONObject()
+        .put("v", 2)
         .put("voices", JSONArray().apply {
-            state.voices.sortedBy { it.key }.forEach { put(JSONObject().put("key", it.key).put("sha256", it.sha256)) }
+            voices.sortedBy { it.key }.forEach {
+                put(JSONObject().put("key", it.key).put("title", it.title).put("model", it.model).put("config", it.config))
+            }
         })
-        .apply { state.pick?.let { put("pick", it) } }
 
     /** The document's voices, keeping only safe names and real hashes; null when it is not one this version reads. */
-    fun fromJson(o: JSONObject): State? {
-        if (o.optInt("v", 0) != 1) return null
+    fun fromJson(o: JSONObject): List<Voice>? {
+        if (o.optInt("v", 0) != 2) return null
         val arr = o.optJSONArray("voices") ?: return null
-        val voices = (0 until arr.length()).mapNotNull { i ->
+        val sha = Regex("[0-9a-f]{64}")
+        return (0 until arr.length()).mapNotNull { i ->
             val v = arr.optJSONObject(i) ?: return@mapNotNull null
             val key = v.optString("key", "")
-            val sha = v.optString("sha256", "").lowercase()
-            if (MakoLocalModels.voiceKey(key) != key || !sha.matches(Regex("[0-9a-f]{64}"))) null else Voice(key, sha)
+            val model = v.optString("model", "").lowercase()
+            val config = v.optString("config", "").lowercase()
+            val title = v.optString("title", "").trim().take(60).ifBlank { MakoLocalModels.voiceTitle(key) }
+            if (MakoLocalModels.voiceKey(key) != key || !model.matches(sha) || !config.matches(sha)) null else Voice(key, title, model, config)
         }.distinctBy { it.key }
-        val pick = o.optString("pick", "").takeIf { it.isNotBlank() && it.length <= 80 }
-        return State(voices, pick)
     }
 
     // ── This phone ──────────────────────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ object MakoVoicesSync {
         synchronized(shaCache) { shaCache[id]?.let { return it } }
         val md = MessageDigest.getInstance("SHA-256")
         f.inputStream().use { input ->
-            val buf = ByteArray(64 * 1024)
+            val buf = ByteArray(256 * 1024)
             while (true) {
                 val n = input.read(buf)
                 if (n < 0) break
@@ -140,33 +140,37 @@ object MakoVoicesSync {
         return sha
     }
 
-    private fun savedFiles(ctx: Context): Map<String, File> =
-        MakoLocalSpeech.savedVoices(ctx).mapNotNull { k -> MakoLocalSpeech.voiceFile(ctx, k)?.let { k to it } }.toMap()
+    private fun modelFile(ctx: Context, key: String) = File(MakoLocalSpeech.voiceDir(ctx, key), MakoLocalSpeech.VOICE_MODEL)
+    private fun configFile(ctx: Context, key: String) = File(MakoLocalSpeech.voiceDir(ctx, key), MakoLocalSpeech.VOICE_JSON)
 
-    private fun localState(ctx: Context): State =
-        State(savedFiles(ctx).map { (k, f) -> Voice(k, fileSha(f)) }, MakoLocalSpeech.pickedVoice(ctx))
+    private fun localVoices(ctx: Context): List<Voice> = MakoLocalSpeech.voices(ctx).map { k ->
+        Voice(k, MakoLocalSpeech.title(ctx, k), fileSha(modelFile(ctx, k)), fileSha(configFile(ctx, k)))
+    }
 
     private fun pushBlocking(ctx: Context) {
         val p = prefs(ctx)
         if (!p.getBoolean(KEY_ADOPTED, false)) return
-        val files = savedFiles(ctx)
-        val state = localState(ctx)
-        val text = toJson(state).toString()
+        val voices = localVoices(ctx)
+        val text = toJson(voices).toString()
         val hash = DocsSync.sha256Hex(text)
         if (hash == p.getString(KEY_LOCAL, "")) return
         val uploaded = p.getStringSet(KEY_UPLOADED, emptySet()).orEmpty().toMutableSet()
-        val shas = state.voices.map { it.sha256 }.distinct()
+        val shas = voices.flatMap { listOf(it.model, it.config) }.distinct()
         try {
-            for (v in state.voices) {
-                if (v.sha256 in uploaded) continue
-                val f = files[v.key] ?: continue
-                NanoMuseCloud.mkPutVoice(ctx, v.sha256, f)
-                uploaded += v.sha256
-                p.edit().putStringSet(KEY_UPLOADED, uploaded.toSet()).apply()
+            for (v in voices) {
+                for ((sha, file, mime) in listOf(
+                    Triple(v.model, modelFile(ctx, v.key), "application/octet-stream"),
+                    Triple(v.config, configFile(ctx, v.key), "application/json"),
+                )) {
+                    if (sha in uploaded) continue
+                    NanoMuseCloud.mkPutVoice(ctx, sha, file, mime)
+                    uploaded += sha
+                    p.edit().putStringSet(KEY_UPLOADED, uploaded.toSet()).apply()
+                }
             }
             NanoMuseCloud.mkKeepVoices(ctx, shas)
         } catch (e: NanoMuseCloud.CloudException) {
-            if (e.status == 404 || e.status == 405) return stop(e)
+            if (e.status == 404 || e.status == 405 || e.status == 413 || (e.status == 400 && e.code == "bad_request")) return stop(e)
             throw e
         }
         val saved = try {
@@ -184,7 +188,8 @@ object MakoVoicesSync {
 
     private fun stop(e: NanoMuseCloud.CloudException) {
         unsupported = true
-        AppLogger.info(TAG, "the relay does not keep voices yet (${e.status} ${e.code}); update the relay to back them up")
+        val why = if (e.status == 413) "a voice is larger than the relay's BLOB_MAX_BYTES" else "the relay does not keep voices yet"
+        AppLogger.info(TAG, "$why (${e.status} ${e.code}); update the relay to back them up")
     }
 
     private fun pullBlocking(ctx: Context) {
@@ -202,7 +207,7 @@ object MakoVoicesSync {
             pushBlocking(ctx)
             return
         }
-        if (adopted && DocsSync.sha256Hex(toJson(localState(ctx)).toString()) != p.getString(KEY_LOCAL, "")) {
+        if (adopted && DocsSync.sha256Hex(toJson(localVoices(ctx)).toString()) != p.getString(KEY_LOCAL, "")) {
             pushBlocking(ctx) // both changed: this phone's voices win
             return
         }
@@ -211,37 +216,47 @@ object MakoVoicesSync {
         val content = item.optString("content", "")
         val remote = runCatching { fromJson(JSONObject(content)) }.getOrNull()
         if (remote == null) {
-            AppLogger.warning(TAG, "the relay's $DOC is not one this version reads; leaving it")
+            // the first builds kept Pocket TTS samples here (v1); a voice list replaces it
+            if (!adopted) p.edit().putBoolean(KEY_ADOPTED, true).apply()
+            pushBlocking(ctx)
             return
         }
-        val local = savedFiles(ctx)
+        val local = localVoices(ctx).associateBy { it.key }
         val uploaded = p.getStringSet(KEY_UPLOADED, emptySet()).orEmpty().toMutableSet()
         var missing = 0
-        for (v in remote.voices) {
+        for (v in remote) {
             val have = local[v.key]
-            if (have != null && fileSha(have) == v.sha256) { uploaded += v.sha256; continue }
-            val tmp = File(ctx.cacheDir, "mako-voice-${System.nanoTime()}.wav")
+            if (have != null && have.model == v.model && have.config == v.config) {
+                uploaded += v.model
+                uploaded += v.config
+                continue
+            }
+            val tmp = File(ctx.cacheDir, "mako-piper-${System.nanoTime()}.onnx")
+            val cfg = File(ctx.cacheDir, "mako-piper-${System.nanoTime()}.json")
             val ok = runCatching {
-                NanoMuseCloud.mkGetClip(ctx, v.sha256, tmp) && fileSha(tmp) == v.sha256 &&
-                    MakoLocalSpeech.replaceSavedVoice(ctx, v.key, tmp)
+                NanoMuseCloud.mkGetClip(ctx, v.model, tmp) && fileSha(tmp) == v.model &&
+                    NanoMuseCloud.mkGetClip(ctx, v.config, cfg) && fileSha(cfg) == v.config &&
+                    MakoLocalSpeech.restoreVoice(ctx, v.key, v.title, tmp, cfg.readText())
             }.onFailure { AppLogger.warning(TAG, "voice ${v.key}: ${it.message}") }.getOrDefault(false)
             tmp.delete()
-            if (ok) uploaded += v.sha256 else missing++
+            cfg.delete()
+            if (ok) {
+                uploaded += v.model
+                uploaded += v.config
+            } else {
+                missing++
+            }
         }
-        // Another device removed these; a first adoption keeps what this install recorded before.
-        val extras = local.keys - remote.voices.map { it.key }.toSet()
-        if (adopted) extras.forEach { MakoLocalSpeech.replaceSavedVoice(ctx, it, null) }
-        remote.pick?.let { pick ->
-            val known = MakoLocalModels.POCKET_VOICES.any { it.first == pick } || MakoLocalSpeech.voiceFile(ctx, pick) != null
-            if (known && pick != MakoLocalSpeech.pickedVoice(ctx)) MakoLocalSpeech.pickVoiceQuietly(ctx, pick)
-        }
+        // Another device removed these; a first adoption keeps what this install added before.
+        val extras = local.keys - remote.map { it.key }.toSet()
+        if (adopted) extras.forEach { MakoLocalSpeech.restoreVoice(ctx, it, null, null, null) }
         val edit = p.edit().putBoolean(KEY_ADOPTED, true).putStringSet(KEY_UPLOADED, uploaded)
         val mergedExtras = !adopted && extras.isNotEmpty()
-        if (!mergedExtras) edit.putString(KEY_LOCAL, DocsSync.sha256Hex(toJson(localState(ctx)).toString()))
+        if (!mergedExtras) edit.putString(KEY_LOCAL, DocsSync.sha256Hex(toJson(localVoices(ctx)).toString()))
         // a voice that did not come down is fetched again at the next start
         if (missing == 0) edit.putString(KEY_REMOTE, item.optString("sha256", "").ifBlank { DocsSync.sha256Hex(content) })
         edit.apply()
-        AppLogger.info(TAG, "took the relay's voices: ${remote.voices.size}" + if (missing > 0) ", $missing not downloaded yet" else "")
-        if (mergedExtras) pushBlocking(ctx) // the voices recorded here before signing in go up too
+        AppLogger.info(TAG, "took the relay's voices: ${remote.size}" + if (missing > 0) ", $missing not downloaded yet" else "")
+        if (mergedExtras) pushBlocking(ctx) // the voices added here before signing in go up too
     }
 }

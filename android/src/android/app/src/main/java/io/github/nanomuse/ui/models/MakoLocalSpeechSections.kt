@@ -1,12 +1,7 @@
 package io.github.nanomuse.ui.models
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
-import android.media.AudioFormat
-import android.media.AudioRecord
 import android.media.MediaPlayer
-import android.media.MediaRecorder
+import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,8 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -25,11 +18,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,43 +35,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.openminis.app.R
-import com.openminis.app.ui.settings.SettingsChoiceRow
 import com.openminis.app.ui.settings.SettingsRow
 import com.openminis.app.ui.settings.SettingsSection
-import io.github.nanomuse.speech.MakoAudioDecode
 import io.github.nanomuse.speech.MakoLocalModels
 import io.github.nanomuse.speech.MakoLocalSpeech
+import io.github.nanomuse.speech.MakoPiper
 import io.github.nanomuse.ui.home.MuseTones
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.apache.commons.compress.archivers.ArchiveInputStream
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
+import java.io.BufferedInputStream
 import java.io.File
 
 /**
- * makoMuse: the speech pickers' "Offline on this phone" section: Moonshine for speech to text,
- * Pocket TTS for text to speech. A model not on the phone yet downloads when tapped (tap again
- * to stop) and is picked once it is in place; a downloaded one is picked like any other row and
- * can be removed to free its space.
+ * makoMuse: the speech pickers' "Offline on this phone" section. Speech to text: Moonshine, which
+ * downloads when tapped (tap again to stop), is picked once it is in place, and can be removed.
+ * Text to speech: [MakoPiperVoiceSection].
  */
 @Composable
 internal fun MakoLocalModelSection(output: Boolean, override: String?, pick: (String?) -> Unit, onBack: () -> Unit) {
+    if (output) {
+        MakoPiperVoiceSection(override = override, pick = pick, onBack = onBack)
+        return
+    }
     val context = LocalContext.current
     val app = context.applicationContext
-    val m = if (output) MakoLocalModels.POCKET else MakoLocalModels.MOONSHINE
+    val m = MakoLocalModels.MOONSHINE
     val id = MakoLocalModels.pickId(m)
     val states by MakoLocalSpeech.states.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     val state = remember(states, tick) { MakoLocalSpeech.stateOf(context, m) }
     var confirmRemove by remember { mutableStateOf(false) }
-    val title = stringResource(if (output) R.string.mk_local_pocket else R.string.mk_local_moonshine)
+    val title = stringResource(R.string.mk_local_moonshine)
 
     SettingsSection(
         header = stringResource(R.string.mk_local_section),
-        footer = stringResource(if (output) R.string.mk_local_footer_tts else R.string.mk_local_footer_asr),
+        footer = stringResource(R.string.mk_local_footer_asr),
     ) {
         val subtitle = when (state) {
             MakoLocalSpeech.State.Missing -> stringResource(R.string.mk_local_download, Formatter.formatShortFileSize(context, m.archiveBytes))
@@ -101,12 +99,12 @@ internal fun MakoLocalModelSection(output: Boolean, override: String?, pick: (St
                 when (state) {
                     MakoLocalSpeech.State.Ready -> {
                         pick(id)
-                        if (!output) onBack()
+                        onBack()
                     }
                     MakoLocalSpeech.State.Unpacking -> Unit
                     else -> MakoLocalSpeech.downloadOrCancel(context, m) {
                         val repo = (app as? com.openminis.app.MinisApp)?.providerRepositoryOrNull
-                        if (output) repo?.voiceOutputOverrideEntryId = id else repo?.voiceInputOverrideEntryId = id
+                        repo?.voiceInputOverrideEntryId = id
                         tick++
                     }
                 }
@@ -153,216 +151,224 @@ internal fun MakoLocalModelSection(output: Boolean, override: String?, pick: (St
     }
 }
 
+/** A voice's two files, found among what was picked, ready to be named and added. */
+private class PickedVoice(val model: File, val config: String, val suggested: String)
+
 /**
- * makoMuse: the voice Pocket TTS speaks in: one of the samples that come with it, or a saved one
- * (recorded here as "My voice", taken from an audio file, or cloned by the agent with
- * `pocket-tts clone`), with *Try it* to hear the result.
+ * makoMuse: Text to speech's "Piper voices on this phone": each voice the person added is a
+ * choice like any model; *Add a voice* takes a voice's `.onnx` and `.onnx.json` (picked together,
+ * or in a .zip or .tar.bz2) and asks for its name; *Try it* speaks a line with the voice in use;
+ * the voice in use can be removed.
  */
 @Composable
-internal fun MakoPocketVoiceSection() {
+private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tick by MakoLocalSpeech.voiceTick.collectAsState()
-    val current = remember(tick) { MakoLocalSpeech.voice(context) }
-    val voices = remember(tick) { MakoLocalSpeech.allVoices(context) }
-    val saved = remember(tick) { MakoLocalSpeech.savedVoices(context) }
-    var recording by remember { mutableStateOf(false) }
+    val voices = remember(tick) { MakoLocalSpeech.voices(context) }
+    val inUse = remember(tick, override) { MakoLocalSpeech.effectiveVoice(context) }
+    var busy by remember { mutableStateOf(false) }
     var trying by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf<PickedVoice?>(null) }
+    var confirmRemove by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }
 
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        busy = true
         scope.launch {
-            val decoded = withContext(Dispatchers.IO) { MakoAudioDecode.decode(context, uri) }
-            if (decoded == null || decoded.first.size < decoded.second * 3) {
-                Toast.makeText(context, R.string.mk_local_voice_unreadable, Toast.LENGTH_LONG).show()
-            } else {
-                val name = withContext(Dispatchers.IO) {
-                    val base = displayName(context, uri)?.substringBeforeLast('.')
-                    val key = base?.let { MakoLocalModels.voiceKey(it) } ?: "voice-${MakoLocalSpeech.savedVoices(context).size + 1}"
-                    MakoLocalSpeech.saveVoice(context, key, decoded.first, decoded.second)
-                }
-                Toast.makeText(context, context.getString(R.string.mk_local_voice_saved_as, MakoLocalModels.voiceTitle(name ?: "")), Toast.LENGTH_SHORT).show()
+            val found = withContext(Dispatchers.IO) { runCatching { findVoice(context, uris) } }
+            busy = false
+            found.onSuccess { v ->
+                if (v == null) Toast.makeText(context, R.string.mk_piper_need_both, Toast.LENGTH_LONG).show() else naming = v
+            }.onFailure {
+                Toast.makeText(context, context.getString(R.string.mk_piper_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
             }
         }
     }
-    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) recording = true else Toast.makeText(context, R.string.mk_local_mic_denied, Toast.LENGTH_LONG).show()
-    }
 
-    SettingsSection(header = stringResource(R.string.mk_local_voice_header), footer = stringResource(R.string.mk_local_voice_footer)) {
-        voices.forEach { v ->
-            SettingsChoiceRow(
-                title = MakoLocalModels.voiceTitle(v),
-                selected = v == current,
-                onSelect = { MakoLocalSpeech.setVoice(context, v) },
-            )
-        }
-        SettingsRow(
-            title = stringResource(R.string.mk_local_voice_record),
-            titleColor = MuseTones.action,
-            onClick = {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                if (granted) recording = true else askMic.launch(Manifest.permission.RECORD_AUDIO)
-            },
-            showChevron = false,
-        )
-        SettingsRow(
-            title = stringResource(R.string.mk_local_voice_file),
-            titleColor = MuseTones.action,
-            onClick = { pickFile.launch("audio/*") },
-            showChevron = false,
-        )
-        if (current in saved) {
+    SettingsSection(header = stringResource(R.string.mk_piper_section), footer = stringResource(R.string.mk_piper_footer)) {
+        if (voices.isEmpty()) {
             SettingsRow(
-                title = stringResource(R.string.mk_local_voice_delete, MakoLocalModels.voiceTitle(current)),
-                titleColor = MaterialTheme.colorScheme.error,
-                onClick = { MakoLocalSpeech.deleteVoice(context, current) },
+                title = stringResource(R.string.mk_piper_none),
+                titleColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 showChevron = false,
             )
         }
+        voices.forEach { key ->
+            val id = MakoPiper.pickId(key)
+            SettingsRow(
+                title = MakoLocalSpeech.title(context, key),
+                subtitle = stringResource(R.string.mk_piper_size, remember(tick, key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }),
+                onClick = {
+                    pick(id)
+                    onBack()
+                },
+                showChevron = false,
+                minHeight = 64.dp,
+                trailing = { MakoRadio(selected = override == id) },
+            )
+        }
         SettingsRow(
-            title = stringResource(if (trying) R.string.mk_local_voice_trying else R.string.mk_local_voice_try),
+            title = stringResource(if (busy) R.string.mk_piper_adding else R.string.mk_piper_add),
             titleColor = MuseTones.action,
-            onClick = {
-                if (trying) return@SettingsRow
-                trying = true
-                scope.launch {
-                    val text = context.getString(R.string.mk_local_try_text)
-                    val wav = withContext(Dispatchers.IO) { runCatching { MakoLocalSpeech.synthesize(context, text) } }
-                    trying = false
-                    wav.onSuccess { bytes ->
-                        val file = withContext(Dispatchers.IO) { File(context.cacheDir, "mako_try.wav").apply { writeBytes(bytes) } }
-                        player?.release()
-                        player = MediaPlayer().apply {
-                            runCatching {
-                                setDataSource(file.absolutePath)
-                                prepare()
-                                start()
-                            }
-                        }
-                    }.onFailure {
-                        Toast.makeText(context, it.message ?: it.javaClass.simpleName, Toast.LENGTH_LONG).show()
-                    }
-                }
-            },
+            onClick = { if (!busy) pickFiles.launch(arrayOf("*/*")) },
             showChevron = false,
-            showDivider = false,
-            trailing = if (trying) {
+            trailing = if (busy) {
                 { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MuseTones.action) }
             } else null,
         )
+        if (inUse != null) {
+            SettingsRow(
+                title = stringResource(if (trying) R.string.mk_local_voice_trying else R.string.mk_local_voice_try),
+                titleColor = MuseTones.action,
+                onClick = {
+                    if (trying) return@SettingsRow
+                    trying = true
+                    scope.launch {
+                        val text = context.getString(R.string.mk_local_try_text)
+                        val wav = withContext(Dispatchers.IO) { runCatching { MakoLocalSpeech.synthesize(context, text, inUse) } }
+                        trying = false
+                        wav.onSuccess { bytes ->
+                            val file = withContext(Dispatchers.IO) { File(context.cacheDir, "mako_try.wav").apply { writeBytes(bytes) } }
+                            player?.release()
+                            player = MediaPlayer().apply {
+                                runCatching {
+                                    setDataSource(file.absolutePath)
+                                    prepare()
+                                    start()
+                                }
+                            }
+                        }.onFailure {
+                            Toast.makeText(context, it.message ?: it.javaClass.simpleName, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                showChevron = false,
+                trailing = if (trying) {
+                    { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MuseTones.action) }
+                } else null,
+            )
+            SettingsRow(
+                title = stringResource(R.string.mk_piper_remove, MakoLocalSpeech.title(context, inUse)),
+                titleColor = MaterialTheme.colorScheme.error,
+                onClick = { confirmRemove = inUse },
+                showChevron = false,
+                showDivider = false,
+            )
+        }
     }
 
-    if (recording) MakoRecordSampleDialog(onDone = { recording = false })
+    naming?.let { v ->
+        var name by remember(v) { mutableStateOf(v.suggested) }
+        AlertDialog(
+            onDismissRequest = { v.model.delete(); naming = null },
+            title = { Text(stringResource(R.string.mk_piper_name_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(60) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.mk_piper_name_hint)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = MakoLocalModels.voiceKey(name) != null,
+                    onClick = {
+                        naming = null
+                        busy = true
+                        scope.launch {
+                            val added = withContext(Dispatchers.IO) {
+                                runCatching { v.model.inputStream().use { MakoLocalSpeech.addVoice(context, name, it, v.config) } }
+                                    .also { v.model.delete() }
+                            }
+                            busy = false
+                            added.onSuccess { key ->
+                                pick(MakoPiper.pickId(key))
+                                Toast.makeText(context, context.getString(R.string.mk_piper_added, name.trim()), Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(context, context.getString(R.string.mk_piper_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.mk_piper_name_add)) }
+            },
+            dismissButton = { TextButton(onClick = { v.model.delete(); naming = null }) { Text(stringResource(R.string.mk_local_cancel)) } },
+        )
+    }
+
+    confirmRemove?.let { key ->
+        val title = MakoLocalSpeech.title(context, key)
+        val size = remember(key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text(stringResource(R.string.mk_local_remove_title, title)) },
+            text = { Text(stringResource(R.string.mk_piper_remove_body, size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = null
+                    if (override == MakoPiper.pickId(key)) pick(null)
+                    MakoLocalSpeech.deleteVoice(context, key)
+                }) { Text(stringResource(R.string.mk_local_remove_yes), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.mk_local_cancel)) } },
+        )
+    }
 }
 
-private const val RECORD_RATE = 24_000
-private const val RECORD_MIN_SECONDS = 5
-
-/** Records up to [MakoLocalModels.SAMPLE_MAX_SECONDS] seconds from the microphone and keeps it as your sample. */
-@SuppressLint("MissingPermission") // asked for before the dialog opens
-@Composable
-private fun MakoRecordSampleDialog(onDone: () -> Unit) {
-    val context = LocalContext.current
-    var running by remember { mutableStateOf(false) }
-    var seconds by remember { mutableIntStateOf(0) }
-    val captured = remember { Captured() }
-    val script = stringResource(R.string.mk_local_record_script)
-
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        withContext(Dispatchers.IO) {
-            val min = AudioRecord.getMinBufferSize(RECORD_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            val rec = runCatching {
-                AudioRecord(MediaRecorder.AudioSource.MIC, RECORD_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min.coerceAtLeast(4096) * 4)
-            }.getOrNull()
-            if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
-                rec?.release()
-                withContext(Dispatchers.Main) { running = false }
-                return@withContext
-            }
-            val max = RECORD_RATE * MakoLocalModels.SAMPLE_MAX_SECONDS
-            val buf = ShortArray(RECORD_RATE / 10)
-            try {
-                rec.startRecording()
-                while (isActive && captured.size < max) {
-                    val n = rec.read(buf, 0, buf.size)
-                    if (n > 0) captured.add(buf, n)
-                    seconds = captured.size / RECORD_RATE
+/**
+ * The `.onnx` and `.onnx.json` among [uris]: picked as two files, or inside one .zip, .tar.bz2,
+ * .tar.gz or .tar. The model is copied to the cache (the caller deletes it). Null when the two
+ * are not both there.
+ */
+private fun findVoice(context: android.content.Context, uris: List<Uri>): PickedVoice? {
+    val named = uris.map { it to (displayName(context, it) ?: it.lastPathSegment.orEmpty()) }
+    val json = named.firstOrNull { it.second.endsWith(".json", ignoreCase = true) }
+    val onnx = named.firstOrNull { it.second.endsWith(".onnx", ignoreCase = true) }
+    val tmp = File(context.cacheDir, "mako-voice-${System.nanoTime()}.onnx")
+    if (json != null && onnx != null) {
+        val config = context.contentResolver.openInputStream(json.first)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return null
+        context.contentResolver.openInputStream(onnx.first)?.use { input -> tmp.outputStream().use { input.copyTo(it) } } ?: return null
+        return PickedVoice(tmp, config, MakoPiper.suggestedName(onnx.second, runCatching { MakoPiper.parseConfig(config) }.getOrNull()))
+    }
+    val archive = named.firstOrNull { (_, n) -> ARCHIVES.any { n.endsWith(it, ignoreCase = true) } } ?: return null
+    var config: String? = null
+    var modelName: String? = null
+    context.contentResolver.openInputStream(archive.first)?.use { raw ->
+        val buffered = BufferedInputStream(raw, 256 * 1024)
+        val n = archive.second.lowercase()
+        val stream: ArchiveInputStream<*> = when {
+            n.endsWith(".zip") -> ZipArchiveInputStream(buffered)
+            n.endsWith(".tar.bz2") || n.endsWith(".tbz2") -> TarArchiveInputStream(BZip2CompressorInputStream(buffered))
+            n.endsWith(".tar.gz") || n.endsWith(".tgz") -> TarArchiveInputStream(GzipCompressorInputStream(buffered))
+            else -> TarArchiveInputStream(buffered)
+        }
+        stream.use { s ->
+            while (true) {
+                val e = s.nextEntry ?: break
+                if (e.isDirectory) continue
+                val entry = e.name.substringAfterLast('/')
+                when {
+                    entry.endsWith(".onnx.json", ignoreCase = true) && config == null -> config = s.readBytes().toString(Charsets.UTF_8)
+                    entry.endsWith(".onnx", ignoreCase = true) && modelName == null -> {
+                        tmp.outputStream().use { s.copyTo(it) }
+                        modelName = entry
+                    }
                 }
-            } finally {
-                runCatching { rec.stop() }
-                rec.release()
             }
-            if (captured.size >= max) withContext(Dispatchers.Main) { running = false }
         }
     }
-
-    fun save() {
-        running = false
-        if (captured.size < RECORD_RATE * RECORD_MIN_SECONDS) {
-            Toast.makeText(context, R.string.mk_local_record_short, Toast.LENGTH_LONG).show()
-        } else {
-            MakoLocalSpeech.saveVoice(context, MakoLocalModels.MY_VOICE, captured.floats(), RECORD_RATE)
-            Toast.makeText(context, context.getString(R.string.mk_local_voice_saved_as, MakoLocalModels.voiceTitle(MakoLocalModels.MY_VOICE)), Toast.LENGTH_SHORT).show()
-        }
-        onDone()
+    val c = config
+    if (c == null || modelName == null) {
+        tmp.delete()
+        return null
     }
-
-    // Reaching the limit stops the capture; the sample is saved then.
-    LaunchedEffect(running, captured.size) {
-        if (!running && captured.size >= RECORD_RATE * MakoLocalModels.SAMPLE_MAX_SECONDS) {
-            delay(100)
-            save()
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = { if (!running) onDone() },
-        title = { Text(stringResource(R.string.mk_local_record_title)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.mk_local_record_body, script))
-                if (running) {
-                    Text(
-                        stringResource(R.string.mk_local_record_seconds, seconds, MakoLocalModels.SAMPLE_MAX_SECONDS),
-                        color = MuseTones.action,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            if (running) {
-                TextButton(onClick = { save() }) { Text(stringResource(R.string.mk_local_record_stop)) }
-            } else {
-                TextButton(onClick = { captured.clear(); seconds = 0; running = true }) { Text(stringResource(R.string.mk_local_record_start)) }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { running = false; onDone() }) { Text(stringResource(R.string.mk_local_cancel)) }
-        },
-    )
+    return PickedVoice(tmp, c, MakoPiper.suggestedName(modelName!!, runCatching { MakoPiper.parseConfig(c) }.getOrNull()))
 }
 
-/** The recording so far, as 16-bit samples. */
-private class Captured {
-    private var a = ShortArray(RECORD_RATE * 4)
-    @Volatile var size = 0
-        private set
-
-    @Synchronized fun add(buf: ShortArray, n: Int) {
-        if (size + n > a.size) a = a.copyOf(maxOf(a.size * 2, size + n))
-        System.arraycopy(buf, 0, a, size, n)
-        size += n
-    }
-
-    @Synchronized fun clear() { size = 0 }
-
-    @Synchronized fun floats(): FloatArray = FloatArray(size) { a[it] / 32768f }
-}
+private val ARCHIVES = listOf(".zip", ".tar.bz2", ".tbz2", ".tar.gz", ".tgz", ".tar")
 
 /** Muse's radio, as on the choice rows. */
 @Composable

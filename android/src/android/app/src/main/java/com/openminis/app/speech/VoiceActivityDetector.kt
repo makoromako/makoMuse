@@ -590,6 +590,14 @@ class VoiceActivityDetector(
 
     /** Stop capture. Any segment already delivered stands; nothing new is emitted. */
     fun stop() {
+        // makoMuse: the take in progress is handed over first (MANUAL_FLUSH). Dropping it left a
+        // stop while speaking with nothing to transcribe, and the panel on "Recognizing" for good.
+        running.set(false)
+        if (!cancelled.get()) {
+            pendingReason = SegmentEndReason.MANUAL_FLUSH
+            runCatching { vad.call { w -> w.flush() } }
+            pendingReason = null
+        }
         stopInternal()
     }
 

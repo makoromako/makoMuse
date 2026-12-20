@@ -586,17 +586,17 @@ object NanoMuseCloud {
         return read(r)
     }
 
-    // makoMuse: a saved Pocket TTS voice (relay: PUT /v1/me/mako/voices/{sha256})
-    fun mkPutVoice(context: Context, sha256: String, file: java.io.File): JSONObject {
+    // makoMuse: one file of a Piper voice, its model or its config (relay: PUT /v1/me/mako/voices/{sha256})
+    fun mkPutVoice(context: Context, sha256: String, file: java.io.File, mime: String): JSONObject {
         val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
-        val body = with(okhttp3.RequestBody.Companion) { file.asRequestBody("audio/wav".toMediaType()) }
+        val body = with(okhttp3.RequestBody.Companion) { file.asRequestBody(mime.toMediaType()) }
         val req = Request.Builder().url(baseUrl(context) + "/v1/me/mako/voices/$sha256").put(body)
             .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
         val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
         return read(r)
     }
 
-    // makoMuse: which saved voices there still are (relay: PUT /v1/me/mako/voices)
+    // makoMuse: which voice files there still are (relay: PUT /v1/me/mako/voices)
     fun mkKeepVoices(context: Context, shas: List<String>): JSONObject {
         val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
         return callBlocking(context, "PUT", "/v1/me/mako/voices", JSONObject().put("keep", JSONArray(shas)), key)

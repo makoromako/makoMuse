@@ -99,6 +99,9 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
     @Volatile
     private var detector: VoiceActivityDetector? = null
 
+    // makoMuse: what a tap on stop does after the detector hands over its take (startVadCapture)
+    private var mkSettleOnStop: (() -> Unit)? = null
+
     /**
      * Whether to segment with Silero instead of recording until the user taps
      * stop. Defaults ON: this engine had no endpointing at all, so the VAD is
@@ -330,6 +333,21 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
                 }
             }
         }
+        // makoMuse: a stop always settles the take. Held short pieces are transcribed now rather
+        // than after the hold, and a take with no speech finishes empty, so the panel never
+        // waits on "Recognizing" for a result that is not coming.
+        mkSettleOnStop = settle@{
+            if (cancelled.get()) return@settle
+            holdFlushJob?.cancel()
+            holdFlushJob = null
+            if (pendingSegments.isNotEmpty()) {
+                val merged = WavSegmentMerger.merge(pendingSegments) ?: pendingSegments.last()
+                pendingSegments.clear()
+                transcribeJob = scope.launch { transcribeSegment(merged, locale, repo, candidates, listener) }
+            } else if (transcribeJob?.isActive != true) {
+                listener.onFinal("")
+            }
+        }
         val det = VoiceActivityDetector(
             appContext,
             object : VoiceActivityListener {
@@ -536,13 +554,15 @@ class ProviderSpeechRecognitionEngine(private val appContext: Context) : SpeechR
         // Flip the capture loop off; the capture coroutine then hands the take
         // to the transcription step, which delivers onFinal/onError.
         recording.set(false)
-        detector?.let { runCatching { it.stop() } }
+        detector?.let { runCatching { it.stop() } } // makoMuse: hands over the take in progress
         detector = null
+        mkSettleOnStop?.let { settle -> mkSettleOnStop = null; settle() } // makoMuse
     }
 
     override fun cancel() {
         cancelled.set(true)
         recording.set(false)
+        mkSettleOnStop = null // makoMuse
         // nanoMuse: the detector runs its capture loop on its own flags, so the engine's
         // flags above do not stop it; cancel it here as stop() does, or the microphone stays
         // open until the detector's own session limit (#356).

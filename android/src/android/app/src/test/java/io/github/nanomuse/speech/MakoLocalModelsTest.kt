@@ -31,7 +31,7 @@ class MakoLocalModelsTest {
             assertTrue(m.files.isNotEmpty())
         }
         assertEquals(MakoLocalModels.Kind.ASR, MakoLocalModels.MOONSHINE.kind)
-        assertEquals(MakoLocalModels.Kind.TTS, MakoLocalModels.POCKET.kind)
+        assertEquals(listOf(MakoLocalModels.MOONSHINE), MakoLocalModels.ALL)
     }
 
     @Test fun `archive paths cannot leave the folder`() {

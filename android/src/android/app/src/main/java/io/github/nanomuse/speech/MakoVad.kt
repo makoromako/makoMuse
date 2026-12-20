@@ -102,6 +102,17 @@ class MakoVad(context: Context) {
         }
     }
 
+    /**
+     * Hands over the take in progress as [Callback.onVoiceEnd], as if it had ended in silence:
+     * the detector calls this when the person taps stop while still speaking.
+     */
+    fun flush() {
+        val take = cut.flush() ?: return
+        vad?.reset()
+        input.fill(0f)
+        callback?.onVoiceEnd(MakoLocalModels.wav16(take, RATE))
+    }
+
     fun release() {
         vad?.release()
         vad = null

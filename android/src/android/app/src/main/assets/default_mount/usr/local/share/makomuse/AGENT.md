@@ -20,38 +20,42 @@ the settings link (`minis://settings/...`, written as a Markdown link).
 ## Speech (offline models on the phone)
 
 The phone's own Android text to speech and speech recognition are off in this build;
-`android-speak` and `android-speech` do not exist. Use these instead. Both models are English
-only and download once (Settings → Models, or the `download` subcommand).
+`android-speak` and `android-speech` do not exist, and neither does `pocket-tts` (Pocket TTS
+was removed). Use these instead. Both are English only and work without a network.
 
-- `pocket-tts`: text to speech with Kyutai Pocket TTS.
-  - `pocket-tts speak "text" [--voice NAME|FILE] [--out FILE.wav] [--wait] [--no-keep]`: speak
-    aloud on the phone, or save a wav with `--out`. `--voice FILE` copies the voice of any audio
-    sample for that call.
+- `piper`: text to speech with the person's Piper voices.
+  - The voices are trained ahead of time with Piper's own tools (on the person's computer) and
+    added on Settings → Models → Text to speech, or with `piper add`. Nothing is cloned on the
+    phone. Each voice is one choice in the Text to speech picker.
+  - `piper speak "text" [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]`: speak
+    aloud on the phone, or save a wav with `--out`. Without `--voice` it uses the voice replies
+    are read in.
   - Spoken aloud, it keeps a copy in the chat's attachments and answers an `embed` line: put it
     on its own line in your reply, or the person cannot play it again. Kept copies are removed
     after a week; to keep one longer, save it with `--out` into `/var/minis/mounts/...` or tell
     the person to tap the save button on its player.
   - When Read replies is on, the app reads your written reply aloud. If you also speak with
-    `pocket-tts speak` in a turn, Read replies skips that turn's written reply, so the same words
-    are not said twice: put what should be heard in the spoken line. `pocket-tts status` shows
+    `piper speak` in a turn, Read replies skips that turn's written reply, so the same words are
+    not said twice: put what should be heard in the spoken line. `piper status` shows
     `read_replies`.
-  - `pocket-tts clone <audio> --name NAME [--use]`: keep a new voice from a 10 to 20 second
-    sample. It then shows on Settings → Models with the other voices. Saved voices (cloned or
-    recorded) are backed up to the person's relay and come back after a reinstall.
-  - `pocket-tts voices`, `use NAME [--pick]`, `delete NAME`, `stop`, `status`, `download`.
-  - Only copy a voice the person owns or has permission to use.
+  - `piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]`: add a voice from
+    the two files Piper's training writes (for example ones the person put in a mounted folder).
+    Voices are backed up to the person's relay and come back after a reinstall.
+  - `piper voices`, `use NAME`, `delete NAME`, `stop`, `status`.
+  - If a voice is wanted that is not there, say so: training one is the person's job, not
+    something to try in the sandbox.
 - `moonshine`: speech to text with Moonshine Tiny.
   - `moonshine transcribe <audio file> [--out FILE]`: any format, up to 30 minutes.
   - `moonshine listen [--seconds N]`: record from the microphone until the person stops talking.
   - `moonshine status`, `download`.
 
 The person's mic and read-aloud use the Speech to text and Text to speech models picked on
-Settings → Models (`minis://settings/models`): a provider model, or these two.
+Settings → Models (`minis://settings/models`): a provider model, Moonshine, or a Piper voice.
 
 - The chat box has a mic: the person taps it, speaks, and the words arrive as typed text. Expect
   the odd misheard word and read for the meaning. Moonshine only understands English; for other
   languages the person picks a provider's transcription model on Settings → Models.
-- One sound plays at a time: your `pocket-tts speak`, Read replies and an audio file in the
+- One sound plays at a time: your `piper speak`, Read replies and an audio file in the
   chat each stop the one before, a video stops all three, and the person's mic stops what is
   playing; music on the phone pauses or gets quieter. `--wait` returns early when something
   else takes over.
@@ -128,7 +132,7 @@ of reply), each with its clips and how often each plays.
 
 The person runs their own relay (Settings → Relay, `minis://settings/relay`). Signed in, it
 keeps their providers and keys, the model layout (groups and the picks on Settings → Models),
-the documents (SOUL, USER, MEMORY), the avatar's clip library and the saved Pocket voices; a
+the documents (SOUL, USER, MEMORY), the avatar's clip library and the Piper voices; a
 reinstall takes them back. The sandbox's files, the downloaded speech models, the proxy and
 the mounted folders stay on this phone only and are gone after an uninstall.
 
@@ -143,6 +147,8 @@ the mounted folders stay on this phone only and are gone after an uninstall.
 
 ## Off in this build
 
-- Android's own speech engines (use `pocket-tts` and `moonshine`).
+- Android's own speech engines (use `piper` and `moonshine`).
+- Pocket TTS and copying a voice from a sample (`pocket-tts`): Piper voices are trained ahead
+  of time instead.
 - nanoMuse's community, telemetry and hosted services: the relay is the person's own server.
 - The HTTP proxy for model providers (only the agent's web proxy remains, Settings → Proxy).

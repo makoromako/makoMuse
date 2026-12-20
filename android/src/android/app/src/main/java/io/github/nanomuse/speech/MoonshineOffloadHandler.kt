@@ -14,10 +14,10 @@ import com.openminis.app.sandbox.NativeOffloadRequest
 import com.openminis.app.sandbox.NativeOffloadResult
 import com.openminis.app.sandbox.offload.OffloadArgs
 import io.github.nanomuse.sandbox.SandboxPaths
-import io.github.nanomuse.speech.PocketTtsOffloadHandler.Companion.abs
-import io.github.nanomuse.speech.PocketTtsOffloadHandler.Companion.err
-import io.github.nanomuse.speech.PocketTtsOffloadHandler.Companion.ok
-import io.github.nanomuse.speech.PocketTtsOffloadHandler.Companion.statusJson
+import io.github.nanomuse.speech.PiperOffloadHandler.Companion.abs
+import io.github.nanomuse.speech.PiperOffloadHandler.Companion.err
+import io.github.nanomuse.speech.PiperOffloadHandler.Companion.ok
+import io.github.nanomuse.speech.PiperOffloadHandler.Companion.statusJson
 import org.json.JSONObject
 import kotlin.math.sqrt
 

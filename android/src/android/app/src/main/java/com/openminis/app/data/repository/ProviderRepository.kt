@@ -1848,7 +1848,8 @@ class ProviderRepository(private val context: Context) {
      * [io.github.nanomuse.MakoMuse.SYSTEM_SPEECH] is on, the on-phone models always.
      */
     private fun mkBuiltinUsable(id: String): Boolean =
-        io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || io.github.nanomuse.speech.MakoLocalModels.modelOfPick(id) != null
+        io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || io.github.nanomuse.speech.MakoLocalModels.modelOfPick(id) != null ||
+            io.github.nanomuse.speech.MakoPiper.keyOfPick(id) != null
 
     fun resolveVoiceInputChoice(): VoiceInputChoice {
         ensureConfigLoaded()
@@ -2009,7 +2010,7 @@ class ProviderRepository(private val context: Context) {
         }
 
         voiceOutputOverrideEntryId?.let { override ->
-            // makoMuse: with the phone's own engines off only an on-phone model (Pocket TTS) is
+            // makoMuse: with the phone's own engines off only an on-phone voice (a Piper voice) is
             // a built-in pick; an old system pick falls through to the group.
             if (override.startsWith(SystemVoiceIds.BUILTIN_PROVIDER_ID) && mkBuiltinUsable(override)) {
                 return VoiceOutputChoice(isSystemEngine = true, entry = null)

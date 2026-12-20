@@ -70,6 +70,8 @@ fi
 
 # makoMuse: the sherpa-onnx library for speech models on the phone (downloaded, checksum pinned)
 bash "$NM_ROOT/scripts/android/fetch-sherpa.sh"
+# makoMuse: eSpeak NG's source and English data, for Piper voices (pinned commit)
+bash "$NM_ROOT/scripts/android/fetch-espeak.sh"
 
 python3 "$ALIGNMENT_CHECK" "$ASSETS/proot-aarch64"
 python3 "$ALIGNMENT_CHECK" "$LIBS/rclone.aar"

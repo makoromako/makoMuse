@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * makoMuse: one sound at a time inside the app. Each player (the chat's audio files, Read
- * replies, the agent's `pocket-tts speak`) claims the gate when it starts making sound; the one
+ * replies, the agent's `piper speak`) claims the gate when it starts making sound; the one
  * that held it is told to stop. Audio focus does the same for other apps; this covers the app's
  * own players, some of which share focus without listening for its loss.
  *

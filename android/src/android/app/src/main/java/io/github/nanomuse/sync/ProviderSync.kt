@@ -136,7 +136,7 @@ object ProviderSync {
                 .onFailure { AppLogger.warning(TAG, "syncAll failed: ${it.message}") }
             MakoLayoutSync.afterProviders(ctx) // makoMuse: the model layout, once the providers it names are here
             MakoClipsSync.pullSoon(ctx) // makoMuse: the avatar's clip library
-            MakoVoicesSync.pullSoon(ctx) // makoMuse: saved Pocket voices
+            MakoVoicesSync.pullSoon(ctx) // makoMuse: the Piper voices
         }
     }
 

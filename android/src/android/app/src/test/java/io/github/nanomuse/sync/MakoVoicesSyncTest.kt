@@ -6,40 +6,38 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MakoVoicesSyncTest {
-    private val sha1 = "a".repeat(64)
-    private val sha2 = "b".repeat(64)
+    private val a = "a".repeat(64)
+    private val b = "b".repeat(64)
 
     @Test
     fun `the voices document round trips, sorted by name`() {
-        val state = MakoVoicesSync.State(
-            listOf(MakoVoicesSync.Voice("my-voice", sha2), MakoVoicesSync.Voice("dad", sha1)),
-            pick = "bria",
+        val voices = listOf(
+            MakoVoicesSync.Voice("johnny-silverhand", "Johnny Silverhand", a, b),
+            MakoVoicesSync.Voice("alan", "Alan", b, a),
         )
-        val back = MakoVoicesSync.fromJson(JSONObject(MakoVoicesSync.toJson(state).toString()))!!
-        assertEquals(listOf("dad", "my-voice"), back.voices.map { it.key })
-        assertEquals(listOf(sha1, sha2), back.voices.map { it.sha256 })
-        assertEquals("bria", back.pick)
+        val back = MakoVoicesSync.fromJson(JSONObject(MakoVoicesSync.toJson(voices).toString()))!!
+        assertEquals(listOf("alan", "johnny-silverhand"), back.map { it.key })
+        assertEquals("Johnny Silverhand", back[1].title)
+        assertEquals(a, back[1].model)
+        assertEquals(b, back[1].config)
     }
 
     @Test
-    fun `unsafe names, bad hashes and bundled names are dropped`() {
+    fun `unsafe names and bad hashes are dropped, a missing title comes from the name`() {
         val doc = JSONObject(
-            """{"v":1,"voices":[
-              {"key":"../evil","sha256":"$sha1"},
-              {"key":"ok","sha256":"not-a-hash"},
-              {"key":"bria","sha256":"$sha1"},
-              {"key":"fine","sha256":"${sha2.uppercase()}"},
-              {"key":"fine","sha256":"$sha1"}
+            """{"v":2,"voices":[
+              {"key":"../evil","model":"$a","config":"$b"},
+              {"key":"ok","model":"not-a-hash","config":"$b"},
+              {"key":"fine","model":"${a.uppercase()}","config":"$b"},
+              {"key":"fine","model":"$b","config":"$b"}
             ]}""",
         )
-        val state = MakoVoicesSync.fromJson(doc)!!
-        assertEquals(listOf(MakoVoicesSync.Voice("fine", sha2)), state.voices)
-        assertNull(state.pick)
+        assertEquals(listOf(MakoVoicesSync.Voice("fine", "Fine", a, b)), MakoVoicesSync.fromJson(doc))
     }
 
     @Test
-    fun `another version of the document is left alone`() {
-        assertNull(MakoVoicesSync.fromJson(JSONObject("""{"v":2,"voices":[]}""")))
-        assertNull(MakoVoicesSync.fromJson(JSONObject("""{"v":1}""")))
+    fun `Pocket's old document and other versions are not read`() {
+        assertNull(MakoVoicesSync.fromJson(JSONObject("""{"v":1,"voices":[{"key":"x","sha256":"$a"}],"pick":"bria"}""")))
+        assertNull(MakoVoicesSync.fromJson(JSONObject("""{"v":2}""")))
     }
 }

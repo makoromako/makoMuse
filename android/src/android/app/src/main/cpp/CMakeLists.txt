@@ -25,3 +25,6 @@ find_library(log-lib log)
 target_link_libraries(pty_bridge ${log-lib})
 target_link_libraries(minis_crash_handler ${log-lib})
 target_link_libraries(jieba_jni ${log-lib})
+
+# makoMuse: eSpeak NG for Piper voices (mako_espeak/espeak.cmake)
+include(mako_espeak/espeak.cmake)

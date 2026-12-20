@@ -10,7 +10,7 @@ import java.nio.ByteOrder
 
 /**
  * makoMuse: an audio file (mp3, m4a, ogg, wav, …) decoded to mono float samples with the
- * phone's own decoders: a Pocket TTS voice sample, or audio for Moonshine. Reads at most
+ * phone's own decoders, for Moonshine. Reads at most
  * [maxSeconds]; with a [targetRate] below the file's, samples are averaged down to it on the
  * way, so a long file does not sit in memory at 48 kHz.
  */
@@ -19,7 +19,7 @@ object MakoAudioDecode {
     fun decode(
         context: Context,
         uri: Uri,
-        maxSeconds: Int = MakoLocalModels.SAMPLE_MAX_SECONDS,
+        maxSeconds: Int = MakoLocalModels.DECODE_MAX_SECONDS,
         targetRate: Int? = null,
     ): Pair<FloatArray, Int>? {
         val extractor = MediaExtractor()

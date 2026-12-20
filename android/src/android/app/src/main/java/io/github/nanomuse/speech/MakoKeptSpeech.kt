@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * makoMuse: what `pocket-tts speak` keeps of each line it says aloud, a `speech-<date>-<time>.wav`
+ * makoMuse: what `piper speak` keeps of each line it says aloud, a `speech-<date>-<time>.wav`
  * in the chat's attachments so the reply can carry a player. Those files are removed a week
  * after they were made, at start and each time another one is kept; anything saved to the phone
  * or named otherwise stays.

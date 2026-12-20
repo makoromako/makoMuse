@@ -7,12 +7,14 @@ import kotlin.math.roundToInt
 
 /**
  * makoMuse: the speech models that run on the phone through sherpa-onnx, and the pure helpers
- * around them (picks, archive paths, audio). Kept free of Android so it is unit tested.
+ * around them (picks, archive paths, voice names, audio). Kept free of Android so it is unit
+ * tested.
  *
- * Each model is one archive from sherpa-onnx's GitHub releases, pinned by size and SHA-256 and
- * unpacked into the app's own files. A pick is a built-in voice id
+ * A downloaded model is one archive from sherpa-onnx's GitHub releases, pinned by size and
+ * SHA-256 and unpacked into the app's own files. A pick is a built-in voice id
  * (`__builtin_system_speech__/mako-local-<key>`), so the provider repository treats it as the
- * phone's own engine and it travels with the model layout like the other built-in picks.
+ * phone's own engine and it travels with the model layout like the other built-in picks. Text to
+ * speech runs on Piper voices the person adds ([MakoPiper]).
  */
 object MakoLocalModels {
 
@@ -43,21 +45,10 @@ object MakoLocalModels {
         files = listOf("encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"),
     )
 
-    /** Kyutai Pocket TTS, English, int8 (weights CC-BY-4.0); copies the voice of a sample. */
-    val POCKET = Model(
-        key = "pocket-tts",
-        kind = Kind.TTS,
-        url = "$RELEASES/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2",
-        sha256 = "f4da7c7bd465f7b91e89191487fe90504396a51d6f0bcf94d0787633e2657293",
-        archiveBytes = 98_337_865L,
-        dir = "sherpa-onnx-pocket-tts-int8-2026-01-26",
-        files = listOf(
-            "lm_flow.int8.onnx", "lm_main.int8.onnx", "encoder.onnx", "decoder.int8.onnx",
-            "text_conditioner.onnx", "vocab.json", "token_scores.json",
-        ),
-    )
+    val ALL = listOf(MOONSHINE)
 
-    val ALL = listOf(MOONSHINE, POCKET)
+    /** Where the first builds kept Pocket TTS (gone); its files are removed at start. */
+    const val OLD_POCKET_DIR = "sherpa-onnx-pocket-tts-int8-2026-01-26"
 
     /** Same prefix as SystemVoiceIds.BUILTIN_PROVIDER_ID (a test holds them together). */
     const val BUILTIN = "__builtin_system_speech__"
@@ -68,34 +59,21 @@ object MakoLocalModels {
     /** The model a voice pick names, or null when the pick is something else. */
     fun modelOfPick(id: String?): Model? = ALL.firstOrNull { id != null && pickId(it) == id }
 
-    /** The voices that come in the Pocket archive: key and file. */
-    val POCKET_VOICES = listOf(
-        "bria" to "test_wavs/bria.wav",
-        "loona" to "test_wavs/loona.wav",
-        "hibiki" to "test_wavs/sample_fr_hibiki_crepes.wav",
-    )
-    const val DEFAULT_VOICE = "bria"
-
-    /** The name a sample recorded on Settings → Models is kept under. */
-    const val MY_VOICE = "my-voice"
-
     /**
      * The stored name for a voice called [name]: lower case, spaces as `-`, only letters, digits,
-     * `-` and `_`, at most 32 characters, and not one of the bundled voices. Null when nothing
-     * usable is left or it would replace a bundled voice.
+     * `-` and `_`, at most 32 characters. Null when nothing usable is left.
      */
     fun voiceKey(name: String): String? {
         val key = name.trim().lowercase().replace(Regex("\\s+"), "-").filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .trim('-', '_').take(32)
-        if (key.isEmpty() || POCKET_VOICES.any { it.first == key }) return null
-        return key
+        return key.ifEmpty { null }
     }
 
-    /** A voice name as shown: "my-voice" → "My voice". */
+    /** A voice name as shown when it has no title of its own: "johnny-silverhand" → "Johnny silverhand". */
     fun voiceTitle(key: String): String = key.replace('-', ' ').replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-    /** The longest sample kept for copying a voice, in seconds. */
-    const val SAMPLE_MAX_SECONDS = 20
+    /** The longest audio file the decoder reads by default, in seconds. */
+    const val DECODE_MAX_SECONDS = 20
 
     /**
      * A tar entry's path made safe to unpack under a folder: relative, forward slashes, no `..`

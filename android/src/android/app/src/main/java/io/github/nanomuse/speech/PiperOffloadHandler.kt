@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.net.Uri
 import com.openminis.app.sandbox.NativeOffloadHandler
 import com.openminis.app.sandbox.NativeOffloadRequest
 import com.openminis.app.sandbox.NativeOffloadResult
@@ -19,19 +18,19 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * makoMuse: `pocket-tts`, the agent's text to speech on the phone (Kyutai Pocket TTS through
- * sherpa-onnx, English, no network). It speaks aloud or saves a .wav, in a bundled voice, a
- * saved one, or the voice of any audio sample, and keeps new voices (`clone`) for the user's
- * read-aloud to use too. Replaces android-speak when the phone's own engines are off.
+ * makoMuse: `piper`, the agent's text to speech on the phone: the Piper voices the person added
+ * (through sherpa-onnx and eSpeak NG, no network). It speaks aloud or saves a .wav, lists the
+ * voices, picks the one replies are read in, and adds a voice from the `.onnx` and `.onnx.json`
+ * Piper's training writes. Voices are made ahead of time; nothing is cloned here.
  */
-class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
+class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
 
     private val app = context.applicationContext
     private val playLock = Any()
     private var player: MediaPlayer? = null
 
     override fun handle(request: NativeOffloadRequest): NativeOffloadResult {
-        val args = OffloadArgs(request.argv.drop(1), setOf("use", "wait", "pick", "no-keep", "help", "h"))
+        val args = OffloadArgs(request.argv.drop(1), setOf("use", "wait", "no-keep", "help", "h"))
         val sub = args.positional.firstOrNull()
         if (args.hasFlag("h", "help") || sub == "help") return NativeOffloadResult(0, HELP)
         return try {
@@ -39,23 +38,26 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
                 "speak", "say" -> speak(args, request)
                 "stop" -> stop(args)
                 "voices" -> voices(args)
-                "clone" -> clone(args, request)
                 "use" -> use(args)
+                "add" -> add(args, request)
                 "delete" -> delete(args)
                 "status" -> status(args)
-                "download" -> download(args)
-                null -> NativeOffloadResult(2, "pocket-tts: missing command\n$HELP")
-                else -> NativeOffloadResult(2, "pocket-tts: unknown command '$sub'\n$HELP")
+                null -> NativeOffloadResult(2, "piper: missing command\n$HELP")
+                else -> NativeOffloadResult(2, "piper: unknown command '$sub'\n$HELP")
             }
         } catch (e: Throwable) {
             err(args, "failed", e.message ?: e.javaClass.simpleName)
         }
     }
 
+    /** The voice [name] means: a stored name or a title, any case. */
+    private fun voiceNamed(name: String): String? {
+        val all = MakoLocalSpeech.voices(app)
+        MakoLocalModels.voiceKey(name)?.let { k -> if (k in all) return k }
+        return all.firstOrNull { MakoLocalSpeech.title(app, it).equals(name.trim(), ignoreCase = true) }
+    }
+
     private fun speak(args: OffloadArgs, req: NativeOffloadRequest): NativeOffloadResult {
-        if (!MakoLocalSpeech.isReady(app, MakoLocalModels.POCKET)) {
-            return err(args, "not_downloaded", "Pocket TTS is not on the phone yet. Run `pocket-tts download`, then `pocket-tts status` until it says downloaded.")
-        }
         val textFile = args.get("text-file")
         val raw = if (textFile != null) {
             val f = host(textFile, req)?.takeIf { it.isFile } ?: return err(args, "bad_path", "Cannot read $textFile.")
@@ -64,33 +66,25 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
             args.get("text") ?: args.positional.drop(1).joinToString(" ")
         }
         val text = raw.trim()
-        if (text.isEmpty()) return NativeOffloadResult(2, "pocket-tts: missing <text>\n$HELP")
+        if (text.isEmpty()) return NativeOffloadResult(2, "piper: missing <text>\n$HELP")
 
         val voiceArg = args.get("voice")
-        var voiceName: String? = null
-        var sample: File? = null
-        if (voiceArg != null) {
-            if (MakoLocalSpeech.voiceFile(app, voiceArg) != null) {
-                voiceName = voiceArg
-            } else {
-                val f = host(voiceArg, req)?.takeIf { it.isFile }
-                    ?: return err(args, "unknown_voice", "There is no voice or file called $voiceArg. `pocket-tts voices` lists the voices.")
-                val (samples, rate) = MakoAudioDecode.decode(app, Uri.fromFile(f))
-                    ?: return err(args, "bad_audio", "Cannot read $voiceArg as audio.")
-                sample = File(app.cacheDir, "pocket-ref-${System.nanoTime()}.wav").apply { writeBytes(MakoLocalModels.wav16(samples, rate)) }
-            }
+        val voice = if (voiceArg != null) {
+            voiceNamed(voiceArg) ?: return err(args, "unknown_voice", "There is no voice called $voiceArg. `piper voices` lists them.")
+        } else {
+            MakoLocalSpeech.effectiveVoice(app) ?: MakoLocalSpeech.voices(app).firstOrNull()
+                ?: return err(args, "no_voice", "No Piper voice is on the phone. The person adds one on Settings → Models → Text to speech (minis://settings/models), or you can with `piper add`.")
         }
+        val speed = args.get("speed")?.toFloatOrNull() ?: 1f
         val started = System.currentTimeMillis()
-        val wav = try {
-            MakoLocalSpeech.synthesize(app, text, voiceName, sample)
-        } finally {
-            sample?.delete()
-        }
+        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed)
         val took = System.currentTimeMillis() - started
         val seconds = MakoLocalModels.pcm16Of(wav)?.let { (s, r) -> s.size.toDouble() / r } ?: 0.0
+        val title = MakoLocalSpeech.title(app, voice)
         val body = JSONObject()
             .put("ok", true)
-            .put("voice", voiceName ?: if (voiceArg != null) "sample:$voiceArg" else MakoLocalSpeech.voice(app))
+            .put("voice", voice)
+            .put("title", title)
             .put("seconds", Math.round(seconds * 10) / 10.0)
             .put("took_ms", took)
             .put("characters", text.length)
@@ -106,20 +100,18 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
         // A copy stays in the chat's attachments, so the reply can carry it and it can be played again.
         if (!args.hasFlag("no-keep")) {
             val name = MakoKeptSpeech.nameFor()
-            val named = voiceName ?: if (voiceArg == null) MakoLocalSpeech.voice(app) else null
-            val alt = named?.let { "Speech, " + MakoLocalModels.voiceTitle(it) } ?: "Speech"
             SandboxPaths.host(app, "/var/minis/attachments/$name", req.sessionId)?.let { kept ->
                 runCatching {
                     kept.parentFile?.mkdirs()
                     kept.writeBytes(wav)
                     body.put("kept", "minis://attachments/$name")
-                        .put("embed", "![$alt](minis://attachments/$name)")
+                        .put("embed", "![Speech, $title](minis://attachments/$name)")
                         .put("note", "Put the embed line on its own line in your reply: the person gets a player there and can play it again for a week.")
                 }
             }
             runCatching { MakoKeptSpeech.sweep(app) }
         }
-        val file = File(app.cacheDir, "pocket-say-${System.nanoTime()}.wav").apply { writeBytes(wav) }
+        val file = File(app.cacheDir, "piper-say-${System.nanoTime()}.wav").apply { writeBytes(wav) }
         play(file, args.hasFlag("wait"))
         // Read replies skips this turn's written reply, so the same words are not said twice.
         MakoAudioGate.agentSpoke(req.sessionId)
@@ -208,88 +200,69 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
     }
 
     private fun voices(args: OffloadArgs): NativeOffloadResult {
-        val current = MakoLocalSpeech.voice(app)
-        val saved = MakoLocalSpeech.savedVoices(app).toSet()
+        val current = MakoLocalSpeech.effectiveVoice(app)
         val list = JSONArray()
-        MakoLocalSpeech.allVoices(app).forEach { v ->
+        MakoLocalSpeech.voices(app).forEach { v ->
             list.put(
                 JSONObject()
                     .put("name", v)
-                    .put("title", MakoLocalModels.voiceTitle(v))
-                    .put("kind", if (v in saved) "saved" else "bundled")
+                    .put("title", MakoLocalSpeech.title(app, v))
+                    .put("bytes", MakoLocalSpeech.voiceBytes(app, v))
                     .put("current", v == current),
             )
         }
-        return ok(
-            args,
-            JSONObject()
-                .put("voices", list)
-                .put("current", current)
-                .put("model_downloaded", MakoLocalSpeech.isReady(app, MakoLocalModels.POCKET)),
-        )
-    }
-
-    private fun clone(args: OffloadArgs, req: NativeOffloadRequest): NativeOffloadResult {
-        val path = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "pocket-tts clone: missing <audio file>\n$HELP")
-        val name = args.get("name") ?: return NativeOffloadResult(2, "pocket-tts clone: missing --name\n$HELP")
-        val key = MakoLocalModels.voiceKey(name)
-            ?: return err(args, "bad_name", "Use letters, digits, - or _ for the name, and not one of the bundled voices (bria, loona, hibiki).")
-        val f = host(path, req)?.takeIf { it.isFile } ?: return err(args, "bad_path", "Cannot read $path.")
-        val (samples, rate) = MakoAudioDecode.decode(app, Uri.fromFile(f)) ?: return err(args, "bad_audio", "Cannot read $path as audio.")
-        if (samples.size < rate * 3) return err(args, "too_short", "The sample is shorter than 3 seconds. 10 to 20 seconds of clear speech works best.")
-        val stored = MakoLocalSpeech.saveVoice(app, key, samples, rate, use = args.hasFlag("use"))
-            ?: return err(args, "bad_name", "Cannot use that name.")
-        val seconds = minOf(samples.size.toDouble() / rate, MakoLocalModels.SAMPLE_MAX_SECONDS.toDouble())
-        return ok(
-            args,
-            JSONObject()
-                .put("ok", true)
-                .put("name", stored)
-                .put("seconds", Math.round(seconds * 10) / 10.0)
-                .put("current", args.hasFlag("use"))
-                .put("note", "Speak with it: pocket-tts speak \"...\" --voice $stored"),
-        )
+        return ok(args, JSONObject().put("voices", list).put("current", current ?: JSONObject.NULL))
     }
 
     private fun use(args: OffloadArgs): NativeOffloadResult {
-        val name = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "pocket-tts use: missing <name>\n$HELP")
-        val key = MakoLocalModels.POCKET_VOICES.firstOrNull { it.first == name }?.first ?: MakoLocalModels.voiceKey(name)
-        if (key == null || MakoLocalSpeech.voiceFile(app, key) == null) {
-            return err(args, "unknown_voice", "There is no voice called $name. `pocket-tts voices` lists them.")
+        val name = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "piper use: missing NAME\n$HELP")
+        val key = voiceNamed(name) ?: return err(args, "unknown_voice", "There is no voice called $name. `piper voices` lists them.")
+        if (!MakoLocalSpeech.useVoice(app, key)) return err(args, "not_ready", "The app is still starting; try again in a moment.")
+        return ok(args, JSONObject().put("ok", true).put("current", key).put("title", MakoLocalSpeech.title(app, key)))
+    }
+
+    private fun add(args: OffloadArgs, req: NativeOffloadRequest): NativeOffloadResult {
+        val path = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "piper add: missing <voice.onnx>\n$HELP")
+        val name = args.get("name") ?: return NativeOffloadResult(2, "piper add: missing --name\n$HELP")
+        if (MakoLocalModels.voiceKey(name) == null) return err(args, "bad_name", "Use letters or digits in the name.")
+        val model = host(path, req)?.takeIf { it.isFile } ?: return err(args, "bad_path", "Cannot read $path.")
+        val configPath = args.get("config") ?: "$path.json"
+        val config = host(configPath, req)?.takeIf { it.isFile }
+            ?: return err(args, "no_config", "Cannot read $configPath. Give the voice's .onnx.json with --config.")
+        val key = try {
+            model.inputStream().use { MakoLocalSpeech.addVoice(app, name, it, config.readText()) }
+        } catch (e: IllegalArgumentException) {
+            return err(args, "bad_voice", e.message ?: "This is not a Piper voice that works here.")
         }
-        MakoLocalSpeech.setVoice(app, key)
-        if (args.hasFlag("pick")) {
-            (app as? com.openminis.app.MinisApp)?.providerRepositoryOrNull?.voiceOutputOverrideEntryId =
-                MakoLocalModels.pickId(MakoLocalModels.POCKET)
-        }
-        val readsAloud = MakoLocalSpeech.effectiveTts(app) == MakoLocalModels.POCKET
-        val body = JSONObject().put("ok", true).put("current", key).put("read_aloud_uses_pocket", readsAloud)
-        if (!readsAloud) body.put("note", "Replies are read by another model. Add --pick, or pick Pocket TTS on Settings → Models → Text to speech, to hear this voice there.")
-        return ok(args, body)
+        if (args.hasFlag("use")) MakoLocalSpeech.useVoice(app, key)
+        return ok(
+            args,
+            JSONObject().put("ok", true).put("name", key).put("title", MakoLocalSpeech.title(app, key))
+                .put("bytes", MakoLocalSpeech.voiceBytes(app, key)).put("current", MakoLocalSpeech.effectiveVoice(app) ?: JSONObject.NULL),
+        )
     }
 
     private fun delete(args: OffloadArgs): NativeOffloadResult {
-        val name = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "pocket-tts delete: missing <name>\n$HELP")
-        if (MakoLocalModels.POCKET_VOICES.any { it.first == name }) return err(args, "bundled", "$name comes with the model and stays.")
-        if (!MakoLocalSpeech.deleteVoice(app, name)) return err(args, "unknown_voice", "There is no saved voice called $name.")
-        return ok(args, JSONObject().put("ok", true).put("deleted", name).put("current", MakoLocalSpeech.voice(app)))
+        val name = args.positional.getOrNull(1) ?: return NativeOffloadResult(2, "piper delete: missing NAME\n$HELP")
+        val key = voiceNamed(name) ?: return err(args, "unknown_voice", "There is no voice called $name.")
+        MakoLocalSpeech.deleteVoice(app, key)
+        return ok(args, JSONObject().put("ok", true).put("deleted", key).put("current", MakoLocalSpeech.effectiveVoice(app) ?: JSONObject.NULL))
     }
 
-    private fun status(args: OffloadArgs): NativeOffloadResult =
-        ok(args, statusJson(app, MakoLocalModels.POCKET).put("voice", MakoLocalSpeech.voice(app))
-            .put("voices", MakoLocalSpeech.allVoices(app).size)
-            .put("read_aloud_uses_pocket", MakoLocalSpeech.effectiveTts(app) == MakoLocalModels.POCKET)
-            .put(
-                "read_replies",
-                com.openminis.app.speech.VoiceOutputState.isEnabled.value && !com.openminis.app.speech.VoiceOutputState.isMuted.value,
-            ))
-
-    private fun download(args: OffloadArgs): NativeOffloadResult {
-        val coming = MakoLocalSpeech.startDownload(app, MakoLocalModels.POCKET)
+    private fun status(args: OffloadArgs): NativeOffloadResult {
+        val current = MakoLocalSpeech.effectiveVoice(app)
         return ok(
             args,
-            statusJson(app, MakoLocalModels.POCKET).put("ok", true).put("started", coming)
-                .put("note", if (coming) "Downloading in the background. Check with pocket-tts status." else "Already on the phone."),
+            JSONObject()
+                .put("voices", MakoLocalSpeech.voices(app).size)
+                .put("current", current ?: JSONObject.NULL)
+                .put("current_title", current?.let { MakoLocalSpeech.title(app, it) } ?: JSONObject.NULL)
+                .put("read_aloud_uses_piper", current != null)
+                .put("problem", MakoLocalSpeech.ttsNotReady(app) ?: JSONObject.NULL)
+                .put(
+                    "read_replies",
+                    com.openminis.app.speech.VoiceOutputState.isEnabled.value && !com.openminis.app.speech.VoiceOutputState.isMuted.value,
+                ),
         )
     }
 
@@ -324,29 +297,26 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
         internal fun err(args: OffloadArgs, code: String, message: String) =
             NativeOffloadResult(1, OffloadOutput.formatBody(JSONObject().put("error", code).put("message", message).toString(2), args) + "\n")
 
-        private const val HELP = """pocket-tts: text to speech on the phone with Kyutai Pocket TTS (offline, English).
+        private const val HELP = """piper: text to speech on the phone with the person's Piper voices (offline, English).
 
-  pocket-tts speak <text> [--voice NAME|FILE] [--out FILE.wav] [--wait] [--no-keep]
+  piper speak <text> [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
       Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
       Kept copies are removed after a week. Speaking aloud makes Read replies skip your
       written reply for this turn, so the same words are not said twice.
-      --text-file FILE reads the text from a file. --voice FILE copies the voice of any audio
-      sample (mp3, m4a, wav, ...) for this one call.
-  pocket-tts stop                         stop speaking
-  pocket-tts voices                       the bundled and saved voices, and the current one
-  pocket-tts clone <audio> --name NAME [--use]
-      Keep a new voice from a sample (its first 20 seconds; 10 to 20 s of clear speech works
-      best). --use also makes it the voice replies are read in.
-  pocket-tts use NAME [--pick]            the voice replies are read in; --pick also makes
-                                          Pocket TTS the Text to speech model
-  pocket-tts delete NAME                  remove a saved voice
-  pocket-tts status                       downloaded or not, the voice, whether read-aloud uses it,
-                                          whether Read replies is on (read_replies)
-  pocket-tts download                     download the model (about 98 MB) in the background
+      --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower.
+  piper stop                              stop speaking
+  piper voices                            the voices on the phone and the one in use
+  piper use NAME                          the voice replies are read in (the Text to speech pick)
+  piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]
+      Add a voice from the two files Piper's training writes (--config defaults to the .onnx
+      path with .json added). English voices only. --use also makes it the voice in use.
+  piper delete NAME                       remove a voice
+  piper status                            the voice in use, whether Read replies is on
+                                          (read_replies), and what is missing if anything
 
-Only copy a voice the user owns or has permission to use.
+Voices are trained ahead of time with Piper's own tools; nothing is cloned on the phone.
 """
     }
 }

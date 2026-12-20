@@ -32,9 +32,8 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
     val tick by io.github.nanomuse.speech.MakoLocalSpeech.voiceTick.collectAsState()
     val localStates by io.github.nanomuse.speech.MakoLocalSpeech.states.collectAsState()
     val localAsr = remember(config, localStates) { io.github.nanomuse.speech.MakoLocalSpeech.effectiveAsr(context) }
-    val localTts = remember(config, localStates) { io.github.nanomuse.speech.MakoLocalSpeech.effectiveTts(context) }
+    val localTts = remember(config, tick) { io.github.nanomuse.speech.MakoLocalSpeech.effectiveVoice(context) }
     val systemOn = io.github.nanomuse.MakoMuse.SYSTEM_SPEECH
-    val localVoice = remember(tick) { localVoiceName(context) }
     val inputLabel = when {
         localAsr != null -> stringResource(R.string.mk_local_moonshine) + " · " + stringResource(R.string.mk_local_on_phone)
         input == null -> null
@@ -45,7 +44,9 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
     }
     val output = remember(config) { runCatching { repo.resolveVoiceOutputChoice() }.getOrNull() }
     val outputLabel = when {
-        localTts != null -> stringResource(R.string.mk_local_pocket) + " · " + localVoice
+        localTts != null -> stringResource(R.string.mk_piper) + " · " + remember(tick, localTts) {
+            io.github.nanomuse.speech.MakoLocalSpeech.title(context, localTts)
+        }
         output == null -> null
         output.entry != null -> output.entry.let { (inst, entry) ->
             val voice = io.github.nanomuse.media.MakoOpenRouterSpeech.voicesOf(entry.baseModel.id).takeIf { it.isNotEmpty() }
@@ -80,6 +81,3 @@ fun MakoVoiceRows(repo: ProviderRepository, onPick: (output: Boolean) -> Unit) {
     }
 }
 
-/** The chosen Pocket voice as shown. */
-internal fun localVoiceName(context: android.content.Context): String =
-    io.github.nanomuse.speech.MakoLocalModels.voiceTitle(io.github.nanomuse.speech.MakoLocalSpeech.voice(context))

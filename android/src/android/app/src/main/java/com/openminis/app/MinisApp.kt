@@ -550,12 +550,12 @@ class MinisApp : Application(), ImageLoaderFactory {
         NativeOffloadServer.register("android-photos", PhotosOffloadHandler(this))
         NativeOffloadServer.register("android-player", PlayerOffloadHandler())
         // makoMuse: the phone's own speech engines are off; the agent speaks and listens through
-        // the models on the phone instead (pocket-tts, moonshine).
+        // the models on the phone instead (piper, moonshine).
         if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH) {
             NativeOffloadServer.register("android-speak", SpeakOffloadHandler(this))
             NativeOffloadServer.register("android-speech", SpeechOffloadHandler(this))
         }
-        NativeOffloadServer.register("pocket-tts", io.github.nanomuse.speech.PocketTtsOffloadHandler(this))
+        NativeOffloadServer.register("piper", io.github.nanomuse.speech.PiperOffloadHandler(this))
         NativeOffloadServer.register("moonshine", io.github.nanomuse.speech.MoonshineOffloadHandler(this))
         // makoMuse: mako-clips, the agent's view of its face's clip library
         NativeOffloadServer.register("mako-clips", io.github.nanomuse.avatar.MakoClipsOffloadHandler())
@@ -691,7 +691,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         io.github.nanomuse.sync.MakoClipsSync.init(this) // makoMuse: its backup on the relay
         io.github.nanomuse.sync.MakoVoicesSync.init(this) // makoMuse: saved voices on the relay
         io.github.nanomuse.ui.chat.MakoChatAudio.init(this) // makoMuse: audio focus, pauses in the background
-        Thread({ runCatching { io.github.nanomuse.speech.MakoKeptSpeech.sweep(this) } }, "mako-kept-speech").start() // makoMuse: spoken lines go after a week
+        Thread({
+            runCatching { io.github.nanomuse.speech.MakoKeptSpeech.sweep(this) } // spoken lines go after a week
+            runCatching { io.github.nanomuse.speech.MakoLocalSpeech.removeOldPocket(this) } // Pocket TTS is gone
+        }, "mako-kept-speech").start() // makoMuse
         io.github.nanomuse.account.AccountData.init(this) // nanoMuse: whose chat is whose (contract C12)
         io.github.nanomuse.sync.ConversationSync.init(this) // nanoMuse: the conversations, the same on every device
         io.github.nanomuse.avatar.AvatarStudio.init(this) // nanoMuse: the feed's files and its built-in routine

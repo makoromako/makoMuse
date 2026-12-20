@@ -11,8 +11,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsPocketModelConfig
-import com.k2fsa.sherpa.onnx.WaveReader
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import io.github.nanomuse.speech.MakoLocalModels.Model
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,17 +36,19 @@ import java.util.concurrent.TimeUnit
 /**
  * makoMuse: speech to text and text to speech on the phone, through sherpa-onnx.
  *
- * The models are not in the APK: each is downloaded once, from sherpa-onnx's releases, when it
- * is picked on Settings → Models, checked against its SHA-256 and unpacked into the app's files
- * (`files/mako_speech`). Uninstalling the app removes them. Moonshine turns the voice panel's
- * recordings into text; Pocket TTS reads replies aloud in the voice of a short sample (one of
- * the three that come with it, or one you record or pick).
+ * Moonshine turns the voice panel's recordings into text. It is not in the APK: it is downloaded
+ * once, from sherpa-onnx's releases, when it is picked on Settings → Models, checked against its
+ * SHA-256 and unpacked into the app's files (`files/mako_speech`).
+ *
+ * Replies are read aloud by Piper voices the person adds (`files/mako_piper/<name>`): the
+ * `.onnx` and `.onnx.json` Piper's training writes, made ready for sherpa-onnx when added
+ * ([MakoPiper]) and spoken through eSpeak NG's phonemes ([MakoEspeak]). Each voice is one
+ * choice in the Text to speech picker. Uninstalling the app removes the files.
  */
 object MakoLocalSpeech {
 
     private const val TAG = "MakoLocalSpeech"
     private const val PREFS = "mako_local_speech"
-    private const val KEY_VOICE = "pocket_voice"
 
     sealed interface State {
         data object Missing : State
@@ -62,7 +63,7 @@ object MakoLocalSpeech {
     private val _states = MutableStateFlow<Map<String, State>>(emptyMap())
     val states: StateFlow<Map<String, State>> = _states.asStateFlow()
 
-    /** Bumps when the Pocket voice or its sample changes, so screens can redraw. */
+    /** Bumps when a Piper voice is added, removed or replaced, so screens can redraw. */
     private val _voiceTick = MutableStateFlow(0)
     val voiceTick: StateFlow<Int> = _voiceTick.asStateFlow()
 
@@ -219,10 +220,9 @@ object MakoLocalSpeech {
         MakoLocalModels.modelOfPick(runCatching { repo(context)?.voiceInputOverrideEntryId }.getOrNull())
             ?.takeIf { it.kind == MakoLocalModels.Kind.ASR }
 
-    /** The on-phone model picked for text to speech, downloaded or not. */
-    fun pickedTts(context: Context): Model? =
-        MakoLocalModels.modelOfPick(runCatching { repo(context)?.voiceOutputOverrideEntryId }.getOrNull())
-            ?.takeIf { it.kind == MakoLocalModels.Kind.TTS }
+    /** The Piper voice picked for text to speech, on the phone or not. */
+    fun pickedVoice(context: Context): String? =
+        MakoPiper.keyOfPick(runCatching { repo(context)?.voiceOutputOverrideEntryId }.getOrNull())
 
     /** Whether a provider model would serve speech to text (or text to speech, [output]). */
     private fun providerServes(context: Context, output: Boolean): Boolean {
@@ -244,12 +244,15 @@ object MakoLocalSpeech {
         return MakoLocalModels.MOONSHINE.takeIf { isReady(context, it) }
     }
 
-    /** As [effectiveAsr], for text to speech and Pocket TTS. */
-    fun effectiveTts(context: Context): Model? {
-        pickedTts(context)?.let { return it }
+    /**
+     * The Piper voice that reads replies now: the one picked, or, when nothing else can (no
+     * provider model), the first voice on the phone. Null: a provider model serves, or nothing can.
+     */
+    fun effectiveVoice(context: Context): String? {
+        pickedVoice(context)?.let { return it }
         if (repo(context) == null) return null
         if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || providerServes(context, true)) return null
-        return MakoLocalModels.POCKET.takeIf { isReady(context, it) }
+        return voices(context).firstOrNull()
     }
 
     /** Why speech to text cannot run now, or null when it can. */
@@ -261,15 +264,17 @@ object MakoLocalSpeech {
 
     /** Why text to speech cannot run now, or null when it can. */
     fun ttsNotReady(context: Context): String? {
-        effectiveTts(context)?.let { return if (isReady(context, it)) null else TTS_MISSING }
+        effectiveVoice(context)?.let { return if (hasVoice(context, it)) null else voiceMissing(it) }
         if (io.github.nanomuse.MakoMuse.SYSTEM_SPEECH || repo(context) == null || providerServes(context, true)) return null
         return TTS_NONE
     }
 
+    private fun voiceMissing(key: String) =
+        "The voice \"${MakoLocalModels.voiceTitle(key)}\" is not on this phone. Add it again, or pick another, on Settings → Models → Text to speech."
+
     private const val ASR_MISSING = "Moonshine is not downloaded yet. Open Settings → Models → Speech to text to download it."
-    private const val TTS_MISSING = "Pocket TTS is not downloaded yet. Open Settings → Models → Text to speech to download it."
     private const val ASR_NONE = "No speech to text model. Download Moonshine, or pick a model, on Settings → Models → Speech to text."
-    private const val TTS_NONE = "No text to speech model. Download Pocket TTS, or pick a model, on Settings → Models → Text to speech."
+    private const val TTS_NONE = "No text to speech voice. Add a Piper voice, or pick a model, on Settings → Models → Text to speech."
 
     // ── engines ────────────────────────────────────────────────────────────────────────────
 
@@ -277,7 +282,8 @@ object MakoLocalSpeech {
     private val ttsLock = Any()
     private var recognizer: OfflineRecognizer? = null
     private var tts: OfflineTts? = null
-    private var reference: Pair<String, com.k2fsa.sherpa.onnx.WaveData>? = null
+    private var ttsVoice: String? = null
+    private var ttsConfig: MakoPiper.Config? = null
 
     private fun threads(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
 
@@ -287,13 +293,24 @@ object MakoLocalSpeech {
     private fun releaseFor(m: Model) {
         when (m.kind) {
             MakoLocalModels.Kind.ASR -> synchronized(asrLock) { recognizer?.release(); recognizer = null }
-            MakoLocalModels.Kind.TTS -> synchronized(ttsLock) { tts?.release(); tts = null; reference = null }
+            MakoLocalModels.Kind.TTS -> releaseVoice()
+        }
+    }
+
+    /** Lets go of the Piper voice in memory; it loads again on next use. */
+    fun releaseVoice() {
+        synchronized(ttsLock) {
+            tts?.release()
+            tts = null
+            ttsVoice = null
+            ttsConfig = null
         }
     }
 
     /** Lets go of both engines (their memory comes back); they load again on next use. */
     fun releaseEngines() {
         MakoLocalModels.ALL.forEach { releaseFor(it) }
+        releaseVoice()
     }
 
     /**
@@ -340,159 +357,208 @@ object MakoLocalSpeech {
     }
 
     /**
-     * [text] spoken by Pocket TTS as a 16-bit WAV. Blocking. The voice is [voiceFile] when given
-     * (any 16-bit WAV, copied for this call), else the saved or bundled voice [voiceName], else the
-     * chosen one.
+     * [text] spoken by Piper voice [voiceKey] (default: the one that reads replies) as a 16-bit
+     * WAV. [speed] above 1 is faster. Blocking: call it off the main thread.
      */
-    fun synthesize(context: Context, text: String, voiceName: String? = null, voiceFile: File? = null): ByteArray {
-        val m = MakoLocalModels.POCKET
-        if (!isReady(context, m)) error(TTS_MISSING)
+    fun synthesize(context: Context, text: String, voiceKey: String? = null, speed: Float = 1f): ByteArray {
+        val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
+        if (!hasVoice(context, key)) error(voiceMissing(key))
         synchronized(ttsLock) {
+            if (ttsVoice != key) {
+                tts?.release()
+                tts = null
+                ttsVoice = null
+                ttsConfig = null
+            }
+            val config = ttsConfig ?: MakoPiper.parseConfig(File(voiceDir(context, key), VOICE_JSON).readText()).also { ttsConfig = it }
             val engine = tts ?: run {
-                val dir = dirOf(context, m).absolutePath
+                val dir = voiceDir(context, key).absolutePath
                 OfflineTts(
                     config = OfflineTtsConfig(
                         model = OfflineTtsModelConfig(
-                            pocket = OfflineTtsPocketModelConfig(
-                                lmFlow = "$dir/lm_flow.int8.onnx",
-                                lmMain = "$dir/lm_main.int8.onnx",
-                                encoder = "$dir/encoder.onnx",
-                                decoder = "$dir/decoder.int8.onnx",
-                                textConditioner = "$dir/text_conditioner.onnx",
-                                vocabJson = "$dir/vocab.json",
-                                tokenScoresJson = "$dir/token_scores.json",
+                            vits = OfflineTtsVitsModelConfig(
+                                model = "$dir/$VOICE_MODEL",
+                                tokens = "$dir/$VOICE_TOKENS",
+                                noiseScale = config.noiseScale,
+                                noiseScaleW = config.noiseW,
+                                lengthScale = config.lengthScale,
                             ),
                             numThreads = threads(),
                         ),
                     ),
-                ).also { tts = it }
+                ).also { tts = it; ttsVoice = key }
             }
-            val name = voiceName ?: voice(context)
-            val ref = referenceWave(context, voiceFile ?: voiceFile(context, name) ?: error("there is no voice called $name"))
+            val phonemes = MakoPiper.codepoints(
+                MakoEspeak.clauses(context, config.espeakVoice, text),
+                MakoPiper.knownCodepoints(config),
+            )
+            if (phonemes.isEmpty()) error("there is nothing to say in that text")
             val audio = engine.generateWithConfig(
                 text,
-                GenerationConfig(
-                    referenceAudio = ref.samples,
-                    referenceSampleRate = ref.sampleRate,
-                    numSteps = 5,
-                    extra = mapOf("temperature" to "0.7", "chunk_size" to "15"),
-                ),
+                GenerationConfig(sid = 0, speed = speed.coerceIn(0.5f, 2f), phonemeCodepoints = phonemes),
             )
-            if (audio.samples.isEmpty()) error("Pocket TTS made no audio")
+            if (audio.samples.isEmpty()) error("the voice made no audio")
             return MakoLocalModels.wav16(audio.samples, audio.sampleRate)
         }
     }
 
-    // ── Pocket voices ──────────────────────────────────────────────────────────────────────
+    // ── Piper voices ───────────────────────────────────────────────────────────────────────
 
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    const val VOICE_MODEL = "model.onnx"
+    const val VOICE_TOKENS = "tokens.txt"
+    const val VOICE_JSON = "voice.onnx.json"
+    const val VOICE_TITLE = "title.txt"
 
-    /** Saved voices, one 16-bit WAV per name, kept apart from the model so removing it keeps them. */
-    fun voicesDir(context: Context): File =
-        File(context.applicationContext.filesDir, "mako_voices").apply { migrateOldSample(context, this) }
-
-    /** The first build kept one sample in files/mako_voice_sample.wav; it becomes "my-voice". */
-    private fun migrateOldSample(context: Context, dir: File) {
-        val old = File(context.applicationContext.filesDir, "mako_voice_sample.wav")
-        if (!old.isFile) return
-        dir.mkdirs()
-        old.renameTo(File(dir, "${MakoLocalModels.MY_VOICE}.wav"))
-        if (prefs(context).getString(KEY_VOICE, null) == "sample") prefs(context).edit().putString(KEY_VOICE, MakoLocalModels.MY_VOICE).apply()
-    }
-
-    /** Names of the saved voices, sorted. */
-    fun savedVoices(context: Context): List<String> =
-        voicesDir(context).listFiles { f -> f.isFile && f.name.endsWith(".wav") }
-            ?.map { it.name.removeSuffix(".wav") }?.sorted().orEmpty()
-
-    /** Every voice: the bundled ones (when the model is downloaded) and the saved ones. */
-    fun allVoices(context: Context): List<String> {
-        val bundled = if (isReady(context, MakoLocalModels.POCKET)) MakoLocalModels.POCKET_VOICES.map { it.first } else emptyList()
-        return bundled + savedVoices(context)
-    }
-
-    /** The file for voice [name], or null when there is no such voice. */
-    fun voiceFile(context: Context, name: String): File? {
-        MakoLocalModels.POCKET_VOICES.firstOrNull { it.first == name }?.let { (_, rel) ->
-            return File(dirOf(context, MakoLocalModels.POCKET), rel).takeIf { it.isFile }
-        }
-        val key = MakoLocalModels.voiceKey(name) ?: return null
-        return File(voicesDir(context), "$key.wav").takeIf { it.isFile }
-    }
-
-    /** The voice replies are read in. */
-    fun voice(context: Context): String {
-        val v = prefs(context).getString(KEY_VOICE, null) ?: return MakoLocalModels.DEFAULT_VOICE
-        val saved = MakoLocalModels.POCKET_VOICES.none { it.first == v }
-        if (saved && voiceFile(context, v) == null) return MakoLocalModels.DEFAULT_VOICE
-        return v
-    }
-
-    fun setVoice(context: Context, name: String) {
-        prefs(context).edit().putString(KEY_VOICE, name).apply()
-        synchronized(ttsLock) { reference = null }
-        _voiceTick.value++
-        onVoicesChanged?.invoke()
-    }
-
-    /** Called after a saved voice or the voice in use changes here (the relay backup listens). */
+    /** Called after a voice is added or removed here (the relay backup listens). */
     @Volatile var onVoicesChanged: (() -> Unit)? = null
 
-    /** The voice in use as stored, bundled or saved, or null when none was picked. */
-    fun pickedVoice(context: Context): String? = prefs(context).getString(KEY_VOICE, null)
+    fun voicesRoot(context: Context): File = File((context.applicationContext ?: context).filesDir, "mako_piper")
+    fun voiceDir(context: Context, key: String): File = File(voicesRoot(context), key)
+
+    /** Whether voice [key] is on the phone with every file it needs. */
+    fun hasVoice(context: Context, key: String): Boolean =
+        MakoLocalModels.voiceKey(key) == key && listOf(VOICE_MODEL, VOICE_TOKENS, VOICE_JSON).all { File(voiceDir(context, key), it).isFile }
+
+    /** The voices on the phone, sorted by name. */
+    fun voices(context: Context): List<String> =
+        voicesRoot(context).listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
+            ?.map { it.name }?.filter { hasVoice(context, it) }?.sortedBy { title(context, it).lowercase() }.orEmpty()
+
+    /** Voice [key]'s name as it was given when added. */
+    fun title(context: Context, key: String): String =
+        runCatching { File(voiceDir(context, key), VOICE_TITLE).readText().trim() }.getOrNull()?.ifBlank { null }
+            ?: MakoLocalModels.voiceTitle(key)
+
+    /** Bytes voice [key] takes on the phone. */
+    fun voiceBytes(context: Context, key: String): Long =
+        voiceDir(context, key).walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     /**
-     * For the relay backup: [tmp] becomes saved voice [key], or the saved voice [key] is
-     * removed when [tmp] is null. No change is reported back to the backup.
+     * Adds a Piper voice called [title] from its model ([model], the `.onnx` as written by Piper)
+     * and its config ([configJson], the `.onnx.json`). The model gets sherpa-onnx's metadata
+     * unless it has it, and a `tokens.txt` is made from the config. A voice of the same name is
+     * replaced. Answers the stored name. Throws [IllegalArgumentException] for a voice that
+     * cannot work here (another phoneme type, a language eSpeak NG here does not carry).
+     * Blocking.
      */
-    internal fun replaceSavedVoice(context: Context, key: String, tmp: File?): Boolean {
-        if (MakoLocalModels.voiceKey(key) != key) return false
-        val dst = File(voicesDir(context).apply { mkdirs() }, "$key.wav")
-        val ok = if (tmp == null) dst.delete() else (tmp.renameTo(dst) || runCatching { tmp.copyTo(dst, overwrite = true); tmp.delete(); true }.getOrDefault(false))
-        synchronized(ttsLock) { reference = null }
+    fun addVoice(context: Context, title: String, model: java.io.InputStream, configJson: String): String {
+        val key = MakoLocalModels.voiceKey(title) ?: throw IllegalArgumentException("give the voice a name")
+        val config = MakoPiper.parseConfig(configJson)
+        require(MakoEspeak.hasVoice(context, config.espeakVoice)) {
+            "this voice speaks ${config.language} (eSpeak voice \"${config.espeakVoice}\"); this build carries English only"
+        }
+        val root = voicesRoot(context).apply { mkdirs() }
+        val tmp = File(root, ".add-$key").apply { deleteRecursively(); mkdirs() }
+        try {
+            val onnx = File(tmp, VOICE_MODEL)
+            onnx.outputStream().use { out -> model.copyTo(out, 256 * 1024) }
+            require(onnx.length() > 1_000_000) { "the .onnx file is too small to be a Piper voice" }
+            val tail = java.io.RandomAccessFile(onnx, "r").use { f ->
+                val n = minOf(f.length(), 64L * 1024).toInt()
+                f.seek(f.length() - n)
+                ByteArray(n).also { f.readFully(it) }
+            }
+            if (!MakoPiper.hasMetadata(tail)) {
+                java.io.FileOutputStream(onnx, true).use { it.write(MakoPiper.metadataBytes(MakoPiper.metadataFor(config))) }
+            }
+            File(tmp, VOICE_TOKENS).writeText(MakoPiper.tokensTxt(config))
+            File(tmp, VOICE_JSON).writeText(configJson)
+            File(tmp, VOICE_TITLE).writeText(title.trim().take(60))
+            installVoiceDir(context, key, tmp)
+        } finally {
+            tmp.deleteRecursively()
+        }
         _voiceTick.value++
-        return ok
-    }
-
-    /** For the relay backup: the voice in use, without reporting it back. */
-    internal fun pickVoiceQuietly(context: Context, name: String) {
-        prefs(context).edit().putString(KEY_VOICE, name).apply()
-        synchronized(ttsLock) { reference = null }
-        _voiceTick.value++
-    }
-
-    /**
-     * Keeps [samples] (at most [MakoLocalModels.SAMPLE_MAX_SECONDS]) as voice [name] and, when
-     * [use], makes it the voice replies are read in. Answers the stored name, or null when the
-     * name cannot be used.
-     */
-    fun saveVoice(context: Context, name: String, samples: FloatArray, sampleRate: Int, use: Boolean = true): String? {
-        val key = MakoLocalModels.voiceKey(name) ?: return null
-        val max = MakoLocalModels.SAMPLE_MAX_SECONDS * sampleRate
-        val kept = if (samples.size > max) samples.copyOf(max) else samples
-        File(voicesDir(context).apply { mkdirs() }, "$key.wav").writeBytes(MakoLocalModels.wav16(kept, sampleRate))
-        synchronized(ttsLock) { reference = null }
-        if (use) setVoice(context, key) else { _voiceTick.value++; onVoicesChanged?.invoke() }
+        onVoicesChanged?.invoke()
         return key
     }
 
-    /** Removes saved voice [name]; answers false when there is none (bundled voices stay). */
-    fun deleteVoice(context: Context, name: String): Boolean {
-        val key = MakoLocalModels.voiceKey(name) ?: return false
-        val gone = File(voicesDir(context), "$key.wav").delete()
-        if (gone && prefs(context).getString(KEY_VOICE, null) == key) setVoice(context, MakoLocalModels.DEFAULT_VOICE)
-        else { _voiceTick.value++; if (gone) onVoicesChanged?.invoke() }
-        return gone
+    /** Puts a ready voice folder in place as [key], letting go of it in memory first. */
+    private fun installVoiceDir(context: Context, key: String, ready: File) {
+        val dst = voiceDir(context, key)
+        synchronized(ttsLock) {
+            if (ttsVoice == key) {
+                tts?.release()
+                tts = null
+                ttsVoice = null
+                ttsConfig = null
+            }
+            dst.deleteRecursively()
+            check(ready.renameTo(dst)) { "could not put the voice in place" }
+        }
     }
 
-    private fun referenceWave(context: Context, file: File?): com.k2fsa.sherpa.onnx.WaveData {
-        val f = file ?: voiceFile(context, MakoLocalModels.DEFAULT_VOICE) ?: error("no voice sample to speak with")
-        val key = f.absolutePath + ":" + f.lastModified()
-        reference?.let { (k, w) -> if (k == key) return w }
-        val wave = MakoLocalModels.pcm16Of(f.readBytes())?.let { (samples, rate) -> com.k2fsa.sherpa.onnx.WaveData(samples, rate) }
-            ?: WaveReader.readWave(f.absolutePath)
-        reference = key to wave
-        return wave
+    /** Removes voice [key]; answers false when there is none. A pick of it goes back to Automatic. */
+    fun deleteVoice(context: Context, key: String): Boolean {
+        if (MakoLocalModels.voiceKey(key) != key || !voiceDir(context, key).isDirectory) return false
+        synchronized(ttsLock) {
+            if (ttsVoice == key) {
+                tts?.release()
+                tts = null
+                ttsVoice = null
+                ttsConfig = null
+            }
+            voiceDir(context, key).deleteRecursively()
+        }
+        repo(context)?.let { r -> if (MakoPiper.keyOfPick(r.voiceOutputOverrideEntryId) == key) r.voiceOutputOverrideEntryId = null }
+        _voiceTick.value++
+        onVoicesChanged?.invoke()
+        return true
     }
+
+    /** Makes voice [key] the Text to speech pick. */
+    fun useVoice(context: Context, key: String): Boolean {
+        if (!hasVoice(context, key)) return false
+        val r = repo(context) ?: return false
+        r.voiceOutputOverrideEntryId = MakoPiper.pickId(key)
+        _voiceTick.value++
+        return true
+    }
+
+    /**
+     * For the relay backup: a voice from its stored files, or voice [key] removed when [model]
+     * is null. No change is reported back to the backup.
+     */
+    internal fun restoreVoice(context: Context, key: String, title: String?, model: File?, configJson: String?): Boolean {
+        if (MakoLocalModels.voiceKey(key) != key) return false
+        if (model == null || configJson == null) {
+            synchronized(ttsLock) {
+                if (ttsVoice == key) { tts?.release(); tts = null; ttsVoice = null; ttsConfig = null }
+                voiceDir(context, key).deleteRecursively()
+            }
+            _voiceTick.value++
+            return true
+        }
+        val config = runCatching { MakoPiper.parseConfig(configJson) }.getOrNull() ?: return false
+        val root = voicesRoot(context).apply { mkdirs() }
+        val tmp = File(root, ".restore-$key").apply { deleteRecursively(); mkdirs() }
+        return try {
+            val onnx = File(tmp, VOICE_MODEL)
+            if (!model.renameTo(onnx)) model.copyTo(onnx, overwrite = true)
+            File(tmp, VOICE_TOKENS).writeText(MakoPiper.tokensTxt(config))
+            File(tmp, VOICE_JSON).writeText(configJson)
+            File(tmp, VOICE_TITLE).writeText((title ?: MakoLocalModels.voiceTitle(key)).take(60))
+            installVoiceDir(context, key, tmp)
+            _voiceTick.value++
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "restore voice $key failed: ${e.message}")
+            false
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    /** Removes what Pocket TTS, gone since, left on the phone: its model, saved samples and setting. */
+    fun removeOldPocket(context: Context) {
+        val app = context.applicationContext ?: context
+        File(root(app), MakoLocalModels.OLD_POCKET_DIR).deleteRecursively()
+        File(app.filesDir, "mako_voices").deleteRecursively()
+        File(app.filesDir, "mako_voice_sample.wav").delete()
+        prefs(app).edit().remove("pocket_voice").apply()
+        app.getSharedPreferences("mako_voices_sync", Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

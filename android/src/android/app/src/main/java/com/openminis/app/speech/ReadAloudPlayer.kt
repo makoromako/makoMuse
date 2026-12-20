@@ -326,18 +326,18 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     // -- internals --
 
     private suspend fun speakOne(text: String) {
-        // makoMuse: Pocket TTS picked on Settings → Models speaks on the phone. When it is not
-        // downloaded yet, or fails, the text falls through to the phone's own voice below.
-        val mkLocal = io.github.nanomuse.speech.MakoLocalSpeech.effectiveTts(appContext)
-        if (mkLocal != null && io.github.nanomuse.speech.MakoLocalSpeech.isReady(appContext, mkLocal)) {
+        // makoMuse: a Piper voice on the phone (picked on Settings → Models, or the first one when
+        // nothing else serves) reads the reply. When it fails, the text falls through below.
+        val mkVoice = io.github.nanomuse.speech.MakoLocalSpeech.effectiveVoice(appContext)
+        if (mkVoice != null && io.github.nanomuse.speech.MakoLocalSpeech.hasVoice(appContext, mkVoice)) {
             if (ownsCapsule()) {
-                VoiceOutputState.activeModelLabel.value = appContext.getString(R.string.mk_local_pocket)
+                VoiceOutputState.activeModelLabel.value = io.github.nanomuse.speech.MakoLocalSpeech.title(appContext, mkVoice)
                 VoiceOutputState.isSynthesizing.value = true
             }
             val wav = try {
                 withContext(Dispatchers.IO) {
-                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, text) }
-                        .onFailure { AppLogger.error(TAG, "Pocket TTS failed: $it") }
+                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, text, mkVoice) }
+                        .onFailure { AppLogger.error(TAG, "Piper voice failed: $it") }
                         .getOrNull()
                 }
             } finally {
