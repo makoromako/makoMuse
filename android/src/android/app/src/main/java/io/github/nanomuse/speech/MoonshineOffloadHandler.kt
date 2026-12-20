@@ -88,6 +88,7 @@ class MoonshineOffloadHandler(context: Context) : NativeOffloadHandler {
         var n = 0
         var heard = false
         var quietFrames = 0
+        MakoAudioGate.silenceForMic() // what the app is playing would be recorded too
         try {
             rec.startRecording()
             while (n < out.size) {

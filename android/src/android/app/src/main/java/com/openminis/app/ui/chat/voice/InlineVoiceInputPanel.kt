@@ -341,6 +341,7 @@ fun InlineVoiceInputPanel(
             ?.preferOffline = (choice.systemPreferOffline == true)
         captureBase = transcript
         transcribeError = null
+        io.github.nanomuse.speech.MakoAudioGate.silenceForMic() // makoMuse: a playing clip would be heard too
         SpeechRecognitionManager.startRecording(
             // [T-android-vad] Commit only on a FINAL result.
             //

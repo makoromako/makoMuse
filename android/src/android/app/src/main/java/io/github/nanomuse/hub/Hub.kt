@@ -108,6 +108,7 @@ object Hub {
                 io.github.nanomuse.sync.DocsSync.onFrame(app, frame)
                 io.github.nanomuse.sync.MakoLayoutSync.onDocsFrame(app, frame) // makoMuse: the model layout
                 io.github.nanomuse.sync.MakoClipsSync.onDocsFrame(app, frame) // makoMuse: the clip library
+                io.github.nanomuse.sync.MakoVoicesSync.onDocsFrame(app, frame) // makoMuse: saved voices
             },
             onProviders = { frame -> io.github.nanomuse.sync.ProviderSync.onFrame(app, frame) },
             onSync = { frame -> io.github.nanomuse.sync.ConversationSync.onFrame(app, frame) },

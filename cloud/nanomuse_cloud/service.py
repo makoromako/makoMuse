@@ -2435,6 +2435,8 @@ class Cloud:
         "mako_layout": 524_288,
         # makoMuse: the app's avatar clip library (conditions, clips by hash, shares), JSON
         "mako_clips": 131_072,
+        # makoMuse: the app's saved Pocket TTS voices (names, hashes, the voice replies are read in), JSON
+        "mako_voices": 65_536,
     }
     _DOC_SECRET_RE = re.compile(
         r"(?:"
@@ -3105,37 +3107,53 @@ class Cloud:
     # videos, backed up so a new install gets them back, so they are kept whether or not
     # the relay records turns (RECORD_TURNS=0 refuses PUT /v1/blobs) and never trimmed.
     MAKO_CLIPS_MAX = 500
+    # makoMuse: the app's saved Pocket TTS voices (short recordings), kept the same way
+    MAKO_VOICES_MAX = 200
 
     def put_mako_clip(self, caller: Caller, data: bytes, mime: str) -> dict:
         """One clip of the avatar library, stored once by its hash and readable by this
         account at GET /v1/blobs/{sha256} from now on."""
+        return self._put_mako_file(caller, data, mime, "video/", "mako", "a clip is a video (Content-Type video/*)")
+
+    def put_mako_voice(self, caller: Caller, data: bytes, mime: str) -> dict:
+        """One saved voice of the app's Pocket TTS, like a clip but audio."""
+        return self._put_mako_file(caller, data, mime, "audio/", "mako_voice", "a voice is a recording (Content-Type audio/*)")
+
+    def _put_mako_file(self, caller: Caller, data: bytes, mime: str, kind: str, owner: str, wrong_kind: str) -> dict:
         self._upload_allowed(caller)
         mime = (mime or "").split(";")[0].strip().lower()[:80]
-        if not mime.startswith("video/"):
-            raise CloudError(400, "bad_request", "a clip is a video (Content-Type video/*)")
+        if not mime.startswith(kind):
+            raise CloudError(400, "bad_request", wrong_kind)
         if not data:
             raise CloudError(400, "bad_request", "an empty file")
         if len(data) > self.s.blob_max_bytes:
-            raise CloudError(413, "too_large", f"a clip is at most {self.s.blob_max_bytes // (1024 * 1024)} MB")
+            raise CloudError(413, "too_large", f"a file is at most {self.s.blob_max_bytes // (1024 * 1024)} MB")
         sha = hashlib.sha256(data).hexdigest()
         if not self.db.blob_readable(caller.account_id, sha):
             self._room_for(caller, len(data))
         sha, new = self.media.put(data)
-        self.db.add_blob(sha, mime, len(data), caller.account_id, "mako")
+        self.db.add_blob(sha, mime, len(data), caller.account_id, owner)
         return {"sha256": sha, "bytes": len(data), "mime": mime, "known": not new}
 
     def keep_mako_clips(self, caller: Caller, shas: object) -> dict:
         """The library's clips are exactly ``shas`` from now on: a clip no longer listed
         loses its place (its file goes with the next sweep once nothing else names it)."""
+        return self._keep_mako_files(caller, shas, "mako", self.MAKO_CLIPS_MAX, "clips")
+
+    def keep_mako_voices(self, caller: Caller, shas: object) -> dict:
+        """The saved voices are exactly ``shas`` from now on, as for clips."""
+        return self._keep_mako_files(caller, shas, "mako_voice", self.MAKO_VOICES_MAX, "voices")
+
+    def _keep_mako_files(self, caller: Caller, shas: object, owner: str, most: int, what: str) -> dict:
         if not isinstance(shas, list):
             raise CloudError(400, "bad_request", "keep is a list of SHA-256 hashes")
         clean = sorted({s.lower() for s in shas if isinstance(s, str) and is_sha256(s.lower())})
         if len(clean) != len({s.lower() for s in shas if isinstance(s, str)}):
             raise CloudError(400, "bad_request", "every entry of keep is a hex SHA-256")
-        if len(clean) > self.MAKO_CLIPS_MAX:
-            raise CloudError(400, "bad_request", f"at most {self.MAKO_CLIPS_MAX} clips")
+        if len(clean) > most:
+            raise CloudError(400, "bad_request", f"at most {most} {what}")
         held = [s for s in clean if self.db.blob(s) is not None]
-        self.db.set_blob_refs(caller.account_id, "mako", held)
+        self.db.set_blob_refs(caller.account_id, owner, held)
         return {"kept": len(held), "missing": [s for s in clean if s not in held]}
 
     def _upload_allowed(self, caller: Caller) -> None:

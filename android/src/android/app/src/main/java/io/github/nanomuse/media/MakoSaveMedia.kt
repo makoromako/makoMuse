@@ -17,9 +17,10 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * makoMuse: a picture or clip from the chat saved to the phone, where the Gallery finds it:
- * pictures under Pictures/makoMuse, clips under Movies/makoMuse. The file is copied as it is,
- * never re-encoded. A picture that only has a web address is downloaded first.
+ * makoMuse: a picture, clip or audio file from the chat saved to the phone, where the Gallery
+ * or a music app finds it: pictures under Pictures/makoMuse, clips under Movies/makoMuse, audio
+ * under Music/makoMuse. The file is copied as it is, never re-encoded. A picture that only has a
+ * web address is downloaded first.
  */
 object MakoSaveMedia {
 
@@ -45,8 +46,14 @@ object MakoSaveMedia {
         val ext = name.substringAfterLast('.', "").lowercase()
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
         val video = mime.startsWith("video/")
-        if (!video && !mime.startsWith("image/")) return@withContext null
-        val folder = (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/makoMuse"
+        val audio = mime.startsWith("audio/")
+        if (!video && !audio && !mime.startsWith("image/")) return@withContext null
+        val publicDir = when {
+            video -> Environment.DIRECTORY_MOVIES
+            audio -> Environment.DIRECTORY_MUSIC
+            else -> Environment.DIRECTORY_PICTURES
+        }
+        val folder = "$publicDir/makoMuse"
         val open: () -> InputStream = when {
             local != null -> ({ local.inputStream() })
             url.startsWith("https://") || url.startsWith("http://") -> {
@@ -59,7 +66,11 @@ object MakoSaveMedia {
             else -> return@withContext null
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val collection = when {
+                video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                audio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
@@ -79,7 +90,7 @@ object MakoSaveMedia {
             }
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES), "makoMuse")
+            val dir = File(Environment.getExternalStoragePublicDirectory(publicDir), "makoMuse")
             dir.mkdirs()
             var target = File(dir, name)
             if (target.exists()) target = File(dir, "${name.substringBeforeLast('.')}_${System.currentTimeMillis()}.$ext")

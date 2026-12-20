@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape // makoMuse
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Download // makoMuse
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -2462,7 +2464,22 @@ private fun RenderMdVideo(block: MdBlock.Video) {
                 fontSize = 12.sp,
                 color = colors.blockquote,
                 maxLines = 1,
+                modifier = Modifier.weight(1f), // makoMuse: room for the save button
             )
+            // makoMuse: save the clip to the phone (Movies/makoMuse), without holding the card
+            if (file != null || block.url.startsWith("https://") || block.url.startsWith("http://")) {
+                val mkSaveScope = androidx.compose.runtime.rememberCoroutineScope()
+                Icon(
+                    imageVector = Icons.Filled.Download,
+                    contentDescription = stringResource(R.string.mk_save_to_device),
+                    tint = colors.link,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { mkSaveScope.launch { io.github.nanomuse.media.MakoSaveMedia.saveAndTell(context, file, block.url) } }
+                        .padding(6.dp),
+                )
+            }
         }
     }
 }

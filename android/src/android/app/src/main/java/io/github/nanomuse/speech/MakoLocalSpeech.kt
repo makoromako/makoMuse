@@ -433,6 +433,33 @@ object MakoLocalSpeech {
         prefs(context).edit().putString(KEY_VOICE, name).apply()
         synchronized(ttsLock) { reference = null }
         _voiceTick.value++
+        onVoicesChanged?.invoke()
+    }
+
+    /** Called after a saved voice or the voice in use changes here (the relay backup listens). */
+    @Volatile var onVoicesChanged: (() -> Unit)? = null
+
+    /** The voice in use as stored, bundled or saved, or null when none was picked. */
+    fun pickedVoice(context: Context): String? = prefs(context).getString(KEY_VOICE, null)
+
+    /**
+     * For the relay backup: [tmp] becomes saved voice [key], or the saved voice [key] is
+     * removed when [tmp] is null. No change is reported back to the backup.
+     */
+    internal fun replaceSavedVoice(context: Context, key: String, tmp: File?): Boolean {
+        if (MakoLocalModels.voiceKey(key) != key) return false
+        val dst = File(voicesDir(context).apply { mkdirs() }, "$key.wav")
+        val ok = if (tmp == null) dst.delete() else (tmp.renameTo(dst) || runCatching { tmp.copyTo(dst, overwrite = true); tmp.delete(); true }.getOrDefault(false))
+        synchronized(ttsLock) { reference = null }
+        _voiceTick.value++
+        return ok
+    }
+
+    /** For the relay backup: the voice in use, without reporting it back. */
+    internal fun pickVoiceQuietly(context: Context, name: String) {
+        prefs(context).edit().putString(KEY_VOICE, name).apply()
+        synchronized(ttsLock) { reference = null }
+        _voiceTick.value++
     }
 
     /**
@@ -446,7 +473,7 @@ object MakoLocalSpeech {
         val kept = if (samples.size > max) samples.copyOf(max) else samples
         File(voicesDir(context).apply { mkdirs() }, "$key.wav").writeBytes(MakoLocalModels.wav16(kept, sampleRate))
         synchronized(ttsLock) { reference = null }
-        if (use) setVoice(context, key) else _voiceTick.value++
+        if (use) setVoice(context, key) else { _voiceTick.value++; onVoicesChanged?.invoke() }
         return key
     }
 
@@ -454,7 +481,8 @@ object MakoLocalSpeech {
     fun deleteVoice(context: Context, name: String): Boolean {
         val key = MakoLocalModels.voiceKey(name) ?: return false
         val gone = File(voicesDir(context), "$key.wav").delete()
-        if (gone && prefs(context).getString(KEY_VOICE, null) == key) setVoice(context, MakoLocalModels.DEFAULT_VOICE) else _voiceTick.value++
+        if (gone && prefs(context).getString(KEY_VOICE, null) == key) setVoice(context, MakoLocalModels.DEFAULT_VOICE)
+        else { _voiceTick.value++; if (gone) onVoicesChanged?.invoke() }
         return gone
     }
 

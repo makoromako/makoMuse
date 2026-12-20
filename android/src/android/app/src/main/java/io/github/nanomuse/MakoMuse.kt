@@ -6,6 +6,12 @@ package io.github.nanomuse
  *
  * makoMuse talks to no nanoMuse service. There is no default relay (the person enters the
  * address of their own one under Settings → Relay), and nothing below is fetched or sent.
+ *
+ * Keeping the fork: after merging a nanoMuse version, run `python3 scripts/makomuse-icons.py`
+ * (upstream's icon script brings nanoMuse's icons back), keep README.md deleted (git rm it when
+ * the merge brings it back), and turn off in the Actions tab any workflow the merge adds; only
+ * Android and Relay tests run here. What the agent knows about the app is
+ * `assets/default_mount/usr/local/share/makomuse/AGENT.md`; keep it current with each change.
  */
 object MakoMuse {
     const val NAME = "makoMuse"

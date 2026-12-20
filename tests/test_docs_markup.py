@@ -25,7 +25,8 @@ STRAY = re.compile(rf"\*\*|(?<=[{CJK}])\*|\*(?=[\u4e00-\u9fff])")
 
 def pages() -> list[Path]:
     under_docs = (p for p in DOCS.rglob("*.md") if not set(p.relative_to(DOCS).parts[:-1]) & SKIP)
-    return sorted([ROOT / "README.md", *under_docs])
+    readme = [ROOT / "README.md"] if (ROOT / "README.md").exists() else []  # makoMuse: none
+    return sorted([*readme, *under_docs])
 
 
 def rendered_text(source: str) -> str:

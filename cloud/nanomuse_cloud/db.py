@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS profiles (
 -- Separate from profiles so frequent doc updates never churn 1.0.10 clients' /v1/me/profile polling.
 CREATE TABLE IF NOT EXISTS account_docs (
     account_id    TEXT NOT NULL REFERENCES accounts(id),
-    name          TEXT NOT NULL,               -- soul | user | memory | identity | agents | mako_layout
+    name          TEXT NOT NULL,               -- soul | user | memory | identity | agents | mako_layout | mako_clips | mako_voices
     rev           INTEGER NOT NULL DEFAULT 0,  -- monotonic per-account revision across all docs
     content       TEXT NOT NULL DEFAULT '',
     sha256        TEXT NOT NULL DEFAULT '',
@@ -2117,7 +2117,7 @@ class Database:
                 for r in c.execute(
                     "SELECT sha256 FROM blobs b WHERE last_used_at<? "
                     "AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 "
-                    "AND (r.owner IN ('profile','mako') OR r.owner LIKE 'sync:%')) LIMIT ?",  # makoMuse: 'mako'
+                    "AND (r.owner IN ('profile','mako','mako_voice') OR r.owner LIKE 'sync:%')) LIMIT ?",  # makoMuse: 'mako', 'mako_voice'
                     (before, limit),
                 ).fetchall()
             ]
@@ -2177,8 +2177,8 @@ class Database:
             gone: list[str] = []
             for sha, size in c.execute(
                 "SELECT sha256, bytes FROM blobs b "
-                # makoMuse: nor a clip of the Android app's avatar library (owner='mako')
-                "WHERE NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 AND r.owner IN ('profile','mako')) "
+                # makoMuse: nor a clip of the Android app's avatar library (owner='mako') or one of its voices ('mako_voice')
+                "WHERE NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.sha256=b.sha256 AND r.owner IN ('profile','mako','mako_voice')) "
                 "ORDER BY last_used_at, rowid LIMIT ?",
                 (limit,),
             ).fetchall():

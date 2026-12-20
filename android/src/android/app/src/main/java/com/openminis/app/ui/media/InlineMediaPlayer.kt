@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download // makoMuse
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
@@ -530,6 +531,13 @@ private fun FullscreenVideoContent(file: File, onDismiss: () -> Unit) {
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
+                // makoMuse: save the clip to the phone (Movies/makoMuse), beside Share
+                CircleControlButton(
+                    icon = Icons.Default.Download,
+                    contentDescription = androidx.compose.ui.res.stringResource(com.openminis.app.R.string.mk_save_to_device),
+                    onClick = { mkScope.launch { io.github.nanomuse.media.MakoSaveMedia.saveAndTell(context, file, file.name) } },
+                )
+                Spacer(Modifier.width(8.dp))
                 CircleControlButton(
                     icon = Icons.Default.Share,
                     contentDescription = "Share",

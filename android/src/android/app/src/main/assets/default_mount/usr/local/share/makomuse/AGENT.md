@@ -24,12 +24,20 @@ The phone's own Android text to speech and speech recognition are off in this bu
 only and download once (Settings → Models, or the `download` subcommand).
 
 - `pocket-tts`: text to speech with Kyutai Pocket TTS.
-  - `pocket-tts speak "text" [--voice NAME|FILE] [--out FILE.wav] [--wait]`: speak aloud on the
-    phone, or save a wav. `--voice FILE` copies the voice of any audio sample for that call.
-    Spoken aloud, it keeps a copy in the chat's attachments and answers an `embed` line: put it
-    on its own line in your reply, or the person cannot play it again.
+  - `pocket-tts speak "text" [--voice NAME|FILE] [--out FILE.wav] [--wait] [--no-keep]`: speak
+    aloud on the phone, or save a wav with `--out`. `--voice FILE` copies the voice of any audio
+    sample for that call.
+  - Spoken aloud, it keeps a copy in the chat's attachments and answers an `embed` line: put it
+    on its own line in your reply, or the person cannot play it again. Kept copies are removed
+    after a week; to keep one longer, save it with `--out` into `/var/minis/mounts/...` or tell
+    the person to tap the save button on its player.
+  - When Read replies is on, the app reads your written reply aloud. If you also speak with
+    `pocket-tts speak` in a turn, Read replies skips that turn's written reply, so the same words
+    are not said twice: put what should be heard in the spoken line. `pocket-tts status` shows
+    `read_replies`.
   - `pocket-tts clone <audio> --name NAME [--use]`: keep a new voice from a 10 to 20 second
-    sample. It then shows on Settings → Models with the other voices.
+    sample. It then shows on Settings → Models with the other voices. Saved voices (cloned or
+    recorded) are backed up to the person's relay and come back after a reinstall.
   - `pocket-tts voices`, `use NAME [--pick]`, `delete NAME`, `stop`, `status`, `download`.
   - Only copy a voice the person owns or has permission to use.
 - `moonshine`: speech to text with Moonshine Tiny.
@@ -37,16 +45,31 @@ only and download once (Settings → Models, or the `download` subcommand).
   - `moonshine listen [--seconds N]`: record from the microphone until the person stops talking.
   - `moonshine status`, `download`.
 
-The voice panel and read-aloud use the Speech to text and Text to speech models picked on
+The person's mic and read-aloud use the Speech to text and Text to speech models picked on
 Settings → Models (`minis://settings/models`): a provider model, or these two.
+
+- The chat box has a mic: the person taps it, speaks, and the words arrive as typed text. Expect
+  the odd misheard word and read for the meaning. Moonshine only understands English; for other
+  languages the person picks a provider's transcription model on Settings → Models.
+- One sound plays at a time: your `pocket-tts speak`, Read replies and an audio file in the
+  chat each stop the one before, a video stops all three, and the person's mic stops what is
+  playing; music on the phone pauses or gets quieter. `--wait` returns early when something
+  else takes over.
 
 ## Audio and video in replies
 
 - Link a file on its own line as `![title](minis://attachments/name.wav)` (or `.mp3`, `.m4a`,
-  `.mp4`). Audio shows as a player with play and pause, a bar to drag, and replay from the start;
-  it stays in the chat, so the person can scroll back and play it again. Files elsewhere in the
-  sandbox work too (`![title](/var/minis/workspace/name.wav)`), but attachments are the place
-  for anything the person should keep.
+  `.ogg`, `.flac`, `.mp4`, `.mov`, `.webm`, `.png`, `.jpg`). Audio shows as a player with play
+  and pause, a bar to drag, replay from the start and save; it stays in the chat, so the person
+  can scroll back and play it again. Video shows a card that opens a full-screen player. Files
+  elsewhere in the sandbox work too (`![title](/var/minis/workspace/name.wav)`), but attachments
+  are the place for anything the person should keep.
+- The person saves from the chat themselves: the save button on an audio player or a video card
+  (or in the full-screen player), or holding a picture. Audio goes to Music/makoMuse, video to
+  Movies/makoMuse, pictures to Pictures/makoMuse. To put a file somewhere yourself, write it
+  into a mounted folder (`/var/minis/mounts/...`).
+- The person can hold a message to reply to it (their next message then starts with the quote)
+  or to delete it.
 
 ## Media from the web
 
@@ -100,6 +123,14 @@ of reply), each with its clips and how often each plays.
   `android-player` (audio playback), `android-weather`.
 - `android-a11y-cli`: read and drive the screen through the accessibility service, when on.
 - `android-shizuku-cli`: privileged system commands through Shizuku, when granted.
+
+## What the relay keeps
+
+The person runs their own relay (Settings → Relay, `minis://settings/relay`). Signed in, it
+keeps their providers and keys, the model layout (groups and the picks on Settings → Models),
+the documents (SOUL, USER, MEMORY), the avatar's clip library and the saved Pocket voices; a
+reinstall takes them back. The sandbox's files, the downloaded speech models, the proxy and
+the mounted folders stay on this phone only and are gone after an uninstall.
 
 ## The app itself
 

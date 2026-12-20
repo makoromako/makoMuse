@@ -586,6 +586,22 @@ object NanoMuseCloud {
         return read(r)
     }
 
+    // makoMuse: a saved Pocket TTS voice (relay: PUT /v1/me/mako/voices/{sha256})
+    fun mkPutVoice(context: Context, sha256: String, file: java.io.File): JSONObject {
+        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        val body = with(okhttp3.RequestBody.Companion) { file.asRequestBody("audio/wav".toMediaType()) }
+        val req = Request.Builder().url(baseUrl(context) + "/v1/me/mako/voices/$sha256").put(body)
+            .header("Authorization", "Bearer $key").header("User-Agent", "nanoMuse-Android/${BuildConfig.VERSION_NAME}").build()
+        val r = try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("unreachable", e.message ?: "unreachable") }
+        return read(r)
+    }
+
+    // makoMuse: which saved voices there still are (relay: PUT /v1/me/mako/voices)
+    fun mkKeepVoices(context: Context, shas: List<String>): JSONObject {
+        val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
+        return callBlocking(context, "PUT", "/v1/me/mako/voices", JSONObject().put("keep", JSONArray(shas)), key)
+    }
+
     // makoMuse: which clips the library still uses (relay: PUT /v1/me/mako/clips)
     fun mkKeepClips(context: Context, shas: List<String>): JSONObject {
         val key = apiKey(context) ?: throw CloudException("bad_key", "Not signed in")
@@ -875,6 +891,7 @@ object NanoMuseCloud {
             io.github.nanomuse.sync.ProviderSync.forget(context)
             io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
             io.github.nanomuse.sync.MakoClipsSync.forget(context) // makoMuse
+            io.github.nanomuse.sync.MakoVoicesSync.forget(context) // makoMuse
         }
         _signedIn.value = true
         io.github.nanomuse.hub.Hub.restart(context) // the new key joins the hub
@@ -1353,6 +1370,7 @@ object NanoMuseCloud {
         io.github.nanomuse.sync.ProviderSync.forget(context)
         io.github.nanomuse.sync.MakoLayoutSync.forget(context) // makoMuse
         io.github.nanomuse.sync.MakoClipsSync.forget(context) // makoMuse
+        io.github.nanomuse.sync.MakoVoicesSync.forget(context) // makoMuse
         io.github.nanomuse.sync.ConversationSync.forget(context) // the next account starts with its own ids and cursor
     }
 

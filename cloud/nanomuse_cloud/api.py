@@ -1240,6 +1240,28 @@ def create_app(
         body = await _json(request)
         return cloud.keep_mako_clips(caller, body.get("keep"))
 
+    # makoMuse: the Android app's saved Pocket TTS voices (service.put_mako_voice)
+    @app.put("/v1/me/mako/voices/{sha256}")
+    async def put_mako_voice(sha256: str, request: Request, caller: Caller = Depends(caller_dep)) -> dict:
+        """A saved voice, raw in the body with its `Content-Type` (audio/*), named by its
+        SHA-256 (checked). Kept with RECORD_TURNS=0 too; read back at GET /v1/blobs."""
+        if not is_sha256(sha256.lower()):
+            raise CloudError(400, "bad_request", "the path is the file's hex SHA-256")
+        data = await _raw(request, settings.blob_max_bytes)
+
+        def store() -> dict:
+            if hashlib.sha256(data).hexdigest() != sha256.lower():
+                raise CloudError(400, "hash_mismatch", "the body's SHA-256 is not the one in the path")
+            return cloud.put_mako_voice(caller, data, request.headers.get("content-type") or "")
+
+        return await asyncio.to_thread(store)
+
+    @app.put("/v1/me/mako/voices")
+    async def keep_mako_voices(request: Request, caller: Caller = Depends(caller_dep)) -> dict:
+        """`{keep: [sha256, ...]}`: the saved voices; any other the account put up loses its place."""
+        body = await _json(request)
+        return cloud.keep_mako_voices(caller, body.get("keep"))
+
     @app.get("/v1/blobs/{sha256}")
     async def get_blob(sha256: str, caller: Caller = Depends(caller_dep)) -> Response:
         """The file, for an account that holds a reference to it (one of its turns, its

@@ -1,8 +1,14 @@
 package io.github.nanomuse.ui.chat
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -33,7 +40,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +71,11 @@ import java.util.concurrent.ConcurrentHashMap
  * list, so a clip keeps playing while its message scrolls away and shows where it is when you
  * scroll back; starting another clip stops the first. Each file remembers where it was left, so
  * an earlier clip picks up from there, and [MakoAudioCard] can always replay it from the start.
+ *
+ * It holds audio focus while it plays (music pauses, then resumes) and pauses when something
+ * else takes the sound over: another app, a video, Read replies, the agent speaking, the
+ * microphone, or the app going to the background. The chat screen stops it when you leave
+ * the chat.
  */
 object MakoChatAudio {
 
@@ -75,6 +89,51 @@ object MakoChatAudio {
     private var ticker: Job? = null
     private val left = ConcurrentHashMap<String, Int>()
     private val durations = ConcurrentHashMap<String, Int>()
+    private var audioManager: AudioManager? = null
+    private var focus: AudioFocusRequest? = null
+    private val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    /** From the app's start, on the main thread: audio focus and pausing in the background. */
+    fun init(context: Context) {
+        audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        runCatching {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) = pause()
+            })
+        }
+    }
+
+    /** Pauses what is playing, keeping its place. */
+    fun pause() {
+        scope.launch {
+            val p = player ?: return@launch
+            runCatching { if (p.isPlaying) p.pause() }
+            publish(playing = false, positionMs = runCatching { p.currentPosition }.getOrDefault(_state.value.positionMs))
+            letGo()
+        }
+    }
+
+    /** Takes the sound: the app's other players stop, other apps pause or duck. */
+    private fun takeSound() {
+        io.github.nanomuse.speech.MakoAudioGate.claim(this) { pause() }
+        val am = audioManager ?: return
+        if (focus != null) return
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attributes)
+            .setWillPauseWhenDucked(true)
+            .setOnAudioFocusChangeListener { change -> if (change < 0) pause() }
+            .build()
+            .also { runCatching { am.requestAudioFocus(it) } }
+    }
+
+    private fun letGo() {
+        io.github.nanomuse.speech.MakoAudioGate.release(this)
+        focus?.let { f -> runCatching { audioManager?.abandonAudioFocusRequest(f) } }
+        focus = null
+    }
 
     /** Where [path] was left (0 when it never played or finished). */
     fun positionOf(path: String): Int = if (_state.value.path == path) _state.value.positionMs else left[path] ?: 0
@@ -107,7 +166,9 @@ object MakoChatAudio {
                 if (p.isPlaying) {
                     p.pause()
                     publish(playing = false)
+                    letGo()
                 } else {
+                    takeSound()
                     p.start()
                     publish(playing = true)
                     tick()
@@ -122,6 +183,7 @@ object MakoChatAudio {
         val p = player
         if (_state.value.path == file.absolutePath && p != null) {
             return runCatching {
+                takeSound()
                 p.seekTo(0)
                 p.start()
                 publish(playing = true, positionMs = 0)
@@ -150,15 +212,14 @@ object MakoChatAudio {
         runCatching { player?.release() }
         player = null
         _state.value = State()
+        letGo()
     }
 
     private fun start(file: File, fromMs: Int): Boolean {
         stop()
         return runCatching {
             val p = MediaPlayer()
-            p.setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
-            )
+            p.setAudioAttributes(attributes)
             p.setDataSource(file.absolutePath)
             p.prepare()
             val duration = p.duration.coerceAtLeast(0)
@@ -169,7 +230,9 @@ object MakoChatAudio {
                 ticker?.cancel()
                 publish(playing = false, positionMs = 0)
                 runCatching { it.seekTo(0) }
+                letGo()
             }
+            takeSound()
             p.start()
             player = p
             _state.value = State(file.absolutePath, true, from, duration)
@@ -178,6 +241,7 @@ object MakoChatAudio {
             runCatching { player?.release() }
             player = null
             _state.value = State()
+            letGo()
         }.isSuccess
     }
 
@@ -201,8 +265,10 @@ object MakoChatAudio {
 }
 
 /**
- * makoMuse: an audio file in a reply: play or pause, a bar to drag to any point, the time, and
- * replay from the start. When the phone cannot play the file it offers to open it in another app.
+ * makoMuse: an audio file in a reply: play or pause, a bar to drag to any point, the time,
+ * replay from the start, and save to the phone (Music/makoMuse). When the phone cannot play the
+ * file it offers to open it in another app; when the file is gone (spoken lines are kept for a
+ * week) it says so.
  */
 @Composable
 fun MakoAudioCard(
@@ -216,6 +282,10 @@ fun MakoAudioCard(
     onOpenElsewhere: (File) -> Unit,
 ) {
     val state by MakoChatAudio.state.collectAsState()
+    val context = LocalContext.current
+    val saveScope = rememberCoroutineScope()
+    @Suppress("NAME_SHADOWING")
+    val file = remember(file?.absolutePath) { file?.takeIf { it.isFile } }
     val path = file?.absolutePath
     val mine = path != null && state.path == path
     var duration by remember(path) { mutableIntStateOf(0) }
@@ -277,11 +347,17 @@ fun MakoAudioCard(
             )
             val shownPos = if (dragging) (dragValue * total).toInt() else position
             Text(
-                text = if (failed) stringResource(R.string.mk_audio_cannot_play)
+                text = if (file == null) stringResource(R.string.mk_audio_gone)
+                else if (failed) stringResource(R.string.mk_audio_cannot_play)
                 else if (total > 0) "${clock(shownPos)} / ${clock(total)}" else "",
                 fontSize = 11.sp,
                 color = muted,
             )
+        }
+        if (file != null) {
+            IconButton(onClick = { saveScope.launch { io.github.nanomuse.media.MakoSaveMedia.saveAndTell(context, file, file.name) } }) {
+                Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.mk_save_to_device), tint = accent)
+            }
         }
         if (failed && file != null) {
             IconButton(onClick = { onOpenElsewhere(file) }) {

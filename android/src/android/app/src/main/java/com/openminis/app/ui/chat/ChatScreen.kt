@@ -609,6 +609,8 @@ fun ChatScreen(
     val nmShowVoiceInput by io.github.nanomuse.speech.rememberShowVoiceInputButton() // nanoMuse: off by default so keyboard dictation is preferred
     val nmReplyTts = remember { com.openminis.app.speech.ReadAloudPlayer(context) }
     DisposableEffect(nmReplyTts) { onDispose { nmReplyTts.shutdown() } }
+    // makoMuse: an audio file playing in this chat stops when you leave it or open another chat
+    DisposableEffect(viewModel.activeSessionId) { onDispose { io.github.nanomuse.ui.chat.MakoChatAudio.stop() } }
     val nmLastAssistantId = messages.lastOrNull { it.role == "assistant" }?.id
     var nmSpokenUpTo by remember(nmLastAssistantId) { mutableStateOf(0) }
     LaunchedEffect(nmLastAssistantId, nmReadReplies, nmTtsFinalOnly) {
@@ -622,6 +624,9 @@ fun ChatScreen(
         }
         com.openminis.app.ui.chat.voice.VoiceModePrefs.lastSpokenAssistantKey = key
         nmReplyTts.stop()
+        // makoMuse: when the agent speaks aloud during this turn (pocket-tts), its written reply is not read again
+        val mkTurnStart = System.currentTimeMillis()
+        fun mkAgentSpoke() = io.github.nanomuse.speech.MakoAudioGate.agentSpokeSince(viewModel.activeSessionId, mkTurnStart)
         var lastToolCount = 0
         var finalSpoken = false
         kotlinx.coroutines.flow.combine(
@@ -644,7 +649,7 @@ fun ChatScreen(
                             finalMsg.content,
                         )
                     } else ""
-                    if (finalText.isNotBlank()) {
+                    if (finalText.isNotBlank() && !mkAgentSpoke()) { // makoMuse
                         nmReplyTts.appendText(finalText)
                         nmReplyTts.flush()
                         nmSpokenUpTo = finalText.length
@@ -670,6 +675,7 @@ fun ChatScreen(
             val text = live
                 ?: viewModel.messages.value.lastOrNull { it.id == nmLastAssistantId }?.content
                 ?: return@collect
+            if (mkAgentSpoke()) return@collect // makoMuse
             if (text.length > nmSpokenUpTo) {
                 nmReplyTts.appendText(text.substring(nmSpokenUpTo))
                 nmSpokenUpTo = text.length

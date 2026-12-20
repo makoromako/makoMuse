@@ -535,8 +535,17 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     private var focusRequest: AudioFocusRequest? = null
 
     private fun requestAudioFocus() {
+        // makoMuse: one sound at a time in the app (a chat audio file or the agent's speech stops);
+        // it pauses itself for the microphone, so the mic does not stop it.
+        io.github.nanomuse.speech.MakoAudioGate.claim(this, stopsForMic = false) { stop() }
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(playbackAttributes)
+            // makoMuse: another player taking the sound over (music, a video) stops the reading
+            .setOnAudioFocusChangeListener { change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { stop() }
+                }
+            }
             .build()
         focusRequest = req
         val granted = audioManager.requestAudioFocus(req)
@@ -546,6 +555,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     }
 
     private fun abandonAudioFocus() {
+        io.github.nanomuse.speech.MakoAudioGate.release(this) // makoMuse
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         focusRequest = null
     }

@@ -689,6 +689,9 @@ class MinisApp : Application(), ImageLoaderFactory {
         io.github.nanomuse.avatar.MakoClips.init(this) // makoMuse: the avatar's clip library
         io.github.nanomuse.media.MakoOpenRouterSpeech.init(this) // makoMuse: OpenRouter's speech model lists
         io.github.nanomuse.sync.MakoClipsSync.init(this) // makoMuse: its backup on the relay
+        io.github.nanomuse.sync.MakoVoicesSync.init(this) // makoMuse: saved voices on the relay
+        io.github.nanomuse.ui.chat.MakoChatAudio.init(this) // makoMuse: audio focus, pauses in the background
+        Thread({ runCatching { io.github.nanomuse.speech.MakoKeptSpeech.sweep(this) } }, "mako-kept-speech").start() // makoMuse: spoken lines go after a week
         io.github.nanomuse.account.AccountData.init(this) // nanoMuse: whose chat is whose (contract C12)
         io.github.nanomuse.sync.ConversationSync.init(this) // nanoMuse: the conversations, the same on every device
         io.github.nanomuse.avatar.AvatarStudio.init(this) // nanoMuse: the feed's files and its built-in routine

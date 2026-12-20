@@ -2,6 +2,8 @@ package io.github.nanomuse.speech
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import com.openminis.app.sandbox.NativeOffloadHandler
@@ -103,7 +105,7 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
         }
         // A copy stays in the chat's attachments, so the reply can carry it and it can be played again.
         if (!args.hasFlag("no-keep")) {
-            val name = "speech-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date()) + ".wav"
+            val name = MakoKeptSpeech.nameFor()
             val named = voiceName ?: if (voiceArg == null) MakoLocalSpeech.voice(app) else null
             val alt = named?.let { "Speech, " + MakoLocalModels.voiceTitle(it) } ?: "Speech"
             SandboxPaths.host(app, "/var/minis/attachments/$name", req.sessionId)?.let { kept ->
@@ -112,27 +114,62 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
                     kept.writeBytes(wav)
                     body.put("kept", "minis://attachments/$name")
                         .put("embed", "![$alt](minis://attachments/$name)")
-                        .put("note", "Put the embed line on its own line in your reply: the person gets a player there and can play it again later.")
+                        .put("note", "Put the embed line on its own line in your reply: the person gets a player there and can play it again for a week.")
                 }
             }
+            runCatching { MakoKeptSpeech.sweep(app) }
         }
         val file = File(app.cacheDir, "pocket-say-${System.nanoTime()}.wav").apply { writeBytes(wav) }
         play(file, args.hasFlag("wait"))
+        // Read replies skips this turn's written reply, so the same words are not said twice.
+        MakoAudioGate.agentSpoke(req.sessionId)
         return ok(args, body.put("played", true).put("waited", args.hasFlag("wait")))
+    }
+
+    private val audioManager by lazy { app.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    private var focus: AudioFocusRequest? = null
+    private val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    /** Stops what it is saying, when another sound in the app or another app takes over. */
+    private fun silence() {
+        synchronized(playLock) {
+            val p = player ?: return
+            player = null
+            runCatching { p.stop() }
+            runCatching { p.release() }
+        }
+        letGo()
+    }
+
+    private fun letGo() {
+        MakoAudioGate.release(this)
+        focus?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
+        focus = null
     }
 
     private fun play(file: File, wait: Boolean) {
         val done = CountDownLatch(1)
+        // One sound at a time: the chat's player or Read replies stops; music ducks.
+        MakoAudioGate.claim(this) { silence(); done.countDown() }
+        focus?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener { change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    silence()
+                    done.countDown()
+                }
+            }
+            .build()
+            .also { runCatching { audioManager.requestAudioFocus(it) } }
         synchronized(playLock) {
             player?.release()
             val mp = MediaPlayer()
             player = mp
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
+            mp.setAudioAttributes(attributes)
             mp.setDataSource(file.absolutePath)
             mp.setOnCompletionListener {
                 done.countDown()
@@ -150,11 +187,14 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
     }
 
     private fun finish(mp: MediaPlayer, file: File) {
-        synchronized(playLock) {
-            if (player === mp) player = null
+        val last = synchronized(playLock) {
+            val mine = player === mp
+            if (mine) player = null
+            mine
         }
         runCatching { mp.release() }
         file.delete()
+        if (last) letGo()
     }
 
     private fun stop(args: OffloadArgs): NativeOffloadResult {
@@ -163,6 +203,7 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
             player = null
             p?.let { runCatching { it.stop() }; it.release() } != null
         }
+        letGo()
         return ok(args, JSONObject().put("ok", true).put("stopped", stopped))
     }
 
@@ -237,7 +278,11 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
     private fun status(args: OffloadArgs): NativeOffloadResult =
         ok(args, statusJson(app, MakoLocalModels.POCKET).put("voice", MakoLocalSpeech.voice(app))
             .put("voices", MakoLocalSpeech.allVoices(app).size)
-            .put("read_aloud_uses_pocket", MakoLocalSpeech.effectiveTts(app) == MakoLocalModels.POCKET))
+            .put("read_aloud_uses_pocket", MakoLocalSpeech.effectiveTts(app) == MakoLocalModels.POCKET)
+            .put(
+                "read_replies",
+                com.openminis.app.speech.VoiceOutputState.isEnabled.value && !com.openminis.app.speech.VoiceOutputState.isMuted.value,
+            ))
 
     private fun download(args: OffloadArgs): NativeOffloadResult {
         val coming = MakoLocalSpeech.startDownload(app, MakoLocalModels.POCKET)
@@ -285,6 +330,8 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
       Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
+      Kept copies are removed after a week. Speaking aloud makes Read replies skip your
+      written reply for this turn, so the same words are not said twice.
       --text-file FILE reads the text from a file. --voice FILE copies the voice of any audio
       sample (mp3, m4a, wav, ...) for this one call.
   pocket-tts stop                         stop speaking
@@ -295,7 +342,8 @@ class PocketTtsOffloadHandler(context: Context) : NativeOffloadHandler {
   pocket-tts use NAME [--pick]            the voice replies are read in; --pick also makes
                                           Pocket TTS the Text to speech model
   pocket-tts delete NAME                  remove a saved voice
-  pocket-tts status                       downloaded or not, the voice, whether read-aloud uses it
+  pocket-tts status                       downloaded or not, the voice, whether read-aloud uses it,
+                                          whether Read replies is on (read_replies)
   pocket-tts download                     download the model (about 98 MB) in the background
 
 Only copy a voice the user owns or has permission to use.
