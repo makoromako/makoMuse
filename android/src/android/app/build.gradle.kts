@@ -145,6 +145,14 @@ android {
         }
     }
 
+    // makoMuse: sherpa-onnx's AAR carries a libonnxruntime.so for x86 alone, and so does ONNX
+    // Runtime's; x86 is never packed (abiFilters above), so either copy does for the merge.
+    packaging {
+        jniLibs {
+            pickFirsts += "lib/x86/libonnxruntime.so"
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
