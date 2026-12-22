@@ -166,23 +166,95 @@ def write_fp16(path: str, entry: dict, lookup) -> None:
         fail(f"{os.path.basename(path)}: wrote {written} values, expected {entry['bytes'] // 4}.")
 
 
-def ref_text_for(ref: str, root: str) -> str | None:
-    base = os.path.basename(ref)
-    for lst in glob.glob(os.path.join(root, "output", "asr_opt", "*.list")):
+def list_entries(root: str) -> list[tuple[str, str]]:
+    """(clip path, transcript) from GPT-SoVITS's transcript lists in output/asr_opt."""
+    out = []
+    for lst in sorted(glob.glob(os.path.join(root, "output", "asr_opt", "*.list"))):
         with open(lst, encoding="utf-8") as f:
             for line in f:
                 parts = line.rstrip("\n").split("|")
-                if len(parts) >= 4 and os.path.basename(parts[0]) == base:
-                    return parts[3].strip()
+                if len(parts) >= 4:
+                    out.append((parts[0], parts[3].strip()))
+    return out
+
+
+def clip_file(path: str, root: str) -> str | None:
+    base = os.path.basename(path.replace("\\", "/"))
+    for cand in (path, os.path.join(root, "output", "slicer_opt", base)):
+        if cand and os.path.isfile(cand):
+            return os.path.abspath(cand)
     return None
 
 
-def find_ref(ref: str, root: str) -> str:
-    for cand in (ref, os.path.join(root, ref), os.path.join(root, "output", "slicer_opt", ref)):
+def seconds_of(path: str) -> float:
+    try:
+        with wave.open(path) as w:
+            return w.getnframes() / float(w.getframerate())
+    except Exception:
+        return 0.0
+
+
+def find_ref(query: str, root: str) -> list[tuple[str, str | None, float]]:
+    """Clips a file name, a path or a few of the words said can mean: (path, transcript, seconds)."""
+    q = query.strip().strip("\"'").strip()
+    if not q:
+        return []
+    base = os.path.basename(q.replace("\\", "/"))
+    entries = list_entries(root)
+    texts = {os.path.basename(p.replace("\\", "/")): t for p, t in entries}
+    for cand in (
+        q,
+        os.path.join(root, q),
+        os.path.join(root, "output", "slicer_opt", base),
+        os.path.join(root, "output", "slicer_opt", base + ".wav"),
+    ):
         if os.path.isfile(cand):
-            return os.path.abspath(cand)
-    fail(f"reference clip {ref} was not found (looked in output/slicer_opt too).")
-    return ""
+            path = os.path.abspath(cand)
+            return [(path, texts.get(os.path.basename(path)), seconds_of(path))]
+    words = " ".join(q.lower().split())
+    found = []
+    for path, text in entries:
+        f = clip_file(path, root)
+        if f and (words in " ".join(text.lower().split()) or words in os.path.basename(f).lower()):
+            found.append((f, text, seconds_of(f)))
+    return found
+
+
+def choose_ref(query: str | None, root: str) -> tuple[str, str | None]:
+    """The reference clip: from --ref, or asked for here."""
+    interactive = sys.stdin.isatty()
+    while True:
+        if query is None:
+            if not interactive:
+                fail("say which clip is the reference with --ref.")
+            query = input(
+                "\nWhich clip is your reference? Type its file name, or a few words it says, "
+                "then press Enter:\n> "
+            )
+        found = find_ref(query, root)
+        usable = [c for c in found if 3 <= c[2] <= 10]
+        if len(found) == 1 and not usable:
+            fail(
+                f"{os.path.basename(found[0][0])} is {found[0][2]:.1f} s long; pick a clip of 3 to 10 s."
+            )
+        if len(usable) == 1 or (usable and not interactive):
+            return usable[0][0], usable[0][1]
+        if usable:
+            print(f"\n{len(usable)} clips of 3 to 10 seconds match:")
+            for i, (path, text, secs) in enumerate(usable[:9], 1):
+                print(f"  {i}. {os.path.basename(path)} ({secs:.1f} s): {text}")
+            pick = input(
+                "Type the number of your clip and press Enter (or press Enter to search again): "
+            )
+            if pick.strip().isdigit() and 1 <= int(pick) <= min(9, len(usable)):
+                path, text, _ = usable[int(pick) - 1]
+                return path, text
+        else:
+            msg = f'No clip of 3 to 10 seconds matches "{query.strip()}".'
+            if not interactive:
+                fail(msg + " Check --ref.")
+            print(msg + " Try other words.")
+        query = None
 
 
 def phones_for(text: str, clean_text, to_ids) -> list[int]:
@@ -307,7 +379,9 @@ def main() -> None:
         "--exp", help="experiment name used in training (default: the name in lower case)"
     )
     ap.add_argument(
-        "--ref", required=True, help="reference clip: a file name in output/slicer_opt or a path"
+        "--ref",
+        help="reference clip: a file name in output/slicer_opt, a path, or words it says "
+        "(default: asked for when the script starts)",
     )
     ap.add_argument("--ref-text", help="what the clip says (default: read from output/asr_opt)")
     ap.add_argument("--gpt", help="a GPT .ckpt (default: the newest of the experiment)")
@@ -337,8 +411,8 @@ def main() -> None:
         fail(f"no GPT weights named {exp}-e*.ckpt in GPT_weights_v2ProPlus. Check --exp.")
     if not sovits or not os.path.isfile(sovits):
         fail(f"no SoVITS weights named {exp}_e*_s*.pth in SoVITS_weights_v2ProPlus. Check --exp.")
-    ref = find_ref(args.ref, root)
-    ref_text = (args.ref_text or ref_text_for(ref, root) or "").strip()
+    ref, listed_text = choose_ref(args.ref, root)
+    ref_text = (args.ref_text or listed_text or "").strip()
     if not ref_text:
         fail(
             'the clip\'s transcript was not found in output/asr_opt; pass it with --ref-text "...".'
