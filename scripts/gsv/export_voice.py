@@ -363,6 +363,19 @@ def synthesize(voice_dir: str, meta: dict, phone_ids, ort) -> tuple[np.ndarray, 
     return np.concatenate(pieces), prompts_seen
 
 
+def ort_package() -> str:
+    """The onnxruntime package installed here (the GPU build in GPT-SoVITS's image)."""
+    from importlib import metadata
+
+    for name in ("onnxruntime-gpu", "onnxruntime"):
+        try:
+            metadata.version(name)
+            return name
+        except metadata.PackageNotFoundError:
+            continue
+    return "onnxruntime"
+
+
 def write_wav(path: str, audio: np.ndarray) -> None:
     pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
@@ -587,7 +600,8 @@ def main() -> None:
             except ImportError:
                 ort = None
                 print("  onnxruntime is not installed here, so there is no test.wav.")
-                print("  To get one: pip install onnxruntime, then run this again.")
+                print("  To get one, run this in Ubuntu, then the export again:")
+                print('  docker exec -it gsv bash -ic "pip install onnxruntime"')
             if ort is not None:
                 step("making test.wav the way the phone will")
                 run_dir = os.path.join(work, "run")
@@ -610,7 +624,8 @@ def main() -> None:
                 except Exception as e:  # an onnxruntime too old for the graphs, say
                     audio_out, prompts = None, None
                     print(f"  No test.wav: onnxruntime {ort.__version__} could not run it ({e}).")
-                    print("  To get one: pip install -U onnxruntime, then run this again.")
+                    print("  To get one, run this in Ubuntu, then the export again:")
+                    print(f'  docker exec -it gsv bash -ic "pip install -U {ort_package()}"')
                 if audio_out is not None:
                     took = time.time() - started
                     same = sum(1 for a, b in zip(prompts, codes, strict=False) if a == b)
