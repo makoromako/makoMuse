@@ -18,10 +18,12 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * makoMuse: `piper`, the agent's text to speech on the phone: the Piper voices the person added
- * (through sherpa-onnx and eSpeak NG, no network). It speaks aloud or saves a .wav, lists the
- * voices, picks the one replies are read in, and adds a voice from the `.onnx` and `.onnx.json`
- * Piper's training writes. Voices are made ahead of time; nothing is cloned here.
+ * makoMuse: `piper`, the agent's text to speech on the phone: the voices the person added, Piper
+ * ones (through sherpa-onnx and eSpeak NG) and GPT-SoVITS ones (through ONNX Runtime), with no
+ * network. It speaks aloud or saves a .wav, lists the voices, picks the one replies are read in,
+ * and adds a voice from the `.onnx` and `.onnx.json` Piper's training writes or from the
+ * `.gsv.zip` scripts/gsv/export_voice.py writes. Voices are made ahead of time; nothing is
+ * cloned here.
  */
 class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
 
@@ -207,6 +209,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                 JSONObject()
                     .put("name", v)
                     .put("title", MakoLocalSpeech.title(app, v))
+                    .put("kind", if (MakoLocalSpeech.isGsvVoice(app, v)) "gpt-sovits" else "piper")
                     .put("bytes", MakoLocalSpeech.voiceBytes(app, v))
                     .put("current", v == current),
             )
@@ -226,13 +229,21 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         val name = args.get("name") ?: return NativeOffloadResult(2, "piper add: missing --name\n$HELP")
         if (MakoLocalModels.voiceKey(name) == null) return err(args, "bad_name", "Use letters or digits in the name.")
         val model = host(path, req)?.takeIf { it.isFile } ?: return err(args, "bad_path", "Cannot read $path.")
-        val configPath = args.get("config") ?: "$path.json"
-        val config = host(configPath, req)?.takeIf { it.isFile }
-            ?: return err(args, "no_config", "Cannot read $configPath. Give the voice's .onnx.json with --config.")
-        val key = try {
-            model.inputStream().use { MakoLocalSpeech.addVoice(app, name, it, config.readText()) }
-        } catch (e: IllegalArgumentException) {
-            return err(args, "bad_voice", e.message ?: "This is not a Piper voice that works here.")
+        val key = if (path.endsWith(".zip", ignoreCase = true)) {
+            try {
+                model.inputStream().use { MakoLocalSpeech.addGsvVoice(app, name, it) }
+            } catch (e: IllegalArgumentException) {
+                return err(args, "bad_voice", e.message ?: "This is not a GPT-SoVITS voice file that works here.")
+            }
+        } else {
+            val configPath = args.get("config") ?: "$path.json"
+            val config = host(configPath, req)?.takeIf { it.isFile }
+                ?: return err(args, "no_config", "Cannot read $configPath. Give the voice's .onnx.json with --config.")
+            try {
+                model.inputStream().use { MakoLocalSpeech.addVoice(app, name, it, config.readText()) }
+            } catch (e: IllegalArgumentException) {
+                return err(args, "bad_voice", e.message ?: "This is not a Piper voice that works here.")
+            }
         }
         if (args.hasFlag("use")) MakoLocalSpeech.useVoice(app, key)
         return ok(
@@ -297,7 +308,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         internal fun err(args: OffloadArgs, code: String, message: String) =
             NativeOffloadResult(1, OffloadOutput.formatBody(JSONObject().put("error", code).put("message", message).toString(2), args) + "\n")
 
-        private const val HELP = """piper: text to speech on the phone with the person's Piper voices (offline, English).
+        private const val HELP = """piper: text to speech on the phone with the person's voices, Piper or GPT-SoVITS (offline, English).
 
   piper speak <text> [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
@@ -305,18 +316,25 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
       Kept copies are removed after a week. Speaking aloud makes Read replies skip your
       written reply for this turn, so the same words are not said twice.
-      --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower.
+      --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower
+      (Piper voices; a GPT-SoVITS voice keeps its own pace).
   piper stop                              stop speaking
-  piper voices                            the voices on the phone and the one in use
+  piper voices                            the voices on the phone (kind: piper or gpt-sovits)
+                                          and the one in use
   piper use NAME                          the voice replies are read in (the Text to speech pick)
   piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]
       Add a voice from the two files Piper's training writes (--config defaults to the .onnx
       path with .json added). English voices only. --use also makes it the voice in use.
+  piper add <voice.gsv.zip> --name NAME [--use]
+      Add a GPT-SoVITS voice from the file makoMuse's export script writes on the PC. It
+      unpacks to about 600 MB and takes a minute or two.
   piper delete NAME                       remove a voice
   piper status                            the voice in use, whether Read replies is on
                                           (read_replies), and what is missing if anything
 
-Voices are trained ahead of time with Piper's own tools; nothing is cloned on the phone.
+Voices are trained ahead of time on a computer (Piper's tools, or GPT-SoVITS and
+scripts/gsv/export_voice.py); nothing is cloned on the phone. A GPT-SoVITS voice takes a few
+seconds before the first sentence and about 1 GB of memory while it speaks.
 """
     }
 }

@@ -1,0 +1,7514 @@
+{
+"t2s_encoder_fp32.bin": {
+"bytes": 11465732,
+"tensors": [
+{
+"key": "encoder.ar_text_embedding.word_embeddings.weight",
+"shape": [
+732,
+512
+],
+"count": 374784
+},
+{
+"key": "encoder.bert_proj.weight",
+"shape": [
+512,
+1024
+],
+"count": 524288
+},
+{
+"key": "encoder.bert_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "encoder.ar_text_position.alpha",
+"shape": [
+1
+],
+"count": 1
+},
+{
+"key": "vits.ssl_proj.weight",
+"shape": [
+768,
+768,
+2
+],
+"count": 1179648
+},
+{
+"key": "vits.ssl_proj.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vits.quantizer.vq.layers.0._codebook.embed",
+"shape": [
+1024,
+768
+],
+"count": 786432
+}
+]
+},
+"t2s_shared_fp32.bin": {
+"bytes": 306827268,
+"tensors": [
+{
+"key": "ar_audio_embedding.word_embeddings.weight",
+"shape": [
+1025,
+512
+],
+"count": 524800
+},
+{
+"key": "ar_audio_position.alpha",
+"shape": [
+1
+],
+"count": 1
+},
+{
+"key": "transformer_encoder.layers.0.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.0.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.0.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.0.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.0.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.0.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.0.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.0.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.0.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.0.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.0.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.0.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.1.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.1.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.1.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.1.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.1.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.1.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.1.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.2.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.2.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.2.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.2.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.2.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.2.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.2.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.3.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.3.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.3.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.3.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.3.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.3.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.3.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.4.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.4.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.4.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.4.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.4.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.4.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.4.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.5.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.5.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.5.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.5.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.5.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.5.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.5.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.6.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.6.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.6.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.6.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.6.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.6.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.6.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.7.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.7.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.7.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.7.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.7.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.7.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.7.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.8.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.8.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.8.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.8.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.8.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.8.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.8.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.9.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.9.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.9.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.9.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.9.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.9.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.9.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.10.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.10.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.10.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.10.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.10.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.10.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.10.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.11.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.11.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.11.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.11.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.11.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.11.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.11.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.12.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.12.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.12.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.12.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.12.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.12.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.12.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.13.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.13.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.13.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.13.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.13.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.13.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.13.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.14.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.14.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.14.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.14.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.14.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.14.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.14.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.15.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.15.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.15.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.15.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.15.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.15.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.15.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.16.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.16.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.16.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.16.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.16.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.16.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.16.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.17.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.17.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.17.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.17.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.17.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.17.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.17.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.18.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.18.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.18.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.18.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.18.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.18.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.18.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.19.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.19.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.19.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.19.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.19.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.19.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.19.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.20.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.20.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.20.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.20.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.20.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.20.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.20.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.21.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.21.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.21.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.21.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.21.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.21.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.21.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.22.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.22.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.22.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.22.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.22.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.22.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.22.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.self_attn.in_proj_weight",
+"shape": [
+1536,
+512
+],
+"count": 786432
+},
+{
+"key": "transformer_encoder.layers.23.self_attn.in_proj_bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "transformer_encoder.layers.23.self_attn.out_proj.weight",
+"shape": [
+512,
+512
+],
+"count": 262144
+},
+{
+"key": "transformer_encoder.layers.23.self_attn.out_proj.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.linear1.weight",
+"shape": [
+2048,
+512
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.23.linear1.bias",
+"shape": [
+2048
+],
+"count": 2048
+},
+{
+"key": "transformer_encoder.layers.23.linear2.weight",
+"shape": [
+512,
+2048
+],
+"count": 1048576
+},
+{
+"key": "transformer_encoder.layers.23.linear2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.norm1.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.norm1.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.norm2.weight",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "transformer_encoder.layers.23.norm2.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "ar_predict_layer.weight",
+"shape": [
+1025,
+512
+],
+"count": 524800
+}
+]
+},
+"vits_fp32.bin": {
+"bytes": 248691712,
+"tensors": [
+{
+"key": "vq_model.enc_p.ssl_proj.weight",
+"shape": [
+192,
+768,
+1
+],
+"count": 147456
+},
+{
+"key": "vq_model.enc_p.ssl_proj.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.0.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.1.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.attn_layers.2.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_1.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.0.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.0.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.0.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.0.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.1.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.1.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.1.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.1.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.2.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.2.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.2.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.ffn_layers.2.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_ssl.norm_layers_2.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.0.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.1.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.2.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.3.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.4.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder_text.attn_layers.5.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.3.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.3.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.4.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.4.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.5.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_1.5.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.0.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.0.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.0.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.0.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.1.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.1.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.1.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.1.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.2.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.2.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.2.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.2.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.3.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.3.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.3.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.3.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.4.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.4.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.4.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.4.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.5.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.5.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.5.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder_text.ffn_layers.5.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.3.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.3.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.4.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.4.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.5.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder_text.norm_layers_2.5.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.text_embedding.weight",
+"shape": [
+732,
+192
+],
+"count": 140544
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_q.weight",
+"shape": [
+512,
+512,
+1
+],
+"count": 262144
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_q.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_k.weight",
+"shape": [
+512,
+512,
+1
+],
+"count": 262144
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_k.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_v.weight",
+"shape": [
+512,
+512,
+1
+],
+"count": 262144
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_v.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_o.weight",
+"shape": [
+512,
+512,
+1
+],
+"count": 262144
+},
+{
+"key": "vq_model.enc_p.mrte.cross_attention.conv_o.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.c_pre.weight",
+"shape": [
+512,
+192,
+1
+],
+"count": 98304
+},
+{
+"key": "vq_model.enc_p.mrte.c_pre.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.text_pre.weight",
+"shape": [
+512,
+192,
+1
+],
+"count": 98304
+},
+{
+"key": "vq_model.enc_p.mrte.text_pre.bias",
+"shape": [
+512
+],
+"count": 512
+},
+{
+"key": "vq_model.enc_p.mrte.c_post.weight",
+"shape": [
+192,
+512,
+1
+],
+"count": 98304
+},
+{
+"key": "vq_model.enc_p.mrte.c_post.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.0.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.1.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.emb_rel_k",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.emb_rel_v",
+"shape": [
+1,
+9,
+96
+],
+"count": 864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_q.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_q.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_k.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_k.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_v.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_v.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_o.weight",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.enc_p.encoder2.attn_layers.2.conv_o.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_1.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.0.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.0.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.0.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.0.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.1.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.1.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.1.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.1.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.2.conv_1.weight",
+"shape": [
+768,
+192,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.2.conv_1.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.2.conv_2.weight",
+"shape": [
+192,
+768,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.enc_p.encoder2.ffn_layers.2.conv_2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.0.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.0.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.1.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.1.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.2.gamma",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.encoder2.norm_layers_2.2.beta",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.enc_p.proj.weight",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.enc_p.proj.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.conv_pre.weight",
+"shape": [
+768,
+192,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.conv_pre.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.dec.ups.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.ups.0.weight_g",
+"shape": [
+768,
+1,
+1
+],
+"count": 768
+},
+{
+"key": "vq_model.dec.ups.0.weight_v",
+"shape": [
+768,
+384,
+20
+],
+"count": 5898240
+},
+{
+"key": "vq_model.dec.ups.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.ups.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.ups.1.weight_v",
+"shape": [
+384,
+192,
+16
+],
+"count": 1179648
+},
+{
+"key": "vq_model.dec.ups.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.ups.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.ups.2.weight_v",
+"shape": [
+192,
+96,
+8
+],
+"count": 147456
+},
+{
+"key": "vq_model.dec.ups.3.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.ups.3.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.ups.3.weight_v",
+"shape": [
+96,
+48,
+2
+],
+"count": 9216
+},
+{
+"key": "vq_model.dec.ups.4.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.ups.4.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.ups.4.weight_v",
+"shape": [
+48,
+24,
+2
+],
+"count": 2304
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.0.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.1.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs1.2.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.0.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.1.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.0.convs2.2.weight_v",
+"shape": [
+384,
+384,
+3
+],
+"count": 442368
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.0.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.1.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs1.2.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.0.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.1.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.1.convs2.2.weight_v",
+"shape": [
+384,
+384,
+7
+],
+"count": 1032192
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.0.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.1.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs1.2.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.0.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.1.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.dec.resblocks.2.convs2.2.weight_v",
+"shape": [
+384,
+384,
+11
+],
+"count": 1622016
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.0.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.1.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs1.2.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.0.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.1.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.3.convs2.2.weight_v",
+"shape": [
+192,
+192,
+3
+],
+"count": 110592
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.0.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.1.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs1.2.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.0.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.1.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.4.convs2.2.weight_v",
+"shape": [
+192,
+192,
+7
+],
+"count": 258048
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.0.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.1.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs1.2.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.0.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.0.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.0.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.1.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.1.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.1.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.2.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.2.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.dec.resblocks.5.convs2.2.weight_v",
+"shape": [
+192,
+192,
+11
+],
+"count": 405504
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.0.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.1.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs1.2.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.0.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.1.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.6.convs2.2.weight_v",
+"shape": [
+96,
+96,
+3
+],
+"count": 27648
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.0.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.1.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs1.2.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.0.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.1.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.7.convs2.2.weight_v",
+"shape": [
+96,
+96,
+7
+],
+"count": 64512
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.0.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.1.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs1.2.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.0.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.0.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.0.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.1.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.1.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.1.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.2.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.2.weight_g",
+"shape": [
+96,
+1,
+1
+],
+"count": 96
+},
+{
+"key": "vq_model.dec.resblocks.8.convs2.2.weight_v",
+"shape": [
+96,
+96,
+11
+],
+"count": 101376
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.0.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.1.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs1.2.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.0.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.1.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.9.convs2.2.weight_v",
+"shape": [
+48,
+48,
+3
+],
+"count": 6912
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.0.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.1.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs1.2.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.0.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.1.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.10.convs2.2.weight_v",
+"shape": [
+48,
+48,
+7
+],
+"count": 16128
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.0.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.1.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs1.2.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.0.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.0.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.0.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.1.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.1.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.1.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.2.bias",
+"shape": [
+48
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.2.weight_g",
+"shape": [
+48,
+1,
+1
+],
+"count": 48
+},
+{
+"key": "vq_model.dec.resblocks.11.convs2.2.weight_v",
+"shape": [
+48,
+48,
+11
+],
+"count": 25344
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.0.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.1.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs1.2.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.0.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.1.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.12.convs2.2.weight_v",
+"shape": [
+24,
+24,
+3
+],
+"count": 1728
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.0.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.1.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs1.2.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.0.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.1.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.13.convs2.2.weight_v",
+"shape": [
+24,
+24,
+7
+],
+"count": 4032
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.0.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.1.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs1.2.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.0.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.0.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.0.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.1.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.1.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.1.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.2.bias",
+"shape": [
+24
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.2.weight_g",
+"shape": [
+24,
+1,
+1
+],
+"count": 24
+},
+{
+"key": "vq_model.dec.resblocks.14.convs2.2.weight_v",
+"shape": [
+24,
+24,
+11
+],
+"count": 6336
+},
+{
+"key": "vq_model.dec.conv_post.weight",
+"shape": [
+1,
+24,
+7
+],
+"count": 168
+},
+{
+"key": "vq_model.dec.cond.weight",
+"shape": [
+768,
+1024,
+1
+],
+"count": 786432
+},
+{
+"key": "vq_model.dec.cond.bias",
+"shape": [
+768
+],
+"count": 768
+},
+{
+"key": "vq_model.flow.flows.0.pre.weight",
+"shape": [
+192,
+96,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.0.pre.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.0.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.1.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.2.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.3.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.3.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.in_layers.3.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.0.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.1.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.2.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.3.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.3.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.0.enc.res_skip_layers.3.weight_v",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.flow.flows.0.enc.cond_layer.bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.0.enc.cond_layer.weight_g",
+"shape": [
+1536,
+1,
+1
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.0.enc.cond_layer.weight_v",
+"shape": [
+1536,
+1024,
+1
+],
+"count": 1572864
+},
+{
+"key": "vq_model.flow.flows.0.post.weight",
+"shape": [
+96,
+192,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.0.post.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.flow.flows.2.pre.weight",
+"shape": [
+192,
+96,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.2.pre.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.0.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.1.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.2.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.3.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.3.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.in_layers.3.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.0.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.1.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.2.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.3.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.3.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.2.enc.res_skip_layers.3.weight_v",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.flow.flows.2.enc.cond_layer.bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.2.enc.cond_layer.weight_g",
+"shape": [
+1536,
+1,
+1
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.2.enc.cond_layer.weight_v",
+"shape": [
+1536,
+1024,
+1
+],
+"count": 1572864
+},
+{
+"key": "vq_model.flow.flows.2.post.weight",
+"shape": [
+96,
+192,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.2.post.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.flow.flows.4.pre.weight",
+"shape": [
+192,
+96,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.4.pre.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.0.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.1.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.2.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.3.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.3.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.in_layers.3.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.0.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.1.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.2.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.3.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.3.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.4.enc.res_skip_layers.3.weight_v",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.flow.flows.4.enc.cond_layer.bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.4.enc.cond_layer.weight_g",
+"shape": [
+1536,
+1,
+1
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.4.enc.cond_layer.weight_v",
+"shape": [
+1536,
+1024,
+1
+],
+"count": 1572864
+},
+{
+"key": "vq_model.flow.flows.4.post.weight",
+"shape": [
+96,
+192,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.4.post.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.flow.flows.6.pre.weight",
+"shape": [
+192,
+96,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.6.pre.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.0.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.1.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.2.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.3.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.3.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.in_layers.3.weight_v",
+"shape": [
+384,
+192,
+5
+],
+"count": 368640
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.0.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.0.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.0.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.1.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.1.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.1.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.2.bias",
+"shape": [
+384
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.2.weight_g",
+"shape": [
+384,
+1,
+1
+],
+"count": 384
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.2.weight_v",
+"shape": [
+384,
+192,
+1
+],
+"count": 73728
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.3.bias",
+"shape": [
+192
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.3.weight_g",
+"shape": [
+192,
+1,
+1
+],
+"count": 192
+},
+{
+"key": "vq_model.flow.flows.6.enc.res_skip_layers.3.weight_v",
+"shape": [
+192,
+192,
+1
+],
+"count": 36864
+},
+{
+"key": "vq_model.flow.flows.6.enc.cond_layer.bias",
+"shape": [
+1536
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.6.enc.cond_layer.weight_g",
+"shape": [
+1536,
+1,
+1
+],
+"count": 1536
+},
+{
+"key": "vq_model.flow.flows.6.enc.cond_layer.weight_v",
+"shape": [
+1536,
+1024,
+1
+],
+"count": 1572864
+},
+{
+"key": "vq_model.flow.flows.6.post.weight",
+"shape": [
+96,
+192,
+1
+],
+"count": 18432
+},
+{
+"key": "vq_model.flow.flows.6.post.bias",
+"shape": [
+96
+],
+"count": 96
+},
+{
+"key": "vq_model.quantizer.vq.layers.0._codebook.embed",
+"shape": [
+1024,
+768
+],
+"count": 786432
+}
+]
+}
+}

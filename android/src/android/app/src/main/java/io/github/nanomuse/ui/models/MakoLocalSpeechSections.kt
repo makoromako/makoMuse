@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -154,11 +156,14 @@ internal fun MakoLocalModelSection(output: Boolean, override: String?, pick: (St
 /** A voice's two files, found among what was picked, ready to be named and added. */
 private class PickedVoice(val model: File, val config: String, val suggested: String)
 
+/** A GPT-SoVITS voice file that was picked, ready to be named and unpacked. */
+private class PickedGsv(val uri: Uri, val suggested: String, val bytes: Long)
+
 /**
- * makoMuse: Text to speech's "Piper voices on this phone": each voice the person added is a
- * choice like any model; *Add a voice* takes a voice's `.onnx` and `.onnx.json` (picked together,
- * or in a .zip or .tar.bz2) and asks for its name; *Try it* speaks a line with the voice in use;
- * the voice in use can be removed.
+ * makoMuse: Text to speech's "Voices on this phone": each voice the person added is a choice
+ * like any model; *Add a voice* takes a Piper voice's `.onnx` and `.onnx.json` (picked together,
+ * or in a .zip or .tar.bz2) or a GPT-SoVITS `.gsv.zip`, and asks for its name; *Try it* speaks
+ * a line with the voice in use; the voice in use can be removed.
  */
 @Composable
 private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, onBack: () -> Unit) {
@@ -170,6 +175,8 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
     var busy by remember { mutableStateOf(false) }
     var trying by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<PickedVoice?>(null) }
+    var namingGsv by remember { mutableStateOf<PickedGsv?>(null) }
+    var unpacked by remember { mutableIntStateOf(-1) }
     var confirmRemove by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }
@@ -178,6 +185,17 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         busy = true
         scope.launch {
+            val gsv = withContext(Dispatchers.IO) { runCatching { findGsv(context, uris) } }
+            gsv.onFailure {
+                busy = false
+                Toast.makeText(context, context.getString(R.string.mk_piper_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            gsv.getOrNull()?.let {
+                busy = false
+                namingGsv = it
+                return@launch
+            }
             val found = withContext(Dispatchers.IO) { runCatching { findVoice(context, uris) } }
             busy = false
             found.onSuccess { v ->
@@ -198,9 +216,11 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
         }
         voices.forEach { key ->
             val id = MakoPiper.pickId(key)
+            val size = remember(tick, key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }
+            val gsv = remember(tick, key) { MakoLocalSpeech.isGsvVoice(context, key) }
             SettingsRow(
                 title = MakoLocalSpeech.title(context, key),
-                subtitle = stringResource(R.string.mk_piper_size, remember(tick, key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }),
+                subtitle = stringResource(if (gsv) R.string.mk_gsv_size else R.string.mk_piper_size, size),
                 onClick = {
                     pick(id)
                     onBack()
@@ -211,7 +231,11 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
             )
         }
         SettingsRow(
-            title = stringResource(if (busy) R.string.mk_piper_adding else R.string.mk_piper_add),
+            title = when {
+                unpacked >= 0 -> stringResource(R.string.mk_gsv_unpacking, unpacked)
+                busy -> stringResource(R.string.mk_piper_adding)
+                else -> stringResource(R.string.mk_piper_add)
+            },
             titleColor = MuseTones.action,
             onClick = { if (!busy) pickFiles.launch(arrayOf("*/*")) },
             showChevron = false,
@@ -299,6 +323,62 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
         )
     }
 
+    namingGsv?.let { v ->
+        var name by remember(v) { mutableStateOf(v.suggested) }
+        AlertDialog(
+            onDismissRequest = { namingGsv = null },
+            title = { Text(stringResource(R.string.mk_piper_name_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.mk_gsv_name_body))
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(60) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.mk_piper_name_hint)) },
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = MakoLocalModels.voiceKey(name) != null,
+                    onClick = {
+                        namingGsv = null
+                        busy = true
+                        unpacked = 0
+                        scope.launch {
+                            val added = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val input = context.contentResolver.openInputStream(v.uri) ?: error("the file could not be opened")
+                                    var shown = 0
+                                    input.use {
+                                        MakoLocalSpeech.addGsvVoice(context, name, it) { done ->
+                                            val pct = if (v.bytes > 0) ((done * 100) / v.bytes).toInt().coerceIn(0, 99) else 0
+                                            if (pct != shown) {
+                                                shown = pct
+                                                scope.launch(Dispatchers.Main) { unpacked = pct }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            busy = false
+                            unpacked = -1
+                            added.onSuccess { key ->
+                                pick(MakoPiper.pickId(key))
+                                Toast.makeText(context, context.getString(R.string.mk_piper_added, name.trim()), Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(context, context.getString(R.string.mk_piper_failed, it.message ?: it.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.mk_piper_name_add)) }
+            },
+            dismissButton = { TextButton(onClick = { namingGsv = null }) { Text(stringResource(R.string.mk_local_cancel)) } },
+        )
+    }
+
     confirmRemove?.let { key ->
         val title = MakoLocalSpeech.title(context, key)
         val size = remember(key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }
@@ -369,6 +449,41 @@ private fun findVoice(context: android.content.Context, uris: List<Uri>): Picked
 }
 
 private val ARCHIVES = listOf(".zip", ".tar.bz2", ".tbz2", ".tar.gz", ".tgz", ".tar")
+
+/**
+ * A GPT-SoVITS voice file among [uris]: one .zip whose first entries hold `gsv.json`. Only the
+ * start of the file is read. Null when the pick is something else; throws when it is a voice
+ * file this build cannot take (a newer format, another language).
+ */
+private fun findGsv(context: android.content.Context, uris: List<Uri>): PickedGsv? {
+    if (uris.size != 1) return null
+    val uri = uris[0]
+    val name = displayName(context, uri) ?: uri.lastPathSegment.orEmpty()
+    if (!name.endsWith(".zip", ignoreCase = true)) return null
+    val meta = context.contentResolver.openInputStream(uri)?.use { raw ->
+        java.util.zip.ZipInputStream(BufferedInputStream(raw, 64 * 1024)).use { zip ->
+            var found: io.github.nanomuse.speech.gsv.GsvVoice.Meta? = null
+            for (i in 0 until 3) {
+                val e = zip.nextEntry ?: break
+                if (e.name == io.github.nanomuse.speech.gsv.GsvVoice.META) {
+                    found = io.github.nanomuse.speech.gsv.GsvVoice.parse(zip.readBytes().toString(Charsets.UTF_8))
+                    break
+                }
+            }
+            found
+        }
+    } ?: return null
+    val suggested = meta.name.ifBlank { name.removeSuffix(".zip").removeSuffix(".gsv") }
+    return PickedGsv(uri, suggested, fileSize(context, uri))
+}
+
+/** The size a picked document reports, or 0. */
+private fun fileSize(context: android.content.Context, uri: Uri): Long =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+        }
+    }.getOrNull() ?: 0L
 
 /** Muse's radio, as on the choice rows. */
 @Composable

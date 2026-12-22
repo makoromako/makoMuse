@@ -143,7 +143,8 @@ object MakoVoicesSync {
     private fun modelFile(ctx: Context, key: String) = File(MakoLocalSpeech.voiceDir(ctx, key), MakoLocalSpeech.VOICE_MODEL)
     private fun configFile(ctx: Context, key: String) = File(MakoLocalSpeech.voiceDir(ctx, key), MakoLocalSpeech.VOICE_JSON)
 
-    private fun localVoices(ctx: Context): List<Voice> = MakoLocalSpeech.voices(ctx).map { k ->
+    // GPT-SoVITS voices (about 600 MB each) stay on the phone; the backup carries Piper voices.
+    private fun localVoices(ctx: Context): List<Voice> = MakoLocalSpeech.voices(ctx).filterNot { MakoLocalSpeech.isGsvVoice(ctx, it) }.map { k ->
         Voice(k, MakoLocalSpeech.title(ctx, k), fileSha(modelFile(ctx, k)), fileSha(configFile(ctx, k)))
     }
 

@@ -23,10 +23,14 @@ The phone's own Android text to speech and speech recognition are off in this bu
 `android-speak` and `android-speech` do not exist, and neither does `pocket-tts` (Pocket TTS
 was removed). Use these instead. Both are English only and work without a network.
 
-- `piper`: text to speech with the person's Piper voices.
-  - The voices are trained ahead of time with Piper's own tools (on the person's computer) and
-    added on Settings → Models → Text to speech, or with `piper add`. Nothing is cloned on the
-    phone. Each voice is one choice in the Text to speech picker.
+- `piper`: text to speech with the person's voices, Piper or GPT-SoVITS.
+  - The voices are trained ahead of time on the person's computer (Piper's own tools, or
+    GPT-SoVITS and makoMuse's `export_voice.py`) and added on Settings → Models → Text to
+    speech, or with `piper add`. Nothing is cloned on the phone. Each voice is one choice in the
+    Text to speech picker.
+  - A GPT-SoVITS voice sounds closer to the person it was trained on, but takes a few seconds
+    before the first sentence and about 1 GB of memory while it speaks; `--speed` does not
+    change it.
   - `piper speak "text" [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]`: speak
     aloud on the phone, or save a wav with `--out`. Without `--voice` it uses the voice replies
     are read in.
@@ -40,8 +44,11 @@ was removed). Use these instead. Both are English only and work without a networ
     `read_replies`.
   - `piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]`: add a voice from
     the two files Piper's training writes (for example ones the person put in a mounted folder).
-    Voices are backed up to the person's relay and come back after a reinstall.
-  - `piper voices`, `use NAME`, `delete NAME`, `stop`, `status`.
+    Piper voices are backed up to the person's relay and come back after a reinstall.
+  - `piper add <voice.gsv.zip> --name NAME [--use]`: add a GPT-SoVITS voice. It unpacks to about
+    600 MB, takes a minute or two, and is not backed up (the person keeps the zip).
+  - `piper voices` (each with `kind`: piper or gpt-sovits), `use NAME`, `delete NAME`, `stop`,
+    `status`.
   - If a voice is wanted that is not there, say so: training one is the person's job, not
     something to try in the sandbox.
 - `moonshine`: speech to text with Moonshine Tiny.
@@ -50,7 +57,8 @@ was removed). Use these instead. Both are English only and work without a networ
   - `moonshine status`, `download`.
 
 The person's mic and read-aloud use the Speech to text and Text to speech models picked on
-Settings → Models (`minis://settings/models`): a provider model, Moonshine, or a Piper voice.
+Settings → Models (`minis://settings/models`): a provider model, Moonshine, or one of the
+person's voices.
 
 - The chat box has a mic: the person taps it, speaks, and the words arrive as typed text. Expect
   the odd misheard word and read for the meaning. Moonshine only understands English; for other

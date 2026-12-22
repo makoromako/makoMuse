@@ -42,6 +42,7 @@ Transitive packages (pinned in `Package.resolved`), all **Apache-2.0**, maintain
 | Shizuku API + provider (dev.rikka.shizuku) | 13.1.5 | **MIT** |
 | sherpa-onnx (static ONNX Runtime build, fetched by `scripts/android/fetch-sherpa.sh`; makoMuse) | 2.0.4 | **Apache-2.0** (ONNX Runtime **MIT**) |
 | Apache Commons Compress (makoMuse) | 1.27.1 | **Apache-2.0** |
+| ONNX Runtime for Android (makoMuse; runs GPT-SoVITS voices) | 1.27.0 | **MIT** |
 
 Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apache-2.0**), kotlinx-coroutines-test 1.9.0 (**Apache-2.0**), org.json 20231013 (**Public Domain / JSON License**).
 
@@ -55,6 +56,13 @@ Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apac
 | Moonshine Tiny (English) model (makoMuse) | downloaded in the app on request, not in the APK | **MIT** |
 | eSpeak NG (makoMuse; turns text into Piper voices' phonemes) | commit `fe4ad0aa`, source and English data fetched by `scripts/android/fetch-espeak.sh`, built into `libmako_espeak.so` | **GPL-3.0-or-later** (its NetBSD getopt **BSD-2-Clause**, Unicode data under the **Unicode** licence) |
 | Piper (makoMuse; the phonemizer bridge follows `espeakbridge.c` of OHF-Voice/piper1-gpl) | `cpp/mako_espeak` | **GPL-3.0-or-later**; Piper voices are the person's own files and carry their own licences |
+| GPT-SoVITS English front end (makoMuse; ported to Kotlin in `io.github.nanomuse.speech.gsv`, with its CMU and name dictionaries in `assets/makomuse/gsv_en/`) | RVC-Boss/GPT-SoVITS commit `6d51ffce` | **MIT** |
+| CMU Pronouncing Dictionary (inside GPT-SoVITS's dictionary) | `assets/makomuse/gsv_en/cmudict.tsv` | Carnegie Mellon University: use unrestricted, acknowledgement requested |
+| g2p_en (network weights and homograph list, ported to Kotlin) | Kyubyong/g2p, `assets/makomuse/gsv_en/g2p_en.bin`, `homographs.tsv` | **Apache-2.0** |
+| NLTK TweetTokenizer and averaged perceptron tagger (ported to Kotlin; the English tagger model from textblob-aptagger) | `assets/makomuse/gsv_en/tagger.tsv`, `tagdict.tsv`, `classes.txt` | **Apache-2.0** (NLTK), **MIT** (tagger model) |
+| wordsegment (ported to Kotlin, with its counts) | grantjenks/python-wordsegment 1.3.1, `assets/makomuse/gsv_en/unigrams.tsv`, `bigrams.tsv` | **Apache-2.0** |
+| inflect (number words, ported to Kotlin) | jaraco/inflect | **MIT** |
+| Genie TTS model graphs (makoMuse; GPT-SoVITS traced to ONNX, relinked by `scripts/gsv/make_graphs.py`) | High-Logic/Genie-TTS commit `276da5c7`, `scripts/gsv/graphs/`; go into each voice file, not the APK | **MIT**; GPT-SoVITS voices are the person's own files |
 
 ## Removed / historical
 

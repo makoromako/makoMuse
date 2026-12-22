@@ -40,10 +40,12 @@ import java.util.concurrent.TimeUnit
  * once, from sherpa-onnx's releases, when it is picked on Settings → Models, checked against its
  * SHA-256 and unpacked into the app's files (`files/mako_speech`).
  *
- * Replies are read aloud by Piper voices the person adds (`files/mako_piper/<name>`): the
- * `.onnx` and `.onnx.json` Piper's training writes, made ready for sherpa-onnx when added
- * ([MakoPiper]) and spoken through eSpeak NG's phonemes ([MakoEspeak]). Each voice is one
- * choice in the Text to speech picker. Uninstalling the app removes the files.
+ * Replies are read aloud by voices the person adds (`files/mako_piper/<name>`). A Piper voice
+ * is the `.onnx` and `.onnx.json` Piper's training writes, made ready for sherpa-onnx when
+ * added ([MakoPiper]) and spoken through eSpeak NG's phonemes ([MakoEspeak]). A GPT-SoVITS
+ * voice is the `.gsv.zip` scripts/gsv/export_voice.py writes, unpacked and spoken through ONNX
+ * Runtime ([io.github.nanomuse.speech.gsv.GsvSpeech]). Each voice is one choice in the Text to
+ * speech picker. Uninstalling the app removes the files.
  */
 object MakoLocalSpeech {
 
@@ -274,7 +276,7 @@ object MakoLocalSpeech {
 
     private const val ASR_MISSING = "Moonshine is not downloaded yet. Open Settings → Models → Speech to text to download it."
     private const val ASR_NONE = "No speech to text model. Download Moonshine, or pick a model, on Settings → Models → Speech to text."
-    private const val TTS_NONE = "No text to speech voice. Add a Piper voice, or pick a model, on Settings → Models → Text to speech."
+    private const val TTS_NONE = "No text to speech voice. Add a Piper or GPT-SoVITS voice, or pick a model, on Settings → Models → Text to speech."
 
     // ── engines ────────────────────────────────────────────────────────────────────────────
 
@@ -297,7 +299,7 @@ object MakoLocalSpeech {
         }
     }
 
-    /** Lets go of the Piper voice in memory; it loads again on next use. */
+    /** Lets go of the voice in memory; it loads again on next use. */
     fun releaseVoice() {
         synchronized(ttsLock) {
             tts?.release()
@@ -305,6 +307,7 @@ object MakoLocalSpeech {
             ttsVoice = null
             ttsConfig = null
         }
+        io.github.nanomuse.speech.gsv.GsvSpeech.release()
     }
 
     /** Lets go of both engines (their memory comes back); they load again on next use. */
@@ -357,12 +360,18 @@ object MakoLocalSpeech {
     }
 
     /**
-     * [text] spoken by Piper voice [voiceKey] (default: the one that reads replies) as a 16-bit
-     * WAV. [speed] above 1 is faster. Blocking: call it off the main thread.
+     * [text] spoken by voice [voiceKey] (default: the one that reads replies) as a 16-bit WAV.
+     * [speed] above 1 is faster (Piper voices; a GPT-SoVITS voice keeps its own pace).
+     * Blocking: call it off the main thread.
      */
     fun synthesize(context: Context, text: String, voiceKey: String? = null, speed: Float = 1f): ByteArray {
         val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
         if (!hasVoice(context, key)) error(voiceMissing(key))
+        if (isGsvVoice(context, key)) {
+            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), text, threads())
+            if (samples.isEmpty()) error("there is nothing to say in that text")
+            return MakoLocalModels.wav16(samples, rate)
+        }
         synchronized(ttsLock) {
             if (ttsVoice != key) {
                 tts?.release()
@@ -417,7 +426,12 @@ object MakoLocalSpeech {
 
     /** Whether voice [key] is on the phone with every file it needs. */
     fun hasVoice(context: Context, key: String): Boolean =
-        MakoLocalModels.voiceKey(key) == key && listOf(VOICE_MODEL, VOICE_TOKENS, VOICE_JSON).all { File(voiceDir(context, key), it).isFile }
+        MakoLocalModels.voiceKey(key) == key &&
+            (listOf(VOICE_MODEL, VOICE_TOKENS, VOICE_JSON).all { File(voiceDir(context, key), it).isFile } || isGsvVoice(context, key))
+
+    /** Whether voice [key] is a GPT-SoVITS voice (rather than a Piper one). */
+    fun isGsvVoice(context: Context, key: String): Boolean =
+        MakoLocalModels.voiceKey(key) == key && io.github.nanomuse.speech.gsv.GsvVoice.isVoice(voiceDir(context, key))
 
     /** The voices on the phone, sorted by name. */
     fun voices(context: Context): List<String> =
@@ -473,9 +487,32 @@ object MakoLocalSpeech {
         return key
     }
 
+    /**
+     * Adds a GPT-SoVITS voice called [title] from the `.gsv.zip` export_voice.py writes, read
+     * from [zip]. [progress] gets the bytes read so far. A voice of the same name is replaced.
+     * Answers the stored name. Throws [IllegalArgumentException] for a file that is not such a
+     * voice. Blocking: unpacking takes a minute and about 600 MB.
+     */
+    fun addGsvVoice(context: Context, title: String, zip: java.io.InputStream, progress: (Long) -> Unit = {}): String {
+        val key = MakoLocalModels.voiceKey(title) ?: throw IllegalArgumentException("give the voice a name")
+        val root = voicesRoot(context).apply { mkdirs() }
+        val tmp = File(root, ".add-$key")
+        try {
+            io.github.nanomuse.speech.gsv.GsvVoice.unpack(zip, tmp, progress)
+            File(tmp, VOICE_TITLE).writeText(title.trim().take(60))
+            installVoiceDir(context, key, tmp)
+        } finally {
+            tmp.deleteRecursively()
+        }
+        _voiceTick.value++
+        onVoicesChanged?.invoke()
+        return key
+    }
+
     /** Puts a ready voice folder in place as [key], letting go of it in memory first. */
     private fun installVoiceDir(context: Context, key: String, ready: File) {
         val dst = voiceDir(context, key)
+        io.github.nanomuse.speech.gsv.GsvSpeech.release(dst)
         synchronized(ttsLock) {
             if (ttsVoice == key) {
                 tts?.release()
@@ -491,6 +528,7 @@ object MakoLocalSpeech {
     /** Removes voice [key]; answers false when there is none. A pick of it goes back to Automatic. */
     fun deleteVoice(context: Context, key: String): Boolean {
         if (MakoLocalModels.voiceKey(key) != key || !voiceDir(context, key).isDirectory) return false
+        io.github.nanomuse.speech.gsv.GsvSpeech.release(voiceDir(context, key))
         synchronized(ttsLock) {
             if (ttsVoice == key) {
                 tts?.release()
@@ -521,6 +559,7 @@ object MakoLocalSpeech {
      */
     internal fun restoreVoice(context: Context, key: String, title: String?, model: File?, configJson: String?): Boolean {
         if (MakoLocalModels.voiceKey(key) != key) return false
+        if (isGsvVoice(context, key)) return true // GPT-SoVITS voices are not backed up: the one here stays
         if (model == null || configJson == null) {
             synchronized(ttsLock) {
                 if (ttsVoice == key) { tts?.release(); tts = null; ttsVoice = null; ttsConfig = null }
