@@ -78,8 +78,14 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                 ?: return err(args, "no_voice", "No Piper voice is on the phone. The person adds one on Settings → Models → Text to speech (minis://settings/models), or you can with `piper add`.")
         }
         val speed = args.get("speed")?.toFloatOrNull() ?: 1f
+        val mood = args.get("mood")?.trim()?.lowercase()
+        val moods = MakoLocalSpeech.moods(app, voice)
+        if (mood != null && mood !in moods) {
+            val have = if (moods.isEmpty()) "it has no moods" else "its moods are ${moods.joinToString(", ")}"
+            return err(args, "unknown_mood", "${MakoLocalSpeech.title(app, voice)} has no mood called $mood; $have.")
+        }
         val started = System.currentTimeMillis()
-        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed)
+        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood)
         val took = System.currentTimeMillis() - started
         val seconds = MakoLocalModels.pcm16Of(wav)?.let { (s, r) -> s.size.toDouble() / r } ?: 0.0
         val title = MakoLocalSpeech.title(app, voice)
@@ -90,6 +96,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             .put("seconds", Math.round(seconds * 10) / 10.0)
             .put("took_ms", took)
             .put("characters", text.length)
+        if (moods.isNotEmpty()) body.put("mood", mood ?: MakoLocalSpeech.defaultMood(app, voice))
 
         val out = args.get("out")
         if (out != null) {
@@ -210,6 +217,10 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                     .put("name", v)
                     .put("title", MakoLocalSpeech.title(app, v))
                     .put("kind", if (MakoLocalSpeech.isGsvVoice(app, v)) "gpt-sovits" else "piper")
+                    .apply {
+                        val moods = MakoLocalSpeech.moods(app, v)
+                        if (moods.isNotEmpty()) put("moods", JSONArray(moods)).put("default_mood", MakoLocalSpeech.defaultMood(app, v))
+                    }
                     .put("bytes", MakoLocalSpeech.voiceBytes(app, v))
                     .put("current", v == current),
             )
@@ -310,17 +321,18 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
 
         private const val HELP = """piper: text to speech on the phone with the person's voices, Piper or GPT-SoVITS (offline, English).
 
-  piper speak <text> [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
+  piper speak <text> [--voice NAME] [--mood MOOD] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
       Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
       Kept copies are removed after a week. Speaking aloud makes Read replies skip your
       written reply for this turn, so the same words are not said twice.
       --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower
-      (Piper voices; a GPT-SoVITS voice keeps its own pace).
+      (Piper voices; a GPT-SoVITS voice keeps its own pace). --mood picks one of a GPT-SoVITS
+      voice's moods for the start; [mood: NAME] in the text changes it from there on.
   piper stop                              stop speaking
-  piper voices                            the voices on the phone (kind: piper or gpt-sovits)
-                                          and the one in use
+  piper voices                            the voices on the phone (kind: piper or gpt-sovits),
+                                          a GPT-SoVITS voice's moods, and the one in use
   piper use NAME                          the voice replies are read in (the Text to speech pick)
   piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]
       Add a voice from the two files Piper's training writes (--config defaults to the .onnx
@@ -335,6 +347,12 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
 Voices are trained ahead of time on a computer (Piper's tools, or GPT-SoVITS and
 scripts/gsv/export_voice.py); nothing is cloned on the phone. A GPT-SoVITS voice takes a few
 seconds before the first sentence and about 1 GB of memory while it speaks.
+
+Moods: a GPT-SoVITS voice can carry one reference clip per mood (calm, friendly, joking,
+sarcastic, serious, excited, angry, soft, or the person's own names). Write [mood: NAME] before
+the words to read in that mood, in a reply or in piper speak; it lasts until the next tag or
+the end of the reply. Tags are hidden in the chat and dropped by voices without moods; a mood
+the voice does not have reads in its default.
 """
     }
 }

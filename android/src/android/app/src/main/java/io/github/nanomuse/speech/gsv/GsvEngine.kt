@@ -11,9 +11,9 @@ import java.nio.FloatBuffer
 
 /**
  * makoMuse: one GPT-SoVITS v2ProPlus voice running on ONNX Runtime. The GPT part (encoder,
- * first-stage and step decoders) turns phones into semantic tokens, conditioned on the
- * reference clip's phones and HuBERT features; the SoVITS part turns those tokens into 32 kHz
- * audio in the speaker's voice. The step loop follows GPT-SoVITS's `infer_panel`: it stops
+ * first-stage and step decoders) turns phones into semantic tokens, conditioned on a reference
+ * clip's phones and HuBERT features; the SoVITS part turns those tokens into 32 kHz audio in
+ * the speaker's voice. Each mood is a reference clip of its own, so it sets the tone. The step loop follows GPT-SoVITS's `infer_panel`: it stops
  * when the model says so, and the stop token is not spoken.
  */
 class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : Closeable {
@@ -35,25 +35,37 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
     private val vits = session("vits_fp32.onnx", options)
     private val layers = (stage.numInputs.toInt() - 2) / 2
 
-    private val refSeq = longTensor(meta.refSeq, longArrayOf(1, meta.refSeq.size.toLong()))
-    private val refBert = floatTensor(FloatArray(meta.refSeq.size * BERT), longArrayOf(meta.refSeq.size.toLong(), BERT.toLong()))
-    private val ssl = OnnxTensor.createTensor(env, floats(File(dir, "ssl_content.f32")), meta.sslShape)
-    private val ge = OnnxTensor.createTensor(env, floats(File(dir, "ge.f32")), longArrayOf(1, 1024, 1))
-    private val geAdvanced = OnnxTensor.createTensor(env, floats(File(dir, "ge_advanced.f32")), longArrayOf(1, 512, 1))
+    /** One mood's reference, as the tensors every sentence in that mood is read with. */
+    private inner class Ref(m: GsvVoice.Mood) {
+        val refSeq = longTensor(m.refSeq, longArrayOf(1, m.refSeq.size.toLong()))
+        val refBert = floatTensor(FloatArray(m.refSeq.size * BERT), longArrayOf(m.refSeq.size.toLong(), BERT.toLong()))
+        val ssl: OnnxTensor = OnnxTensor.createTensor(env, floats(File(dir, m.ssl)), m.sslShape)
+        val ge: OnnxTensor = OnnxTensor.createTensor(env, floats(File(dir, m.ge)), longArrayOf(1, 1024, 1))
+        val geAdvanced: OnnxTensor = OnnxTensor.createTensor(env, floats(File(dir, m.geAdvanced)), longArrayOf(1, 512, 1))
+        fun close() = listOf(refSeq, refBert, ssl, ge, geAdvanced).forEach { runCatching { it.close() } }
+    }
+
+    private val refs = HashMap<String, Ref>()
+
+    private fun ref(mood: GsvVoice.Mood): Ref = synchronized(refs) { refs.getOrPut(mood.name) { Ref(mood) } }
 
     private fun session(name: String, opts: OrtSession.SessionOptions): OrtSession =
         env.createSession(File(dir, name).absolutePath, opts)
 
-    /** Phone ids of one sentence to audio samples at [GsvVoice.Meta.sampleRate]; empty when nothing came out. */
-    fun synthesize(phoneIds: LongArray, cancelled: () -> Boolean = { false }): FloatArray {
+    /**
+     * Phone ids of one sentence, read in [mood], to audio samples at
+     * [GsvVoice.Meta.sampleRate]; empty when nothing came out.
+     */
+    fun synthesize(phoneIds: LongArray, mood: GsvVoice.Mood = meta.mood(null), cancelled: () -> Boolean = { false }): FloatArray {
         val n = phoneIds.size.toLong()
+        val r = ref(mood)
         longTensor(phoneIds, longArrayOf(1, n)).use { textSeq ->
             val tokens = floatTensor(FloatArray(phoneIds.size * BERT), longArrayOf(n, BERT.toLong())).use { textBert ->
-                semanticTokens(textSeq, textBert, cancelled)
+                semanticTokens(r, textSeq, textBert, cancelled)
             } ?: return FloatArray(0)
             if (tokens.isEmpty()) return FloatArray(0)
             longTensor(tokens, longArrayOf(1, 1, tokens.size.toLong())).use { semantic ->
-                vits.run(mapOf("text_seq" to textSeq, "pred_semantic" to semantic, "ge" to ge, "ge_advanced" to geAdvanced)).use { out ->
+                vits.run(mapOf("text_seq" to textSeq, "pred_semantic" to semantic, "ge" to r.ge, "ge_advanced" to r.geAdvanced)).use { out ->
                     val buf = (out.get(0) as OnnxTensor).floatBuffer
                     val audio = FloatArray(buf.remaining()).also { buf.get(it) }
                     var peak = 0f
@@ -65,9 +77,9 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
         }
     }
 
-    private fun semanticTokens(textSeq: OnnxTensor, textBert: OnnxTensor, cancelled: () -> Boolean): LongArray? {
+    private fun semanticTokens(r: Ref, textSeq: OnnxTensor, textBert: OnnxTensor, cancelled: () -> Boolean): LongArray? {
         encoder.run(
-            mapOf("ref_seq" to refSeq, "text_seq" to textSeq, "ref_bert" to refBert, "text_bert" to textBert, "ssl_content" to ssl),
+            mapOf("ref_seq" to r.refSeq, "text_seq" to textSeq, "ref_bert" to r.refBert, "text_bert" to textBert, "ssl_content" to r.ssl),
         ).use { enc ->
             val x = enc.get("x").get() as OnnxTensor
             val prompts = enc.get("prompts").get() as OnnxTensor
@@ -128,7 +140,10 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
     }
 
     override fun close() {
-        listOf(refSeq, refBert, ssl, ge, geAdvanced).forEach { runCatching { it.close() } }
+        synchronized(refs) {
+            refs.values.forEach { it.close() }
+            refs.clear()
+        }
         listOf(encoder, firstStage, stage, vits).forEach { runCatching { it.close() } }
         runCatching { options.close() }
         runCatching { stepOptions.close() }

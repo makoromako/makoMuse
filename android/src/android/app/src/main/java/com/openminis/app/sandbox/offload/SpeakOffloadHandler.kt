@@ -85,7 +85,7 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
 
     private fun cmdSpeak(args: OffloadArgs, dropFirstPositional: Boolean): NativeOffloadResult {
         val textParts = if (dropFirstPositional) args.positional.drop(1) else args.positional
-        val text = (args.get("text") ?: textParts.joinToString(" ")).trim()
+        val text = io.github.nanomuse.speech.MakoMoods.strip((args.get("text") ?: textParts.joinToString(" ")).trim()) // makoMuse: mood tags are not read out
         if (text.isBlank()) {
             return NativeOffloadResult(2, "android-speak: missing <text>\n$HELP")
         }
@@ -164,6 +164,7 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
             }
             used = "piper:$local"
         } else if (choice != null && repo != null) {
+            val text = io.github.nanomuse.speech.MakoMoods.strip(text) // makoMuse: mood tags are for the phone's GPT-SoVITS voices
             val (inst, entry) = choice
             val key = repo.loadApiKey(inst.id) ?: return mkError(args, "no_key", "No API key for ${inst.label}.")
             val voice = com.openminis.app.provider.voice.VoiceProviderFactory.make(inst, key)
@@ -185,7 +186,7 @@ class SpeakOffloadHandler(private val context: Context) : NativeOffloadHandler {
             }
             used = entry.model.id
         } else {
-            bytes = mkSystemToWav(text, args.get("voice")) ?: return mkError(args, "tts_unavailable", "The phone's own voice could not make a file.")
+            bytes = mkSystemToWav(io.github.nanomuse.speech.MakoMoods.strip(text), args.get("voice")) ?: return mkError(args, "tts_unavailable", "The phone's own voice could not make a file.") // makoMuse: no mood tags
             used = "system"
         }
         val fitted = io.github.nanomuse.media.MakoSniff.fitExtension(linux, bytes)

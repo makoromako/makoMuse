@@ -178,6 +178,7 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
     var namingGsv by remember { mutableStateOf<PickedGsv?>(null) }
     var unpacked by remember { mutableIntStateOf(-1) }
     var confirmRemove by remember { mutableStateOf<String?>(null) }
+    var choosingMood by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }
 
@@ -218,9 +219,14 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
             val id = MakoPiper.pickId(key)
             val size = remember(tick, key) { Formatter.formatShortFileSize(context, MakoLocalSpeech.voiceBytes(context, key)) }
             val gsv = remember(tick, key) { MakoLocalSpeech.isGsvVoice(context, key) }
+            val moodCount = remember(tick, key) { MakoLocalSpeech.moods(context, key).size }
             SettingsRow(
                 title = MakoLocalSpeech.title(context, key),
-                subtitle = stringResource(if (gsv) R.string.mk_gsv_size else R.string.mk_piper_size, size),
+                subtitle = when {
+                    moodCount > 1 -> stringResource(R.string.mk_gsv_size_moods, moodCount, size)
+                    gsv -> stringResource(R.string.mk_gsv_size, size)
+                    else -> stringResource(R.string.mk_piper_size, size)
+                },
                 onClick = {
                     pick(id)
                     onBack()
@@ -274,6 +280,14 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                     { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MuseTones.action) }
                 } else null,
             )
+            val inUseMoods = remember(tick, inUse) { MakoLocalSpeech.moods(context, inUse) }
+            if (inUseMoods.size > 1) {
+                val mood = remember(tick, inUse) { MakoLocalSpeech.defaultMood(context, inUse).orEmpty() }
+                SettingsRow(
+                    title = stringResource(R.string.mk_gsv_mood, mood.replaceFirstChar { it.uppercase() }),
+                    onClick = { choosingMood = true },
+                )
+            }
             SettingsRow(
                 title = stringResource(R.string.mk_piper_remove, MakoLocalSpeech.title(context, inUse)),
                 titleColor = MaterialTheme.colorScheme.error,
@@ -376,6 +390,32 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                 ) { Text(stringResource(R.string.mk_piper_name_add)) }
             },
             dismissButton = { TextButton(onClick = { namingGsv = null }) { Text(stringResource(R.string.mk_local_cancel)) } },
+        )
+    }
+
+    if (choosingMood && inUse != null) {
+        val moods = remember(tick, inUse) { MakoLocalSpeech.moods(context, inUse) }
+        val current = remember(tick, inUse) { MakoLocalSpeech.defaultMood(context, inUse) }
+        AlertDialog(
+            onDismissRequest = { choosingMood = false },
+            title = { Text(stringResource(R.string.mk_gsv_mood_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.mk_gsv_mood_body))
+                    moods.forEach { m ->
+                        SettingsRow(
+                            title = m.replaceFirstChar { it.uppercase() },
+                            onClick = {
+                                MakoLocalSpeech.setDefaultMood(context, inUse, m)
+                                choosingMood = false
+                            },
+                            showChevron = false,
+                            trailing = { MakoRadio(selected = m == current) },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosingMood = false }) { Text(stringResource(R.string.mk_local_cancel)) } },
         )
     }
 

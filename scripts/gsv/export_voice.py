@@ -3,11 +3,13 @@
 
 Run it inside the GPT-SoVITS container, from /workspace/GPT-SoVITS:
 
-    python output/export_voice.py --name Johnny --exp johnny --ref CLIP.wav
+    python output/export_voice.py --name Johnny --exp johnny
 
-It finds the newest GPT and SoVITS weights of the experiment, reads the reference clip and
-its transcript, and writes output/makomuse/<name>.gsv.zip for the phone and test.wav to
-listen to first. The phone needs nothing else: the reference is measured here, once.
+It finds the newest GPT and SoVITS weights of the experiment and the reference clips: one per
+mood, each in its own folder under output/moods (output/moods/calm/<clip>.wav,
+output/moods/joking/<clip>.wav, ...), or a single clip asked for when there is no such folder.
+It writes output/makomuse/<name>.gsv.zip for the phone and a test file per mood to listen to
+first. The phone needs nothing else: each clip is measured here, once.
 
 The model graphs are Genie TTS's ONNX traces of GPT-SoVITS (MIT licence), relinked by
 make_graphs.py; this script downloads them from the makoMuse repository and checks their
@@ -33,7 +35,7 @@ import zipfile
 
 import numpy as np
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 BASE_URL = "https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/gsv/graphs/"
 GRAPHS = {
     "layout.json": "6e6a40abf02b8e2db6abec323e68899cd5af25dcdd4d5affe0380ebb62fd68ba",
@@ -47,7 +49,8 @@ SAMPLE_RATE = 32000
 PAUSE = 0.3
 MAX_STEPS = 500
 EOS = 1024
-TEST_TEXT = "This is makoMuse, speaking from your phone with no connection at all."
+TEST_TEXT = "So this is how I sound in this mood. Not bad for a phone with no connection, right?"
+MOOD_ORDER = ["calm", "friendly", "joking", "sarcastic", "serious", "excited", "angry", "soft"]
 
 
 def fail(message: str) -> None:
@@ -257,6 +260,44 @@ def choose_ref(query: str | None, root: str) -> tuple[str, str | None]:
         query = None
 
 
+def find_moods(moods_dir: str) -> list[tuple[str, str]]:
+    """(mood, clip) for each folder under moods_dir that holds a .wav, in a fixed order."""
+    if not os.path.isdir(moods_dir):
+        return []
+    found = []
+    for entry in sorted(os.listdir(moods_dir)):
+        folder = os.path.join(moods_dir, entry)
+        if not os.path.isdir(folder):
+            continue
+        mood = entry.strip().lower()
+        wavs = sorted(f for f in os.listdir(folder) if f.lower().endswith(".wav"))
+        if not wavs:
+            print(f"  moods/{entry} has no .wav in it, so it is left out.")
+            continue
+        if not re.fullmatch(r"[a-z]{1,20}", mood):
+            fail(f"rename the folder moods/{entry}: a mood name is one word in plain letters.")
+        if len(wavs) > 1:
+            print(f"  moods/{entry} holds {len(wavs)} clips; using {wavs[0]}.")
+        found.append((mood, os.path.join(folder, wavs[0])))
+    rank = {m: i for i, m in enumerate(MOOD_ORDER)}
+    found.sort(key=lambda mc: (rank.get(mc[0], len(rank)), mc[0]))
+    return found
+
+
+def text_for(clip: str, root: str, mood: str) -> str:
+    """What the clip says: from the transcript list, or typed in when it is not there."""
+    base = os.path.basename(clip)
+    for path, text in list_entries(root):
+        if os.path.basename(path.replace("\\", "/")) == base and text.strip():
+            return text.strip()
+    if not sys.stdin.isatty():
+        fail(f"{base} (mood {mood}) is not in output/asr_opt, so its words are unknown.")
+    while True:
+        typed = input(f"\nType exactly what {base} ({mood}) says, then press Enter:\n> ").strip()
+        if typed:
+            return typed
+
+
 def phones_for(text: str, clean_text, to_ids) -> list[int]:
     """GPT-SoVITS get_phones_and_bert for English, as ids."""
     text = re.sub(r" {2,}", " ", text)
@@ -293,74 +334,82 @@ def split_sentences(text: str) -> list[str]:
     return [m for m in merged if any(c.isalnum() for c in m)]
 
 
-def synthesize(voice_dir: str, meta: dict, phone_ids, ort) -> tuple[np.ndarray, list[int]]:
-    so = ort.SessionOptions()
-    so.log_severity_level = 3
+class Runner:
+    """The phone's pipeline in Python: the four graphs on ONNX Runtime, on the processor."""
 
-    def session(name):
-        return ort.InferenceSession(
-            os.path.join(voice_dir, name), so, providers=["CPUExecutionProvider"]
-        )
+    def __init__(self, voice_dir: str, ort):
+        so = ort.SessionOptions()
+        so.log_severity_level = 3
 
-    enc = session("t2s_encoder_fp32.onnx")
-    first = session("t2s_first_stage_decoder_fp32.onnx")
-    stage = session("t2s_stage_decoder_fp32.onnx")
-    vits = session("vits_fp32.onnx")
-    ref_seq = np.array([meta["refSeq"]], dtype=np.int64)
-    ssl = np.fromfile(os.path.join(voice_dir, "ssl_content.f32"), dtype="<f4").reshape(
-        meta["sslShape"]
-    )
-    ge = np.fromfile(os.path.join(voice_dir, "ge.f32"), dtype="<f4").reshape(1, 1024, 1)
-    ge_adv = np.fromfile(os.path.join(voice_dir, "ge_advanced.f32"), dtype="<f4").reshape(1, 512, 1)
-    stage_names = [i.name for i in stage.get_inputs()]
-    pause = np.zeros(int(SAMPLE_RATE * PAUSE), dtype=np.float32)
-    pieces, prompts_seen = [], []
-    for ids in phone_ids:
-        text_seq = np.array([ids], dtype=np.int64)
-        x, prompts = enc.run(
-            None,
-            {
-                "ref_seq": ref_seq,
-                "text_seq": text_seq,
-                "ref_bert": np.zeros((ref_seq.shape[1], 1024), np.float32),
-                "text_bert": np.zeros((text_seq.shape[1], 1024), np.float32),
-                "ssl_content": ssl,
-            },
+        def session(name):
+            return ort.InferenceSession(
+                os.path.join(voice_dir, name), so, providers=["CPUExecutionProvider"]
+            )
+
+        self.enc = session("t2s_encoder_fp32.onnx")
+        self.first = session("t2s_first_stage_decoder_fp32.onnx")
+        self.stage = session("t2s_stage_decoder_fp32.onnx")
+        self.vits = session("vits_fp32.onnx")
+        self.stage_names = [i.name for i in self.stage.get_inputs()]
+
+    def speak(self, ref: dict, voice_dir: str, phone_ids) -> tuple[np.ndarray, list[int]]:
+        """Audio for each piece of phone ids, read in the mood of [ref]; and the prompt tokens."""
+        ref_seq = np.array([ref["refSeq"]], dtype=np.int64)
+        ssl = np.fromfile(os.path.join(voice_dir, ref["ssl"]), dtype="<f4").reshape(ref["sslShape"])
+        ge = np.fromfile(os.path.join(voice_dir, ref["ge"]), dtype="<f4").reshape(1, 1024, 1)
+        ge_adv = np.fromfile(os.path.join(voice_dir, ref["geAdvanced"]), dtype="<f4").reshape(
+            1, 512, 1
         )
-        prompts_seen = prompts[0].tolist()
-        out = first.run(None, {"x": x, "prompts": prompts})
-        y, y_emb, kv = out[0], out[1], out[2:]
-        stopped = False
-        for _ in range(MAX_STEPS):
-            out = stage.run(None, dict(zip(stage_names, [y, y_emb, *kv], strict=True)))
-            y, y_emb, stop, kv = out[0], out[1], out[2], out[3:]
-            if bool(stop):
-                stopped = True
-                break
-        gen = y[0, prompts.shape[1] :]
-        if stopped:
-            gen = gen[:-1]
-        bad = np.nonzero(gen >= EOS)[0]
-        if len(bad):
-            gen = gen[: bad[0]]
-        if len(gen) == 0:
-            continue
-        audio = vits.run(
-            None,
-            {
-                "text_seq": text_seq,
-                "pred_semantic": gen.reshape(1, 1, -1).astype(np.int64),
-                "ge": ge,
-                "ge_advanced": ge_adv,
-            },
-        )[0].reshape(-1)
-        peak = float(np.abs(audio).max()) if audio.size else 0.0
-        if peak > 1:
-            audio = audio / peak
-        pieces += [audio.astype(np.float32), pause]
-    if not pieces:
-        return np.zeros(0, np.float32), prompts_seen
-    return np.concatenate(pieces), prompts_seen
+        pause = np.zeros(int(SAMPLE_RATE * PAUSE), dtype=np.float32)
+        pieces, prompts_seen = [], []
+        for ids in phone_ids:
+            text_seq = np.array([ids], dtype=np.int64)
+            x, prompts = self.enc.run(
+                None,
+                {
+                    "ref_seq": ref_seq,
+                    "text_seq": text_seq,
+                    "ref_bert": np.zeros((ref_seq.shape[1], 1024), np.float32),
+                    "text_bert": np.zeros((text_seq.shape[1], 1024), np.float32),
+                    "ssl_content": ssl,
+                },
+            )
+            prompts_seen = prompts[0].tolist()
+            out = self.first.run(None, {"x": x, "prompts": prompts})
+            y, y_emb, kv = out[0], out[1], out[2:]
+            stopped = False
+            for _ in range(MAX_STEPS):
+                out = self.stage.run(
+                    None, dict(zip(self.stage_names, [y, y_emb, *kv], strict=True))
+                )
+                y, y_emb, stop, kv = out[0], out[1], out[2], out[3:]
+                if bool(stop):
+                    stopped = True
+                    break
+            gen = y[0, prompts.shape[1] :]
+            if stopped:
+                gen = gen[:-1]
+            bad = np.nonzero(gen >= EOS)[0]
+            if len(bad):
+                gen = gen[: bad[0]]
+            if len(gen) == 0:
+                continue
+            audio = self.vits.run(
+                None,
+                {
+                    "text_seq": text_seq,
+                    "pred_semantic": gen.reshape(1, 1, -1).astype(np.int64),
+                    "ge": ge,
+                    "ge_advanced": ge_adv,
+                },
+            )[0].reshape(-1)
+            peak = float(np.abs(audio).max()) if audio.size else 0.0
+            if peak > 1:
+                audio = audio / peak
+            pieces += [audio.astype(np.float32), pause]
+        if not pieces:
+            return np.zeros(0, np.float32), prompts_seen
+        return np.concatenate(pieces), prompts_seen
 
 
 def ort_package() -> str:
@@ -392,17 +441,22 @@ def main() -> None:
         "--exp", help="experiment name used in training (default: the name in lower case)"
     )
     ap.add_argument(
-        "--ref",
-        help="reference clip: a file name in output/slicer_opt, a path, or words it says "
-        "(default: asked for when the script starts)",
+        "--moods",
+        help="folder with one subfolder per mood, each holding one clip (default: output/moods)",
     )
-    ap.add_argument("--ref-text", help="what the clip says (default: read from output/asr_opt)")
+    ap.add_argument("--default", help="the mood used when no other is asked for (default: calm)")
+    ap.add_argument(
+        "--ref",
+        help="without mood folders: the one reference clip, as a file name in output/slicer_opt, "
+        "a path, or words it says (default: asked for when the script starts)",
+    )
+    ap.add_argument("--ref-text", help="with --ref: what the clip says")
     ap.add_argument("--gpt", help="a GPT .ckpt (default: the newest of the experiment)")
     ap.add_argument("--sovits", help="a SoVITS .pth (default: the newest of the experiment)")
-    ap.add_argument("--text", default=TEST_TEXT, help="what test.wav says")
+    ap.add_argument("--text", default=TEST_TEXT, help="what the test files say")
     ap.add_argument("--out", help="output folder (default: output/makomuse)")
     ap.add_argument("--graphs", help="folder with the graph files instead of downloading them")
-    ap.add_argument("--no-test", action="store_true", help="skip test.wav")
+    ap.add_argument("--no-test", action="store_true", help="skip the test files")
     args = ap.parse_args()
 
     root = find_root(os.path.dirname(os.path.abspath(__file__)))
@@ -424,18 +478,35 @@ def main() -> None:
         fail(f"no GPT weights named {exp}-e*.ckpt in GPT_weights_v2ProPlus. Check --exp.")
     if not sovits or not os.path.isfile(sovits):
         fail(f"no SoVITS weights named {exp}_e*_s*.pth in SoVITS_weights_v2ProPlus. Check --exp.")
-    ref, listed_text = choose_ref(args.ref, root)
-    ref_text = (args.ref_text or listed_text or "").strip()
-    if not ref_text:
-        fail(
-            'the clip\'s transcript was not found in output/asr_opt; pass it with --ref-text "...".'
-        )
-    if ref_text[-1] not in SPLITS:
-        ref_text += "."
     step(f"GPT weights:    {os.path.basename(gpt)}")
     step(f"SoVITS weights: {os.path.basename(sovits)}")
-    step(f"reference:      {os.path.basename(ref)}")
-    step(f"it says:        {ref_text}")
+
+    moods_dir = os.path.abspath(args.moods or os.path.join(root, "output", "moods"))
+    refs: list[tuple[str, str, str]] = []  # (mood, clip, words)
+    if args.ref is None:
+        for mood, clip in find_moods(moods_dir):
+            refs.append((mood, clip, text_for(clip, root, mood)))
+    if not refs:
+        clip, listed_text = choose_ref(args.ref, root)
+        refs.append(("default", clip, (args.ref_text or listed_text or "").strip()))
+    for mood, clip, words in refs:
+        if not words:
+            fail(
+                f'the words of {os.path.basename(clip)} are unknown; pass them with --ref-text "...".'
+            )
+        secs = seconds_of(clip)
+        if secs and not 3 <= secs <= 10:
+            fail(
+                f"{os.path.basename(clip)} ({mood}) is {secs:.1f} s long; pick a clip of 3 to 10 s."
+            )
+    refs = [(m, c, w if w[-1] in SPLITS else w + ".") for m, c, w in refs]
+    names = [m for m, _, _ in refs]
+    default = (args.default or ("calm" if "calm" in names else names[0])).lower()
+    if default not in names:
+        fail(f"--default {default} is not one of the moods: {', '.join(names)}.")
+    for mood, clip, words in refs:
+        mark = "  (default)" if mood == default else ""
+        step(f"{mood + ':':<11} {os.path.basename(clip)}{mark}\n             says: {words}")
 
     graphs = fetch_graphs(os.path.join(out_dir, ".graphs"), args.graphs)
     with open(os.path.join(graphs, "layout.json")) as f:
@@ -485,7 +556,6 @@ def main() -> None:
             lambda k: w2.get(k[len("vq_model.") :] if k.startswith("vq_model.") else k),
         )
 
-        step("measuring the reference clip")
         hps = Attr(s2["config"])
         hps.model.semantic_frame_rate = "25hz"
         hps.model.version = "v2ProPlus"
@@ -499,55 +569,69 @@ def main() -> None:
             del vq.enc_q
         vq.load_state_dict(w2, strict=False)
         vq.eval()
-
-        wav16, _ = librosa.load(ref, sr=16000)
-        seconds = wav16.shape[0] / 16000
-        if not 3 <= seconds <= 10:
-            fail(f"the reference clip is {seconds:.1f} s long; pick one between 3 and 10 seconds.")
         cnhubert.cnhubert_base_path = os.environ.get(
             "cnhubert_base_path", "GPT_SoVITS/pretrained_models/chinese-hubert-base"
         )
         ssl_model = cnhubert.get_model()
-        wav16_t = torch.from_numpy(wav16).float()
-        wav16_t = torch.cat([wav16_t, torch.zeros(int(SAMPLE_RATE * PAUSE))])
-        ssl = ssl_model.model(wav16_t.unsqueeze(0))["last_hidden_state"].transpose(1, 2)
-        codes = vq.extract_latent(ssl)[0, 0].tolist()
-
-        audio, sr0 = torchaudio.load(ref)
-        audio = audio.float()
-        if audio.shape[0] > 1:
-            audio = audio.mean(0, keepdim=True)
+        sv_model = SV("cpu", False)
         sr1 = int(hps.data.sampling_rate)
-        if sr0 != sr1:
-            audio = torchaudio.functional.resample(audio, sr0, sr1)
-        peak = audio.abs().max()
-        if peak > 1:
-            audio = audio / min(2, float(peak))
-        spec = spectrogram_torch(
-            audio,
-            hps.data.filter_length,
-            hps.data.sampling_rate,
-            hps.data.hop_length,
-            hps.data.win_length,
-            center=False,
-        )
-        audio16 = torchaudio.functional.resample(audio, sr1, 16000)
-        sv_emb = SV("cpu", False).compute_embedding3(audio16)
-        mask = torch.unsqueeze(
-            commons.sequence_mask(torch.LongTensor([spec.size(2)]), spec.size(2)), 1
-        )
-        mask = mask.to(spec.dtype)
-        ge = vq.ref_enc(spec[:, :704] * mask, mask)
-        ge = vq.prelu(ge + vq.sv_emb(sv_emb).unsqueeze(-1))
-        ge_adv = vq.ge_to512(ge.transpose(2, 1)).transpose(2, 1)
-        if list(ge.shape) != [1, 1024, 1] or list(ge_adv.shape) != [1, 512, 1]:
-            fail(f"unexpected speaker vector shapes {list(ge.shape)} {list(ge_adv.shape)}.")
 
-        ref_seq = phones_for(ref_text, clean_text, cleaned_text_to_sequence)
-        ssl_np = ssl.float().numpy().astype("<f4")
-        ssl_np.tofile(os.path.join(work, "ssl_content.f32"))
-        ge.float().numpy().astype("<f4").tofile(os.path.join(work, "ge.f32"))
-        ge_adv.float().numpy().astype("<f4").tofile(os.path.join(work, "ge_advanced.f32"))
+        def measure(clip: str):
+            """GPT-SoVITS's reading of a reference clip: HuBERT features, tokens, speaker vectors."""
+            wav16, _ = librosa.load(clip, sr=16000)
+            wav16_t = torch.from_numpy(wav16).float()
+            wav16_t = torch.cat([wav16_t, torch.zeros(int(SAMPLE_RATE * PAUSE))])
+            ssl = ssl_model.model(wav16_t.unsqueeze(0))["last_hidden_state"].transpose(1, 2)
+            codes = vq.extract_latent(ssl)[0, 0].tolist()
+            audio, sr0 = torchaudio.load(clip)
+            audio = audio.float()
+            if audio.shape[0] > 1:
+                audio = audio.mean(0, keepdim=True)
+            if sr0 != sr1:
+                audio = torchaudio.functional.resample(audio, sr0, sr1)
+            peak = audio.abs().max()
+            if peak > 1:
+                audio = audio / min(2, float(peak))
+            spec = spectrogram_torch(
+                audio,
+                hps.data.filter_length,
+                hps.data.sampling_rate,
+                hps.data.hop_length,
+                hps.data.win_length,
+                center=False,
+            )
+            sv_emb = sv_model.compute_embedding3(torchaudio.functional.resample(audio, sr1, 16000))
+            mask = torch.unsqueeze(
+                commons.sequence_mask(torch.LongTensor([spec.size(2)]), spec.size(2)), 1
+            ).to(spec.dtype)
+            ge = vq.ref_enc(spec[:, :704] * mask, mask)
+            ge = vq.prelu(ge + vq.sv_emb(sv_emb).unsqueeze(-1))
+            ge_adv = vq.ge_to512(ge.transpose(2, 1)).transpose(2, 1)
+            if list(ge.shape) != [1, 1024, 1] or list(ge_adv.shape) != [1, 512, 1]:
+                fail(f"unexpected speaker vector shapes {list(ge.shape)} {list(ge_adv.shape)}.")
+            return ssl.float().numpy().astype("<f4"), codes, ge, ge_adv
+
+        moods, codes_of = {}, {}
+        for mood, clip, words in refs:
+            step(f"measuring the {mood} clip")
+            ssl_np, codes, ge, ge_adv = measure(clip)
+            files = {
+                "ssl": f"ref_{mood}_ssl.f32",
+                "ge": f"ref_{mood}_ge.f32",
+                "geAdvanced": f"ref_{mood}_geadv.f32",
+            }
+            ssl_np.tofile(os.path.join(work, files["ssl"]))
+            ge.float().numpy().astype("<f4").tofile(os.path.join(work, files["ge"]))
+            ge_adv.float().numpy().astype("<f4").tofile(os.path.join(work, files["geAdvanced"]))
+            moods[mood] = {
+                "refText": words,
+                "refSeq": phones_for(words, clean_text, cleaned_text_to_sequence),
+                "sslShape": list(ssl_np.shape),
+                **files,
+                "clip": os.path.basename(clip),
+            }
+            codes_of[mood] = codes
+
         for name in GRAPHS:
             if name.endswith(".onnx"):
                 shutil.copyfile(os.path.join(graphs, name), os.path.join(work, name))
@@ -560,9 +644,8 @@ def main() -> None:
             "sampleRate": SAMPLE_RATE,
             "pauseSeconds": PAUSE,
             "maxSteps": MAX_STEPS,
-            "refText": ref_text,
-            "refSeq": ref_seq,
-            "sslShape": list(ssl_np.shape),
+            "defaultMood": default,
+            "moods": moods,
             "graphs": [n for n in GRAPHS if n.endswith(".onnx")],
             "weights": {
                 "t2s_encoder_fp32.bin": {
@@ -578,35 +661,29 @@ def main() -> None:
                     "bytes": layout["vits_fp32.bin"]["bytes"],
                 },
             },
-            "features": {
-                "ssl_content.f32": list(ssl_np.shape),
-                "ge.f32": [1, 1024, 1],
-                "ge_advanced.f32": [1, 512, 1],
-            },
             "symbols": list(symbols2.symbols),
-            "source": {
-                "gpt": os.path.basename(gpt),
-                "sovits": os.path.basename(sovits),
-                "ref": os.path.basename(ref),
-            },
+            "source": {"gpt": os.path.basename(gpt), "sovits": os.path.basename(sovits)},
             "exported": time.strftime("%Y-%m-%d"),
         }
         with open(os.path.join(work, "gsv.json"), "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False)
+        mood_files = [m[k] for m in moods.values() for k in ("ssl", "ge", "geAdvanced")]
 
+        tests = []
         if not args.no_test:
+            for old in glob.glob(os.path.join(out_dir, "test*.wav")):
+                os.remove(old)
             try:
                 import onnxruntime as ort
             except ImportError:
                 ort = None
-                print("  onnxruntime is not installed here, so there is no test.wav.")
-                print("  To get one, run this in Ubuntu, then the export again:")
+                print("  onnxruntime is not installed here, so there are no test files.")
+                print("  To get them, run this in Ubuntu, then the export again:")
                 print('  docker exec -it gsv bash -ic "pip install onnxruntime"')
             if ort is not None:
-                step("making test.wav the way the phone will")
                 run_dir = os.path.join(work, "run")
                 os.makedirs(run_dir)
-                for name in meta["graphs"] + list(meta["features"]):
+                for name in meta["graphs"] + mood_files:
                     shutil.copyfile(os.path.join(work, name), os.path.join(run_dir, name))
                 for full, info in meta["weights"].items():
                     np.fromfile(os.path.join(work, info["fp16"]), dtype="<f2").astype("<f4").tofile(
@@ -618,25 +695,31 @@ def main() -> None:
                     )
                     for s in split_sentences(args.text)
                 ]
-                started = time.time()
                 try:
-                    audio_out, prompts = synthesize(run_dir, meta, ids, ort)
+                    runner = Runner(run_dir, ort)
                 except Exception as e:  # an onnxruntime too old for the graphs, say
-                    audio_out, prompts = None, None
-                    print(f"  No test.wav: onnxruntime {ort.__version__} could not run it ({e}).")
-                    print("  To get one, run this in Ubuntu, then the export again:")
+                    runner = None
+                    print(
+                        f"  No test files: onnxruntime {ort.__version__} could not load the graphs ({e})."
+                    )
+                    print("  To get them, run this in Ubuntu, then the export again:")
                     print(f'  docker exec -it gsv bash -ic "pip install -U {ort_package()}"')
-                if audio_out is not None:
+                for mood in moods if runner else []:
+                    step(f"making test_{mood}.wav the way the phone will")
+                    started = time.time()
+                    audio_out, prompts = runner.speak(moods[mood], run_dir, ids)
                     took = time.time() - started
+                    codes = codes_of[mood]
                     same = sum(1 for a, b in zip(prompts, codes, strict=False) if a == b)
                     if len(prompts) != len(codes) or same < 0.98 * len(codes):
                         fail(
-                            "the converted model reads the reference differently "
+                            f"the converted model reads the {mood} clip differently "
                             f"({same}/{len(codes)} tokens match)."
                         )
-                    write_wav(os.path.join(out_dir, "test.wav"), audio_out)
-                    secs = audio_out.size / SAMPLE_RATE
-                    step(f"test.wav: {secs:.1f} s of speech made in {took:.1f} s on this PC")
+                    path = os.path.join(out_dir, f"test_{mood}.wav")
+                    write_wav(path, audio_out)
+                    tests.append(path)
+                    print(f"  {audio_out.size / SAMPLE_RATE:.1f} s of speech in {took:.1f} s")
                 shutil.rmtree(run_dir)
 
         step("packing the voice file")
@@ -645,7 +728,7 @@ def main() -> None:
             ["gsv.json"]
             + meta["graphs"]
             + [w["fp16"] for w in meta["weights"].values()]
-            + list(meta["features"])
+            + mood_files
         )
         partial = zip_path + ".part"
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_STORED, allowZip64=True) as z:
@@ -655,9 +738,9 @@ def main() -> None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     size = os.path.getsize(zip_path) / 1e6
-    print(f"\nDone: {zip_path} ({size:.0f} MB)")
-    if not args.no_test:
-        print(f"Listen first: {os.path.join(out_dir, 'test.wav')}")
+    print(f"\nDone: {zip_path} ({size:.0f} MB, {len(moods)} mood{'s' if len(moods) != 1 else ''})")
+    if tests:
+        print(f"Listen first: the test_*.wav files in {out_dir}")
 
 
 if __name__ == "__main__":

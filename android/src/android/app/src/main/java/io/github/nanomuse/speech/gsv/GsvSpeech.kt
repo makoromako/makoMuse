@@ -11,9 +11,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * makoMuse: speaking with a GPT-SoVITS voice. The text is cut into sentences, each becomes
- * phones ([GsvEnglish]) and then audio ([GsvEngine]), with GPT-SoVITS's 0.3 s pause after
- * each. The voice stays loaded (about 1 GB) while it is used and is let go a few minutes after
+ * makoMuse: speaking with a GPT-SoVITS voice. The text is cut at its mood tags
+ * ([io.github.nanomuse.speech.MakoMoods]) and into sentences; each becomes phones
+ * ([GsvEnglish]) and then audio ([GsvEngine]) read with that mood's reference clip, with
+ * GPT-SoVITS's 0.3 s pause after each. The voice stays loaded (about 1 GB) while it is used and is let go a few minutes after
  * the last sentence.
  */
 object GsvSpeech {
@@ -33,8 +34,26 @@ object GsvSpeech {
         GsvEnglish { name -> assets.open("makomuse/gsv_en/$name") }.also { english = it }
     }
 
-    /** [text] in the voice unpacked at [dir], as mono samples at the voice's sample rate. Blocking. */
-    fun synthesize(context: Context, dir: File, text: String, threads: Int, cancelled: () -> Boolean = { false }): Pair<FloatArray, Int> {
+    /** The file in a voice's folder that holds the mood the person picked as its default. */
+    const val MOOD_FILE = "mood.txt"
+
+    /** The mood [dir]'s voice reads in when no tag asks for another: the person's pick, else the export's. */
+    fun defaultMood(dir: File, meta: GsvVoice.Meta): String =
+        runCatching { File(dir, MOOD_FILE).readText().trim() }.getOrNull()?.takeIf { it in meta.moods } ?: meta.defaultMood
+
+    /**
+     * [text] in the voice unpacked at [dir], as mono samples at the voice's sample rate.
+     * [mood] is the mood still going from an earlier piece of the same reply (null: the
+     * voice's default); tags in the text change it from there on. Blocking.
+     */
+    fun synthesize(
+        context: Context,
+        dir: File,
+        text: String,
+        threads: Int,
+        mood: String? = null,
+        cancelled: () -> Boolean = { false },
+    ): Pair<FloatArray, Int> {
         synchronized(lock) {
             idle?.cancel()
             try {
@@ -48,15 +67,19 @@ object GsvSpeech {
                 val en = english(context)
                 val symbols = e.meta.symbolIds
                 val pause = FloatArray((e.meta.sampleRate * e.meta.pauseSeconds).toInt())
+                val fallback = defaultMood(dir, e.meta)
                 val pieces = ArrayList<FloatArray>()
-                for (sentence in GsvSentences.split(text)) {
-                    if (cancelled()) break
-                    val phones = en.sentencePhones(GsvSentences.closed(sentence), symbols.keys)
-                    val ids = LongArray(phones.size) { symbols[phones[it]] ?: symbols.getValue("UNK") }
-                    val audio = e.synthesize(ids, cancelled)
-                    if (audio.isNotEmpty()) {
-                        pieces += audio
-                        pieces += pause
+                for (segment in io.github.nanomuse.speech.MakoMoods.segments(text, mood)) {
+                    val ref = e.meta.mood(segment.mood, fallback)
+                    for (sentence in GsvSentences.split(segment.text)) {
+                        if (cancelled()) break
+                        val phones = en.sentencePhones(GsvSentences.closed(sentence), symbols.keys)
+                        val ids = LongArray(phones.size) { symbols[phones[it]] ?: symbols.getValue("UNK") }
+                        val audio = e.synthesize(ids, ref, cancelled)
+                        if (audio.isNotEmpty()) {
+                            pieces += audio
+                            pieces += pause
+                        }
                     }
                 }
                 val out = FloatArray(pieces.sumOf { it.size })

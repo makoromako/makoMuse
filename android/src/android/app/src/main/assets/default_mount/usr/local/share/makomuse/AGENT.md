@@ -31,6 +31,14 @@ was removed). Use these instead. Both are English only and work without a networ
   - A GPT-SoVITS voice sounds closer to the person it was trained on, but takes a few seconds
     before the first sentence and about 1 GB of memory while it speaks; `--speed` does not
     change it.
+  - Moods: a GPT-SoVITS voice can hold one reference clip per mood (`piper voices` lists them;
+    usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
+    is on, write `[mood: NAME]` before the words that should be read in that mood, for example
+    `[mood: joking] Sure, that'll work.` It lasts until the next tag or the end of the reply,
+    and each reply starts in the voice's default mood. The chat hides tags and other voices drop
+    them, so they cost nothing; a mood the voice lacks reads in its default. Use them where the
+    tone really changes, not on every sentence. `piper speak --mood NAME` does the same for
+    speech you start.
   - `piper speak "text" [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]`: speak
     aloud on the phone, or save a wav with `--out`. Without `--voice` it uses the voice replies
     are read in.
@@ -47,8 +55,8 @@ was removed). Use these instead. Both are English only and work without a networ
     Piper voices are backed up to the person's relay and come back after a reinstall.
   - `piper add <voice.gsv.zip> --name NAME [--use]`: add a GPT-SoVITS voice. It unpacks to about
     600 MB, takes a minute or two, and is not backed up (the person keeps the zip).
-  - `piper voices` (each with `kind`: piper or gpt-sovits), `use NAME`, `delete NAME`, `stop`,
-    `status`.
+  - `piper voices` (each with `kind`: piper or gpt-sovits, and a GPT-SoVITS voice's `moods`),
+    `use NAME`, `delete NAME`, `stop`, `status`.
   - If a voice is wanted that is not there, say so: training one is the person's job, not
     something to try in the sandbox.
 - `moonshine`: speech to text with Moonshine Tiny.

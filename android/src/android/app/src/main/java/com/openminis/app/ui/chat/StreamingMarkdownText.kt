@@ -544,11 +544,11 @@ fun StreamingMarkdownText(
 ) {
     if (shardId != null) {
         androidx.compose.runtime.CompositionLocalProvider(LocalShardId provides shardId) {
-            StreamingMarkdownTextBody(content, isStreaming, modifier)
+            StreamingMarkdownTextBody(io.github.nanomuse.speech.MakoMoods.hide(content, isStreaming), isStreaming, modifier) // makoMuse: mood tags stay out of sight
         }
         return
     }
-    StreamingMarkdownTextBody(content, isStreaming, modifier)
+    StreamingMarkdownTextBody(io.github.nanomuse.speech.MakoMoods.hide(content, isStreaming), isStreaming, modifier) // makoMuse: mood tags stay out of sight
 }
 
 @Composable
@@ -845,12 +845,12 @@ fun MarkdownBlock(
             // several MdTexts a multi-block fragment renders under this one
             // shardId so each registers its own shard.
             ShardSubIndexScope {
-                MarkdownBlockBody(rawText, isStreaming, modifier)
+                MarkdownBlockBody(io.github.nanomuse.speech.MakoMoods.hide(rawText, isStreaming), isStreaming, modifier) // makoMuse: mood tags stay out of sight
             }
         }
         return
     }
-    MarkdownBlockBody(rawText, isStreaming, modifier)
+    MarkdownBlockBody(io.github.nanomuse.speech.MakoMoods.hide(rawText, isStreaming), isStreaming, modifier) // makoMuse: mood tags stay out of sight
 }
 
 @Composable

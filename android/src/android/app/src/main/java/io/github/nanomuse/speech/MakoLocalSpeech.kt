@@ -361,17 +361,20 @@ object MakoLocalSpeech {
 
     /**
      * [text] spoken by voice [voiceKey] (default: the one that reads replies) as a 16-bit WAV.
-     * [speed] above 1 is faster (Piper voices; a GPT-SoVITS voice keeps its own pace).
+     * [speed] above 1 is faster (Piper voices; a GPT-SoVITS voice keeps its own pace). [mood]
+     * is the mood a GPT-SoVITS voice starts in (null: its default); `[mood: NAME]` tags in the
+     * text change it, and other voices leave the tags out ([MakoMoods]).
      * Blocking: call it off the main thread.
      */
-    fun synthesize(context: Context, text: String, voiceKey: String? = null, speed: Float = 1f): ByteArray {
+    fun synthesize(context: Context, rawText: String, voiceKey: String? = null, speed: Float = 1f, mood: String? = null): ByteArray {
         val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
         if (!hasVoice(context, key)) error(voiceMissing(key))
         if (isGsvVoice(context, key)) {
-            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), text, threads())
+            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood)
             if (samples.isEmpty()) error("there is nothing to say in that text")
             return MakoLocalModels.wav16(samples, rate)
         }
+        val text = MakoMoods.strip(rawText)
         synchronized(ttsLock) {
             if (ttsVoice != key) {
                 tts?.release()
@@ -428,6 +431,25 @@ object MakoLocalSpeech {
     fun hasVoice(context: Context, key: String): Boolean =
         MakoLocalModels.voiceKey(key) == key &&
             (listOf(VOICE_MODEL, VOICE_TOKENS, VOICE_JSON).all { File(voiceDir(context, key), it).isFile } || isGsvVoice(context, key))
+
+    /** The moods of GPT-SoVITS voice [key], in the export's order; empty for a Piper voice. */
+    fun moods(context: Context, key: String): List<String> =
+        if (!isGsvVoice(context, key)) emptyList() else runCatching { io.github.nanomuse.speech.gsv.GsvVoice.meta(voiceDir(context, key)).moods.keys.toList() }.getOrDefault(emptyList())
+
+    /** The mood GPT-SoVITS voice [key] reads in when no tag asks for another; null for a Piper voice. */
+    fun defaultMood(context: Context, key: String): String? =
+        if (!isGsvVoice(context, key)) null else runCatching {
+            val dir = voiceDir(context, key)
+            io.github.nanomuse.speech.gsv.GsvSpeech.defaultMood(dir, io.github.nanomuse.speech.gsv.GsvVoice.meta(dir))
+        }.getOrNull()
+
+    /** Makes [mood] the one GPT-SoVITS voice [key] reads in when no tag asks for another. */
+    fun setDefaultMood(context: Context, key: String, mood: String): Boolean {
+        if (mood !in moods(context, key)) return false
+        File(voiceDir(context, key), io.github.nanomuse.speech.gsv.GsvSpeech.MOOD_FILE).writeText(mood)
+        _voiceTick.value++
+        return true
+    }
 
     /** Whether voice [key] is a GPT-SoVITS voice (rather than a Piper one). */
     fun isGsvVoice(context: Context, key: String): Boolean =

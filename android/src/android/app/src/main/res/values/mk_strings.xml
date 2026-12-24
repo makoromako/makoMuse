@@ -168,6 +168,10 @@
     <string name="mk_piper_footer">Reads replies aloud on the phone, with no network. A Piper voice is the .onnx and .onnx.json files that Piper\'s training writes: pick both at once, or a .zip or .tar.bz2 that holds them. A GPT-SoVITS voice is the .gsv.zip file that makoMuse\'s export script writes: pick it on its own. English voices only. Uninstalling the app removes them; with the relay signed in, Piper voices come back.</string>
     <string name="mk_gsv_unpacking">Unpacking the voice, %1$d%%</string>
     <string name="mk_gsv_size">GPT-SoVITS · %1$s on the phone</string>
+    <string name="mk_gsv_size_moods">GPT-SoVITS · %1$d moods · %2$s on the phone</string>
+    <string name="mk_gsv_mood">Default mood: %1$s</string>
+    <string name="mk_gsv_mood_title">Default mood</string>
+    <string name="mk_gsv_mood_body">Replies are read in this mood unless the agent asks for another one.</string>
     <string name="mk_gsv_name_body">This unpacks to about 600 MB and takes a minute or two. Keep the app open until it finishes.</string>
     <string name="mk_piper_none">No voices yet</string>
     <string name="mk_piper_add">Add a voice</string>

@@ -291,6 +291,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
 
     /** Stop playback and drop everything pending. */
     fun stop() {
+        mkMood = null // makoMuse: the next reply starts in the voice's default mood
         // A real stop supersedes a capture pause: nothing held is still wanted.
         capturePaused = false
         heldForCapture.clear()
@@ -325,7 +326,13 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
 
     // -- internals --
 
-    private suspend fun speakOne(text: String) {
+    private suspend fun speakOne(mkTagged: String) {
+        // makoMuse: `[mood: NAME]` tags carry from sentence to sentence of one reply (stop() starts a
+        // new one); a GPT-SoVITS voice reads them, every other path gets the text without them.
+        val mkMoodAtStart = mkMood
+        mkMood = io.github.nanomuse.speech.MakoMoods.after(mkTagged, mkMood)
+        val text = io.github.nanomuse.speech.MakoMoods.strip(mkTagged)
+        if (text.isBlank()) return
         // makoMuse: a Piper voice on the phone (picked on Settings → Models, or the first one when
         // nothing else serves) reads the reply. When it fails, the text falls through below.
         val mkVoice = io.github.nanomuse.speech.MakoLocalSpeech.effectiveVoice(appContext)
@@ -336,7 +343,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
             }
             val wav = try {
                 withContext(Dispatchers.IO) {
-                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, text, mkVoice) }
+                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, mkTagged, mkVoice, mood = mkMoodAtStart) }
                         .onFailure { AppLogger.error(TAG, "Piper voice failed: $it") }
                         .getOrNull()
                 }
@@ -383,6 +390,9 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
             notifySpeechUnavailable(providerConfigured = entry != null)
         }
     }
+
+    /** makoMuse: the mood the last `[mood: NAME]` tag of this reply set, for a GPT-SoVITS voice. */
+    @Volatile private var mkMood: String? = null
 
     /** One-shot user-visible signal that read-aloud cannot produce sound. */
     private var unavailableNotified = false

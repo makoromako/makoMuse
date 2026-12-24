@@ -146,6 +146,67 @@ class GsvVoiceTest {
         fails(voiceEntries(meta(sslFrames = 2)), "reference is damaged")
         fails(voiceEntries(meta(format = "other")), "not a makoMuse voice file")
         fails(voiceEntries(meta(version = 9)), "newer makoMuse")
+        fails(voiceEntries(moodsMeta().replace("\"calm\":{", "\"Calm Mood\":{")), "bad name")
+    }
+
+    private fun moodsMeta(): String {
+        val symbols = (0 until 120).joinToString(",") { "\"s$it\"" } + ",\"UNK\""
+        fun mood(n: String, frames: Int) = """"$n":{"refText":"Hi.","refSeq":[1,2,3],"sslShape":[1,768,$frames],
+            "ssl":"ref_${n}_ssl.f32","ge":"ref_${n}_ge.f32","geAdvanced":"ref_${n}_geadv.f32","clip":"$n.wav"}"""
+        return """{"format":"makomuse-gsv","formatVersion":2,"name":"Test","modelVersion":"v2ProPlus","language":"en",
+            "sampleRate":32000,"pauseSeconds":0.3,"maxSteps":500,"defaultMood":"joking",
+            "moods":{${mood("calm", 1)},${mood("joking", 2)}},
+            "graphs":["t2s_encoder_fp32.onnx","t2s_first_stage_decoder_fp32.onnx","t2s_stage_decoder_fp32.onnx","vits_fp32.onnx"],
+            "weights":{"t2s_encoder_fp32.bin":{"fp16":"t2s_encoder_fp16.bin","bytes":8},
+                       "t2s_shared_fp32.bin":{"fp16":"t2s_shared_fp16.bin","bytes":16},
+                       "vits_fp32.bin":{"fp16":"vits_fp16.bin","bytes":4}},
+            "symbols":[$symbols]}"""
+    }
+
+    @Test
+    fun unpacksAVoiceWithMoods() {
+        val entries = voiceEntries(moodsMeta()).apply {
+            remove("ssl_content.f32")
+            remove("ge.f32")
+            remove("ge_advanced.f32")
+            put("ref_calm_ssl.f32", ByteArray(768 * 4))
+            put("ref_calm_ge.f32", ByteArray(1024 * 4))
+            put("ref_calm_geadv.f32", ByteArray(512 * 4))
+            put("ref_joking_ssl.f32", ByteArray(768 * 2 * 4))
+            put("ref_joking_ge.f32", ByteArray(1024 * 4))
+            put("ref_joking_geadv.f32", ByteArray(512 * 4))
+        }
+        val dir = tempDir()
+        try {
+            val meta = GsvVoice.unpack(ByteArrayInputStream(zip(entries)), dir)
+            assertEquals(listOf("calm", "joking"), meta.moods.keys.toList())
+            assertEquals("joking", meta.defaultMood)
+            assertEquals("calm", meta.mood("calm").name)
+            assertEquals("joking", meta.mood("angry").name)
+            assertEquals("calm", meta.mood("angry", fallback = "calm").name)
+            assertEquals(2L, meta.mood("joking").sslShape[2])
+            assertTrue(File(dir, "ref_joking_ssl.f32").isFile)
+        } finally {
+            dir.deleteRecursively()
+        }
+        val broken = LinkedHashMap(entries).apply { put("ref_joking_ssl.f32", ByteArray(768 * 4)) }
+        val dir2 = tempDir()
+        try {
+            GsvVoice.unpack(ByteArrayInputStream(zip(broken)), dir2)
+            throw AssertionError("a short mood reference should be refused")
+        } catch (e: IllegalArgumentException) {
+            assertTrue("${e.message}", e.message.orEmpty().contains("joking reference is damaged"))
+        } finally {
+            dir2.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun oneClipVoicesHaveOneMood() {
+        val meta = GsvVoice.parse(meta())
+        assertEquals(listOf(GsvVoice.ONLY_MOOD), meta.moods.keys.toList())
+        assertEquals("ssl_content.f32", meta.mood(null).ssl)
+        assertEquals(GsvVoice.ONLY_MOOD, meta.mood("joking").name)
     }
 
     @Test

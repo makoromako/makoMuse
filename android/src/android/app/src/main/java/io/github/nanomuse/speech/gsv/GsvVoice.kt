@@ -11,14 +11,18 @@ import java.util.zip.ZipInputStream
 /**
  * makoMuse: a GPT-SoVITS voice as scripts/gsv/export_voice.py packs it (`<name>.gsv.zip`), and
  * as it sits on the phone once unpacked: `gsv.json`, the four model graphs, their weights
- * turned back from float16 to float32, and the reference clip's measurements.
+ * turned back from float16 to float32, and the measurements of its reference clips, one per
+ * mood (format 2; a format 1 file has a single clip, kept as the mood "default").
  */
 object GsvVoice {
 
     const val META = "gsv.json"
     const val READY = ".ready"
     const val FORMAT = "makomuse-gsv"
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
+
+    /** The mood a voice with a single reference clip has. */
+    const val ONLY_MOOD = "default"
 
     private val ALLOWED = setOf(
         META,
@@ -26,21 +30,41 @@ object GsvVoice {
         "t2s_encoder_fp16.bin", "t2s_shared_fp16.bin", "vits_fp16.bin",
         "ssl_content.f32", "ge.f32", "ge_advanced.f32",
     )
+    private val MOOD_FILE = Regex("ref_[a-z]{1,20}_(ssl|ge|geadv)\\.f32")
+    private val MOOD_NAME = Regex("[a-z]{1,20}")
+
+    private fun allowed(name: String): Boolean = name in ALLOWED || MOOD_FILE.matches(name)
+
+    /** One reference clip's measurements: what it says (as phone ids) and how it sounds. */
+    class Mood(
+        val name: String,
+        val refText: String,
+        val refSeq: LongArray,
+        val sslShape: LongArray,
+        val ssl: String,
+        val ge: String,
+        val geAdvanced: String,
+    )
 
     class Meta(
         val name: String,
         val sampleRate: Int,
         val pauseSeconds: Float,
         val maxSteps: Int,
-        val refText: String,
-        val refSeq: LongArray,
-        val sslShape: LongArray,
+        /** Every mood, in the order the export listed them. */
+        val moods: Map<String, Mood>,
+        /** The mood used when none is asked for, as the export set it. */
+        val defaultMood: String,
         val graphs: List<String>,
         /** float32 file name → (float16 file name in the zip, bytes once float32). */
         val weights: Map<String, Pair<String, Long>>,
         val symbols: List<String>,
     ) {
         val symbolIds: Map<String, Long> by lazy { symbols.withIndex().associate { (i, s) -> s to i.toLong() } }
+
+        /** [name] if the voice has that mood, else [fallback] if it has that, else its default. */
+        fun mood(name: String?, fallback: String? = null): Mood =
+            name?.let { moods[it] } ?: fallback?.let { moods[it] } ?: moods.getValue(defaultMood)
     }
 
     fun parse(json: String): Meta {
@@ -50,8 +74,23 @@ object GsvVoice {
         require(version in 1..FORMAT_VERSION) { "this voice file is from a newer makoMuse (format $version); update the app" }
         require(o.optString("modelVersion") == "v2ProPlus") { "only GPT-SoVITS v2ProPlus voices work here" }
         require(o.optString("language", "en") == "en") { "only English voices work here" }
-        fun longs(key: String): LongArray = o.getJSONArray(key).let { a -> LongArray(a.length()) { a.getLong(it) } }
+        fun longs(j: JSONObject, key: String): LongArray = j.getJSONArray(key).let { a -> LongArray(a.length()) { a.getLong(it) } }
         fun strings(key: String): List<String> = o.getJSONArray(key).let { a -> (0 until a.length()).map { a.getString(it) } }
+        val moods = LinkedHashMap<String, Mood>()
+        val defaultMood: String
+        if (version == 1) {
+            moods[ONLY_MOOD] = Mood(ONLY_MOOD, o.optString("refText"), longs(o, "refSeq"), longs(o, "sslShape"), "ssl_content.f32", "ge.f32", "ge_advanced.f32")
+            defaultMood = ONLY_MOOD
+        } else {
+            val m = o.getJSONObject("moods")
+            for (name in m.keys()) {
+                require(MOOD_NAME.matches(name)) { "the voice file has a mood with a bad name" }
+                val e = m.getJSONObject(name)
+                moods[name] = Mood(name, e.optString("refText"), longs(e, "refSeq"), longs(e, "sslShape"), e.getString("ssl"), e.getString("ge"), e.getString("geAdvanced"))
+            }
+            require(moods.isNotEmpty()) { "the voice file has no reference clip" }
+            defaultMood = o.optString("defaultMood").takeIf { it in moods } ?: moods.keys.first()
+        }
         val w = o.getJSONObject("weights")
         val weights = w.keys().asSequence().associateWith { k ->
             val e = w.getJSONObject(k)
@@ -62,15 +101,17 @@ object GsvVoice {
             sampleRate = o.optInt("sampleRate", 32000),
             pauseSeconds = o.optDouble("pauseSeconds", 0.3).toFloat(),
             maxSteps = o.optInt("maxSteps", 500).coerceIn(50, 1500),
-            refText = o.optString("refText"),
-            refSeq = longs("refSeq"),
-            sslShape = longs("sslShape"),
+            moods = moods,
+            defaultMood = defaultMood,
             graphs = strings("graphs"),
             weights = weights,
             symbols = strings("symbols"),
         )
-        require(meta.graphs.all { it in ALLOWED } && meta.weights.values.all { it.first in ALLOWED }) { "the voice file lists files it should not" }
-        require(meta.refSeq.isNotEmpty() && meta.sslShape.size == 3 && meta.symbols.size > 100) { "the voice file is incomplete" }
+        val moodFiles = meta.moods.values.flatMap { listOf(it.ssl, it.ge, it.geAdvanced) }
+        require(meta.graphs.all { it in ALLOWED } && meta.weights.values.all { it.first in ALLOWED } && moodFiles.all { allowed(it) }) {
+            "the voice file lists files it should not"
+        }
+        require(meta.moods.values.all { it.refSeq.isNotEmpty() && it.sslShape.size == 3 } && meta.symbols.size > 100) { "the voice file is incomplete" }
         return meta
     }
 
@@ -97,7 +138,7 @@ object GsvVoice {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val name = entry.name
-                if (entry.isDirectory || '/' in name || '\\' in name || name !in ALLOWED) continue
+                if (entry.isDirectory || '/' in name || '\\' in name || !allowed(name)) continue
                 if (name.endsWith("_fp16.bin")) {
                     val out = File(dir, name.replace("_fp16.bin", "_fp32.bin"))
                     BufferedOutputStream(FileOutputStream(out), 1 shl 20).use { halfToFloat(zip, it, buf) { progress(read) } }
@@ -121,10 +162,12 @@ object GsvVoice {
             val f = File(dir, full)
             require(f.isFile && f.length() == info.second) { "the voice file's ${info.first} is damaged or cut short" }
         }
-        val sslBytes = meta.sslShape.fold(4L) { acc, d -> acc * d }
-        require(File(dir, "ssl_content.f32").length() == sslBytes) { "the voice file's reference is damaged" }
-        require(File(dir, "ge.f32").length() == 1024L * 4 && File(dir, "ge_advanced.f32").length() == 512L * 4) {
-            "the voice file's speaker measurements are damaged"
+        for (mood in meta.moods.values) {
+            val sslBytes = mood.sslShape.fold(4L) { acc, d -> acc * d }
+            require(File(dir, mood.ssl).length() == sslBytes) { "the voice file's ${mood.name} reference is damaged" }
+            require(File(dir, mood.ge).length() == 1024L * 4 && File(dir, mood.geAdvanced).length() == 512L * 4) {
+                "the voice file's ${mood.name} speaker measurements are damaged"
+            }
         }
         File(dir, READY).writeText("1")
         return meta
