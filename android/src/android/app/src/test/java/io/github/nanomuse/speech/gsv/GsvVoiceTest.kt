@@ -227,6 +227,7 @@ class GsvVoiceTest {
         assertEquals(listOf("Line one", "line two."), GsvSentences.split("Line one\nline two."))
         assertEquals(listOf("Tab separated words."), GsvSentences.split("Tab\tseparated words."))
         assertEquals(emptyList<String>(), GsvSentences.split("... ?! "))
+        assertEquals(listOf("It takes 3.5 seconds.", "Then 2."), GsvSentences.split("It takes 3.5 seconds. Then 2."))
         assertEquals("Hello.", GsvSentences.closed("Hello"))
         assertEquals("Hello?", GsvSentences.closed("Hello?"))
         val long = (1..120).joinToString(" ") { "word$it," }

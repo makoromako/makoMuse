@@ -28,17 +28,22 @@ was removed). Use these instead. Both are English only and work without a networ
     GPT-SoVITS and makoMuse's `export_voice.py`) and added on Settings → Models → Text to
     speech, or with `piper add`. Nothing is cloned on the phone. Each voice is one choice in the
     Text to speech picker.
-  - A GPT-SoVITS voice sounds closer to the person it was trained on, but takes a few seconds
-    before the first sentence and about 1 GB of memory while it speaks; `--speed` does not
-    change it.
+  - A GPT-SoVITS voice sounds closer to the person it was trained on, but takes about 1 GB of
+    memory while it speaks and a second or two to make each sentence; `--speed` does not change
+    it. Read replies loads it while you think, plays each sentence as soon as it is made and
+    makes the next one meanwhile, so a short first sentence starts the speech sooner.
+    `piper speak` makes all of its text before it plays, so its `took_ms` is longer than the
+    wait before a read reply starts.
   - Moods: a GPT-SoVITS voice can hold one reference clip per mood (`piper voices` lists them;
     usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
     is on, write `[mood: NAME]` before the words that should be read in that mood, for example
     `[mood: joking] Sure, that'll work.` It lasts until the next tag or the end of the reply,
     and each reply starts in the voice's default mood. The chat hides tags (unless the person
-    turns them on in Settings → Appearance) and other voices drop them, so they cost nothing; a
-    mood the voice lacks reads in its default. Use them where the tone really changes, not on
-    every sentence. `piper speak --mood NAME` does the same for speech you start.
+    turns them on in Settings → Appearance; `piper status` says which as `show_mood_tags`) and
+    other voices drop them, so they cost nothing; a mood the voice lacks reads in its default.
+    Use them where the tone really changes, not on every sentence. Tags work the same in
+    `piper speak` text, and `--mood NAME` sets its starting mood; its answer gives the starting
+    `mood` and `moods_read`, every mood the text was read in.
   - `piper speak "text" [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]`: speak
     aloud on the phone, or save a wav with `--out`. Without `--voice` it uses the voice replies
     are read in.

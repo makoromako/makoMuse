@@ -609,6 +609,8 @@ fun ChatScreen(
     val nmShowVoiceInput by io.github.nanomuse.speech.rememberShowVoiceInputButton() // nanoMuse: off by default so keyboard dictation is preferred
     val nmReplyTts = remember { com.openminis.app.speech.ReadAloudPlayer(context) }
     DisposableEffect(nmReplyTts) { onDispose { nmReplyTts.shutdown() } }
+    // makoMuse: a GPT-SoVITS voice loads while the model thinks, so the reply's first sentence is not kept waiting
+    LaunchedEffect(isStreaming, nmReadReplies) { if (isStreaming && nmReadReplies) io.github.nanomuse.speech.MakoLocalSpeech.warm(context) }
     // makoMuse: an audio file playing in this chat stops when you leave it or open another chat
     DisposableEffect(viewModel.activeSessionId) { onDispose { io.github.nanomuse.ui.chat.MakoChatAudio.stop() } }
     val nmLastAssistantId = messages.lastOrNull { it.role == "assistant" }?.id

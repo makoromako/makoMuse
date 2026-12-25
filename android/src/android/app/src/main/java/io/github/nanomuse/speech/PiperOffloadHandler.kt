@@ -96,7 +96,16 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             .put("seconds", Math.round(seconds * 10) / 10.0)
             .put("took_ms", took)
             .put("characters", text.length)
-        if (moods.isNotEmpty()) body.put("mood", mood ?: MakoLocalSpeech.defaultMood(app, voice))
+        if (moods.isNotEmpty()) {
+            // the mood it starts in, and every mood it was read in, [mood: NAME] tags included
+            val default = MakoLocalSpeech.defaultMood(app, voice)
+            val segments = MakoMoods.segments(text, mood)
+            val read = segments.mapNotNull { it.mood?.takeIf { m -> m in moods } ?: default }.distinct()
+            body.put("mood", mood ?: default).put("moods_read", JSONArray(read))
+            segments.mapNotNull { it.mood }.filter { it !in moods }.distinct().takeIf { it.isNotEmpty() }?.let {
+                body.put("unknown_moods", JSONArray(it)).put("unknown_note", "The voice has no such mood, so those words were read in $default.")
+            }
+        }
 
         val out = args.get("out")
         if (out != null) {
@@ -281,6 +290,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                 .put("current_title", current?.let { MakoLocalSpeech.title(app, it) } ?: JSONObject.NULL)
                 .put("read_aloud_uses_piper", current != null)
                 .put("problem", MakoLocalSpeech.ttsNotReady(app) ?: JSONObject.NULL)
+                .put("show_mood_tags", io.github.nanomuse.ui.chat.MakoMoodTags.shown(app))
                 .put(
                     "read_replies",
                     com.openminis.app.speech.VoiceOutputState.isEnabled.value && !com.openminis.app.speech.VoiceOutputState.isMuted.value,
@@ -329,7 +339,8 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       written reply for this turn, so the same words are not said twice.
       --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower
       (Piper voices; a GPT-SoVITS voice keeps its own pace). --mood picks one of a GPT-SoVITS
-      voice's moods for the start; [mood: NAME] in the text changes it from there on.
+      voice's moods for the start; [mood: NAME] in the text changes it from there on. The
+      answer's "mood" is the start, "moods_read" every mood the text was read in.
   piper stop                              stop speaking
   piper voices                            the voices on the phone (kind: piper or gpt-sovits),
                                           a GPT-SoVITS voice's moods, and the one in use
@@ -342,11 +353,15 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       unpacks to about 600 MB and takes a minute or two.
   piper delete NAME                       remove a voice
   piper status                            the voice in use, whether Read replies is on
-                                          (read_replies), and what is missing if anything
+                                          (read_replies), whether the chat shows mood tags
+                                          (show_mood_tags, the person's switch on Settings →
+                                          Appearance), and what is missing if anything
 
 Voices are trained ahead of time on a computer (Piper's tools, or GPT-SoVITS and
-scripts/gsv/export_voice.py); nothing is cloned on the phone. A GPT-SoVITS voice takes a few
-seconds before the first sentence and about 1 GB of memory while it speaks.
+scripts/gsv/export_voice.py); nothing is cloned on the phone. A GPT-SoVITS voice takes about
+1 GB of memory while it speaks and a second or two per sentence. piper speak makes all of the
+text before it plays; Read replies plays each sentence as soon as it is made and makes the
+next one meanwhile, and loads the voice while the model thinks.
 
 Moods: a GPT-SoVITS voice can carry one reference clip per mood (calm, friendly, joking,
 sarcastic, serious, excited, angry, soft, or the person's own names). Write [mood: NAME] before

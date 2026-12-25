@@ -62,4 +62,14 @@ class MakoMoodsTest {
         assertEquals("I typed [mood: calm] on purpose", MakoReply.quote.value?.text)
         MakoReply.cancel()
     }
+
+    @Test
+    fun aGsvVoiceIsMadeSentenceBySentenceInItsMoods() {
+        assertEquals(
+            listOf("Sure." to null, "That will totally work." to "sarcastic", "Try 3.5 instead." to "sarcastic"),
+            MakoSpeakAhead.pieces("Sure. [mood: sarcastic] That will totally work. Try 3.5 instead.", null),
+        )
+        assertEquals(listOf("Still calm here." to "calm"), MakoSpeakAhead.pieces("Still calm here.", "calm"))
+        assertEquals(emptyList<Pair<String, String?>>(), MakoSpeakAhead.pieces("[mood: joking] ...", null))
+    }
 }

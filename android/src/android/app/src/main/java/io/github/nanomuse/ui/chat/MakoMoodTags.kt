@@ -47,6 +47,9 @@ object MakoMoodTags {
         return shown
     }
 
+    /** The setting as it is stored, for code outside Compose. */
+    fun shown(context: Context): Boolean = getAppearancePrefs(context.applicationContext).getBoolean(KEY, false)
+
     fun set(context: Context, show: Boolean) {
         state(context)
         shown.value = show

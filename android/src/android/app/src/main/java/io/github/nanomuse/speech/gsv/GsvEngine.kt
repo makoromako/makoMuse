@@ -49,6 +49,11 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
 
     private fun ref(mood: GsvVoice.Mood): Ref = synchronized(refs) { refs.getOrPut(mood.name) { Ref(mood) } }
 
+    /** Reads [mood]'s reference files now rather than at its first sentence. */
+    fun prepare(mood: GsvVoice.Mood) {
+        ref(mood)
+    }
+
     private fun session(name: String, opts: OrtSession.SessionOptions): OrtSession =
         env.createSession(File(dir, name).absolutePath, opts)
 

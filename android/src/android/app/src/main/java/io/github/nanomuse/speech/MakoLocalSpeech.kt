@@ -289,6 +289,30 @@ object MakoLocalSpeech {
 
     private fun threads(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
 
+    private val warming = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Loads the GPT-SoVITS voice that reads replies, in the background, so the first sentence
+     * of a reply does not wait seconds for it. Called when a turn starts with Read replies on;
+     * a Piper voice loads fast enough not to need it.
+     */
+    fun warm(context: Context) {
+        val app = context.applicationContext
+        if (!warming.compareAndSet(false, true)) return
+        Thread({
+            try {
+                val key = effectiveVoice(app)
+                if (key != null && hasVoice(app, key) && isGsvVoice(app, key)) {
+                    io.github.nanomuse.speech.gsv.GsvSpeech.warm(app, voiceDir(app, key), threads())
+                }
+            } catch (e: Throwable) {
+                Log.w("MakoLocalSpeech", "warming the voice failed: ${e.message}")
+            } finally {
+                warming.set(false)
+            }
+        }, "mako-voice-warm").apply { isDaemon = true }.start()
+    }
+
     /** Lets go of [m]'s engine; it loads again on next use. */
     fun release(m: Model) = releaseFor(m)
 
@@ -363,14 +387,22 @@ object MakoLocalSpeech {
      * [text] spoken by voice [voiceKey] (default: the one that reads replies) as a 16-bit WAV.
      * [speed] above 1 is faster (Piper voices; a GPT-SoVITS voice keeps its own pace). [mood]
      * is the mood a GPT-SoVITS voice starts in (null: its default); `[mood: NAME]` tags in the
-     * text change it, and other voices leave the tags out ([MakoMoods]).
+     * text change it, and other voices leave the tags out ([MakoMoods]). A GPT-SoVITS voice
+     * stops early once [cancelled] says so.
      * Blocking: call it off the main thread.
      */
-    fun synthesize(context: Context, rawText: String, voiceKey: String? = null, speed: Float = 1f, mood: String? = null): ByteArray {
+    fun synthesize(
+        context: Context,
+        rawText: String,
+        voiceKey: String? = null,
+        speed: Float = 1f,
+        mood: String? = null,
+        cancelled: () -> Boolean = { false },
+    ): ByteArray {
         val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
         if (!hasVoice(context, key)) error(voiceMissing(key))
         if (isGsvVoice(context, key)) {
-            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood)
+            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood, cancelled)
             if (samples.isEmpty()) error("there is nothing to say in that text")
             return MakoLocalModels.wav16(samples, rate)
         }

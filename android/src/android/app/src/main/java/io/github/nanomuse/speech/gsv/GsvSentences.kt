@@ -10,16 +10,19 @@ object GsvSentences {
 
     /**
      * Sentences, merged while shorter than 5 characters (GPT-SoVITS's
-     * `merge_short_text_in_array`); pieces with nothing to say are dropped and very long
-     * ones are cut at commas, because one piece can hold at most 20 seconds of speech.
+     * `merge_short_text_in_array`); a point between digits does not end one. Pieces with
+     * nothing to say are dropped and very long ones are cut at commas, because one piece can
+     * hold at most 20 seconds of speech.
      */
     fun split(text: String): List<String> {
         val clean = SPACES.replace(text.replace("\r\n", "\n"), " ")
         val raw = ArrayList<String>()
         val cur = StringBuilder()
-        for (ch in clean) {
+        for ((i, ch) in clean.withIndex()) {
             cur.append(ch)
-            if (ch in ENDS) {
+            // a point between digits is a decimal, as GPT-SoVITS's English cut keeps it: 3.5
+            val decimal = ch == '.' && i > 0 && clean[i - 1].isDigit() && clean.getOrNull(i + 1)?.isDigit() == true
+            if (ch in ENDS && !decimal) {
                 cur.toString().trim().takeIf { it.isNotEmpty() }?.let { raw += it }
                 cur.setLength(0)
             }

@@ -57,13 +57,7 @@ object GsvSpeech {
         synchronized(lock) {
             idle?.cancel()
             try {
-                val e = engine?.takeIf { engineDir == dir.absolutePath } ?: run {
-                    release()
-                    GsvEngine(dir, GsvVoice.meta(dir), threads).also {
-                        engine = it
-                        engineDir = dir.absolutePath
-                    }
-                }
+                val e = loaded(dir, threads)
                 val en = english(context)
                 val symbols = e.meta.symbolIds
                 val pause = FloatArray((e.meta.sampleRate * e.meta.pauseSeconds).toInt())
@@ -90,11 +84,43 @@ object GsvSpeech {
                 }
                 return out to e.meta.sampleRate
             } finally {
-                idle = scope.launch {
-                    delay(IDLE_MS)
-                    synchronized(lock) { release() }
-                }
+                letGoLater()
             }
+        }
+    }
+
+    /**
+     * Loads the voice at [dir] with its default mood's reference, if it is not loaded yet, so
+     * the next sentence does not wait for it. Blocking.
+     */
+    fun warm(context: Context, dir: File, threads: Int) {
+        synchronized(lock) {
+            idle?.cancel()
+            try {
+                val e = loaded(dir, threads)
+                english(context)
+                e.prepare(e.meta.mood(defaultMood(dir, e.meta)))
+            } finally {
+                letGoLater()
+            }
+        }
+    }
+
+    /** The engine for [dir], loading it (and letting go of another voice) when needed. Under [lock]. */
+    private fun loaded(dir: File, threads: Int): GsvEngine =
+        engine?.takeIf { engineDir == dir.absolutePath } ?: run {
+            release()
+            GsvEngine(dir, GsvVoice.meta(dir), threads).also {
+                engine = it
+                engineDir = dir.absolutePath
+            }
+        }
+
+    /** Starts the idle countdown after which the voice is let go. Under [lock]. */
+    private fun letGoLater() {
+        idle = scope.launch {
+            delay(IDLE_MS)
+            synchronized(lock) { release() }
         }
     }
 

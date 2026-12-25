@@ -55,6 +55,8 @@ import kotlin.coroutines.resume
  * be read scrambled. This is the Android stand-in for iOS's
  * `VoiceOutputPlayer` queue (we deliberately do NOT prefetch-ahead yet — that
  * is P1 territory).
+ * makoMuse: a voice on the phone does make ahead ([io.github.nanomuse.speech.MakoSpeakAhead]),
+ * on one thread in queue order, so the order still holds.
  *
  * Text is sanitized via [VoiceTextSanitizer] before either path, so Markdown,
  * URLs and emoji are never pronounced.
@@ -66,6 +68,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
 
     private val appContext = context.applicationContext
     private val system = TextToSpeechManager().also { it.init(appContext) }
+    private val mkAhead = io.github.nanomuse.speech.MakoSpeakAhead(appContext) // makoMuse: a voice on the phone makes the next sentence while one plays
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = Channel<String>(Channel.UNLIMITED)
@@ -235,6 +238,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         _isSpeaking.value = true
         if (ownsCapsule()) VoiceOutputState.isSpeaking.value = true
         queue.trySend(clean)
+        mkAhead.submit(clean) // makoMuse: start making it now, in queue order
     }
 
     /**
@@ -262,6 +266,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         sentenceBuffer.setLength(0)
         if (tail.isNotEmpty()) held.add(tail)
         heldForCapture.addAll(held)
+        mkAhead.clear(mkMood) // makoMuse: what was made ahead goes; the held sentences are made again on resume
 
         playbackFinisher?.invoke()
         releasePlayer()
@@ -292,6 +297,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     /** Stop playback and drop everything pending. */
     fun stop() {
         mkMood = null // makoMuse: the next reply starts in the voice's default mood
+        mkAhead.clear() // makoMuse: and nothing made ahead for the old one plays
         // A real stop supersedes a capture pause: nothing held is still wanted.
         capturePaused = false
         heldForCapture.clear()
@@ -314,6 +320,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
     /** Release both engines. Call from the owner's DisposableEffect. */
     fun shutdown() {
         stop()
+        mkAhead.close() // makoMuse
         worker?.cancel()
         queue.close()
         scope.cancel()
@@ -339,21 +346,28 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         if (mkVoice != null && io.github.nanomuse.speech.MakoLocalSpeech.hasVoice(appContext, mkVoice)) {
             if (ownsCapsule()) {
                 VoiceOutputState.activeModelLabel.value = io.github.nanomuse.speech.MakoLocalSpeech.title(appContext, mkVoice)
-                VoiceOutputState.isSynthesizing.value = true
             }
-            val wav = try {
-                withContext(Dispatchers.IO) {
-                    runCatching { io.github.nanomuse.speech.MakoLocalSpeech.synthesize(appContext, mkTagged, mkVoice, mood = mkMoodAtStart) }
-                        .onFailure { AppLogger.error(TAG, "Piper voice failed: $it") }
-                        .getOrNull()
+            // makoMuse: the audio was started when the text was queued, so it is often ready; a
+            // GPT-SoVITS voice plays it sentence by sentence while the rest is still being made
+            val mkAudio = mkAhead.take(mkTagged, mkVoice, mkMoodAtStart)
+            if (mkAudio.pieces.isEmpty()) return
+            var mkPlayed = false
+            for (i in mkAudio.pieces.indices) {
+                if (ownsCapsule()) VoiceOutputState.isSynthesizing.value = true
+                val wav = try {
+                    withContext(Dispatchers.IO) { mkAudio.await(i) }
+                } finally {
+                    VoiceOutputState.isSynthesizing.value = false
                 }
-            } finally {
-                VoiceOutputState.isSynthesizing.value = false
+                if (mkAudio.cancelled) return
+                if (wav != null) {
+                    playBytes(wav)
+                    mkPlayed = true
+                }
+                if (mkAudio.cancelled) return
             }
-            if (wav != null) {
-                playBytes(wav)
-                return
-            }
+            if (mkPlayed) return
+            AppLogger.error(TAG, "the voice on the phone made no audio for this text")
         }
         val entry = runCatching {
             (appContext as? MinisApp)?.providerRepository?.resolveVoiceOutputEntry()

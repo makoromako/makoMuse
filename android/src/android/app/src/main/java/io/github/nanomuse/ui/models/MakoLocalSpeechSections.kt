@@ -287,6 +287,13 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                     title = stringResource(R.string.mk_gsv_mood, mood.replaceFirstChar { it.uppercase() }),
                     onClick = { choosingMood = true },
                 )
+                // the same switch as on Appearance, here too, where the moods are
+                val tagsShown = remember(context) { io.github.nanomuse.ui.chat.MakoMoodTags.state(context) }
+                com.openminis.app.ui.settings.SettingsSwitchRow(
+                    title = stringResource(R.string.mk_mood_tags_show),
+                    checked = tagsShown.value,
+                    onCheckedChange = { io.github.nanomuse.ui.chat.MakoMoodTags.set(context, it) },
+                )
             }
             SettingsRow(
                 title = stringResource(R.string.mk_piper_remove, MakoLocalSpeech.title(context, inUse)),
