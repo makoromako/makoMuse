@@ -8,6 +8,8 @@ Run it inside the GPT-SoVITS container, from /workspace/GPT-SoVITS:
 It finds the newest GPT and SoVITS weights of the experiment and the reference clips: one per
 mood, each in its own folder under output/moods (output/moods/calm/<clip>.wav,
 output/moods/joking/<clip>.wav, ...), or a single clip asked for when there is no such folder.
+A clip's words come from a .txt file beside it when there is one, else from GPT-SoVITS's
+transcript list.
 It writes output/makomuse/<name>.gsv.zip for the phone and a test file per mood to listen to
 first. The phone needs nothing else: each clip is measured here, once.
 
@@ -285,8 +287,14 @@ def find_moods(moods_dir: str) -> list[tuple[str, str]]:
 
 
 def text_for(clip: str, root: str, mood: str) -> str:
-    """What the clip says: from the transcript list, or typed in when it is not there."""
+    """What the clip says: a .txt beside it, else the transcript list, else typed in here."""
     base = os.path.basename(clip)
+    folder = os.path.dirname(clip)
+    for name in sorted(f for f in os.listdir(folder) if f.lower().endswith(".txt")):
+        with open(os.path.join(folder, name), encoding="utf-8-sig", errors="replace") as f:
+            words = " ".join(f.read().split())
+        if words:
+            return words
     for path, text in list_entries(root):
         if os.path.basename(path.replace("\\", "/")) == base and text.strip():
             return text.strip()
