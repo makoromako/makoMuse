@@ -746,7 +746,7 @@ class ChatRepository(internal val dao: ChatDao) {
 
     companion object {
         private fun cleanPreview(raw: String): String {
-            return stripSystemReminders(raw)
+            return io.github.nanomuse.speech.MakoMoods.hide(stripSystemReminders(raw), streaming = true) // makoMuse: no voice mood tags in the list, not even half of one while a reply streams
                 .replace(Regex("[\r\n]+"), " ")      // newlines → space
                 .replace(Regex("#{1,6}\\s"), "")      // headings: ## Title → Title
                 .replace(Regex("\\*{1,3}|_{1,3}"), "")// bold/italic markers

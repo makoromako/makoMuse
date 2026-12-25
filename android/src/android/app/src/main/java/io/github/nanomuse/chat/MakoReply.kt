@@ -21,7 +21,9 @@ object MakoReply {
 
     /** Starts a reply to [text]; a quote already there is replaced. Blank text does nothing. */
     fun start(text: String, fromAgent: Boolean) {
-        val plain = split(text).second.trim()
+        // the agent's mood tags are for its voice, not for the quote
+        val words = if (fromAgent) io.github.nanomuse.speech.MakoMoods.strip(text) else text
+        val plain = split(words).second.trim()
         if (plain.isEmpty()) return
         val cut = if (plain.length > MAX_CHARS) plain.take(MAX_CHARS).trimEnd() + "…" else plain
         _quote.value = Quote(cut, fromAgent)

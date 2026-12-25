@@ -1,5 +1,7 @@
 package io.github.nanomuse.speech
 
+import com.openminis.app.data.repository.ChatRepository
+import io.github.nanomuse.chat.MakoReply
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -41,5 +43,23 @@ class MakoMoodsTest {
         assertEquals("Okay. ", MakoMoods.hide("Okay. [m", streaming = true))
         assertEquals("Okay. [m", MakoMoods.hide("Okay. [m", streaming = false))
         assertEquals("See [the docs", MakoMoods.hide("See [the docs", streaming = true))
+    }
+
+    @Test
+    fun conversationListNeverShowsTags() {
+        fun preview(text: String) = ChatRepository.extractTextPreview(
+            org.json.JSONArray().put(org.json.JSONObject().put("type", "text").put("value", text)).toString(),
+        )
+        assertEquals("Sure, that works. Fine.", preview("[mood: joking] Sure, that works. [mood: calm] Fine."))
+        assertEquals("Okay, so", preview("Okay, so [mood: sarc"))
+    }
+
+    @Test
+    fun replyQuotesDropTheAgentsTags() {
+        MakoReply.start("[mood: calm] Here is the plan.", fromAgent = true)
+        assertEquals("Here is the plan.", MakoReply.quote.value?.text)
+        MakoReply.start("I typed [mood: calm] on purpose", fromAgent = false)
+        assertEquals("I typed [mood: calm] on purpose", MakoReply.quote.value?.text)
+        MakoReply.cancel()
     }
 }

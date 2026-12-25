@@ -4,7 +4,8 @@ package io.github.nanomuse.speech
  * makoMuse: mood tags. The agent writes `[mood: joking]` before the words it wants read in that
  * mood; a GPT-SoVITS voice with a reference clip for that mood reads them in it, from the tag
  * until the next tag (or the end of the reply). Other voices drop the tags, and the chat hides
- * them, so they are never seen or read out.
+ * them unless the person shows them ([io.github.nanomuse.ui.chat.MakoMoodTags]); the conversation
+ * list and reply quotes never show them.
  */
 object MakoMoods {
 

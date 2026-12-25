@@ -35,10 +35,10 @@ was removed). Use these instead. Both are English only and work without a networ
     usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
     is on, write `[mood: NAME]` before the words that should be read in that mood, for example
     `[mood: joking] Sure, that'll work.` It lasts until the next tag or the end of the reply,
-    and each reply starts in the voice's default mood. The chat hides tags and other voices drop
-    them, so they cost nothing; a mood the voice lacks reads in its default. Use them where the
-    tone really changes, not on every sentence. `piper speak --mood NAME` does the same for
-    speech you start.
+    and each reply starts in the voice's default mood. The chat hides tags (unless the person
+    turns them on in Settings → Appearance) and other voices drop them, so they cost nothing; a
+    mood the voice lacks reads in its default. Use them where the tone really changes, not on
+    every sentence. `piper speak --mood NAME` does the same for speech you start.
   - `piper speak "text" [--voice NAME] [--out FILE.wav] [--wait] [--no-keep] [--speed X]`: speak
     aloud on the phone, or save a wav with `--out`. Without `--voice` it uses the voice replies
     are read in.
