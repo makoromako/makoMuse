@@ -173,6 +173,13 @@
     <string name="mk_gsv_mood_title">Default mood</string>
     <string name="mk_gsv_mood_body">Replies are read in this mood unless the agent asks for another one.</string>
     <string name="mk_gsv_name_body">This unpacks to about 600 MB and takes a minute or two. Keep the app open until it finishes.</string>
+    <string name="mk_gsv_sampling">Top-k %1$d, temperature %2$s</string>
+    <string name="mk_gsv_sampling_title">Top-k and temperature</string>
+    <string name="mk_gsv_sampling_body">How the voice picks each sound, as in GPT-SoVITS\'s web app. Lower values give steadier takes, higher ones more varied. Changes apply from the next sentence; Try the voice to hear them.</string>
+    <string name="mk_gsv_top_k">Top-k: %1$d</string>
+    <string name="mk_gsv_temperature">Temperature: %1$s</string>
+    <string name="mk_gsv_sampling_reset">Back to 15 and 1</string>
+    <string name="mk_gsv_sampling_save">Save</string>
     <string name="mk_mood_tags_show">Show mood tags in chat</string>
     <string name="mk_mood_tags_subtitle">Tags such as [mood: joking] in replies. Read-aloud uses them either way.</string>
     <string name="mk_piper_none">No voices yet</string>

@@ -33,7 +33,10 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
     private val firstStage = session("t2s_first_stage_decoder_fp32.onnx", options)
     private val stage = session("t2s_stage_decoder_fp32.onnx", stepOptions)
     private val vits = session("vits_fp32.onnx", options)
-    private val layers = (stage.numInputs.toInt() - 2) / 2
+    private val layers = stage.inputNames.count { it.startsWith("past_k_layer_") }
+
+    // decoders exported before top_k and temperature were inputs sample with 15 and 1.0
+    private val takesSampling = listOf(firstStage, stage).all { "top_k" in it.inputNames && "temperature" in it.inputNames }
 
     /** One mood's reference, as the tensors every sentence in that mood is read with. */
     private inner class Ref(m: GsvVoice.Mood) {
@@ -61,12 +64,17 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
      * Phone ids of one sentence, read in [mood], to audio samples at
      * [GsvVoice.Meta.sampleRate]; empty when nothing came out.
      */
-    fun synthesize(phoneIds: LongArray, mood: GsvVoice.Mood = meta.mood(null), cancelled: () -> Boolean = { false }): FloatArray {
+    fun synthesize(
+        phoneIds: LongArray,
+        mood: GsvVoice.Mood = meta.mood(null),
+        cancelled: () -> Boolean = { false },
+        sampling: GsvSampling = GsvSampling.DEFAULT,
+    ): FloatArray {
         val n = phoneIds.size.toLong()
         val r = ref(mood)
         longTensor(phoneIds, longArrayOf(1, n)).use { textSeq ->
             val tokens = floatTensor(FloatArray(phoneIds.size * BERT), longArrayOf(n, BERT.toLong())).use { textBert ->
-                semanticTokens(r, textSeq, textBert, cancelled)
+                semanticTokens(r, textSeq, textBert, cancelled, sampling.clamped())
             } ?: return FloatArray(0)
             if (tokens.isEmpty()) return FloatArray(0)
             longTensor(tokens, longArrayOf(1, 1, tokens.size.toLong())).use { semantic ->
@@ -82,19 +90,44 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
         }
     }
 
-    private fun semanticTokens(r: Ref, textSeq: OnnxTensor, textBert: OnnxTensor, cancelled: () -> Boolean): LongArray? {
+    private fun semanticTokens(
+        r: Ref,
+        textSeq: OnnxTensor,
+        textBert: OnnxTensor,
+        cancelled: () -> Boolean,
+        sampling: GsvSampling,
+    ): LongArray? {
+        val samplingInputs = if (!takesSampling) emptyMap() else mapOf(
+            "top_k" to longTensor(longArrayOf(sampling.topK.toLong()), longArrayOf()),
+            "temperature" to floatTensor(floatArrayOf(sampling.temperature), longArrayOf()),
+        )
+        try {
+            return semanticTokens(r, textSeq, textBert, cancelled, samplingInputs)
+        } finally {
+            samplingInputs.values.forEach { it.close() }
+        }
+    }
+
+    private fun semanticTokens(
+        r: Ref,
+        textSeq: OnnxTensor,
+        textBert: OnnxTensor,
+        cancelled: () -> Boolean,
+        samplingInputs: Map<String, OnnxTensor>,
+    ): LongArray? {
         encoder.run(
             mapOf("ref_seq" to r.refSeq, "text_seq" to textSeq, "ref_bert" to r.refBert, "text_bert" to textBert, "ssl_content" to r.ssl),
         ).use { enc ->
             val x = enc.get("x").get() as OnnxTensor
             val prompts = enc.get("prompts").get() as OnnxTensor
             val promptLen = prompts.info.getShape()[1].toInt()
-            var res = firstStage.run(mapOf("x" to x, "prompts" to prompts))
+            var res = firstStage.run(mapOf("x" to x, "prompts" to prompts) + samplingInputs)
             try {
                 var stopped = false
                 for (step in 0 until meta.maxSteps) {
                     if (cancelled()) return null
-                    val inputs = HashMap<String, OnnxTensor>(2 * layers + 2)
+                    val inputs = HashMap<String, OnnxTensor>(2 * layers + 4)
+                    inputs.putAll(samplingInputs)
                     inputs["iy"] = res.get("y").get() as OnnxTensor
                     inputs["iy_emb"] = res.get("y_emb").get() as OnnxTensor
                     for (i in 0 until layers) {

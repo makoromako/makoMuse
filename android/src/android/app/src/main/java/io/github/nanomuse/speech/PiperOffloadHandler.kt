@@ -84,9 +84,17 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             val have = if (moods.isEmpty()) "it has no moods" else "its moods are ${moods.joinToString(", ")}"
             return err(args, "unknown_mood", "${MakoLocalSpeech.title(app, voice)} has no mood called $mood; $have.")
         }
+        // --top-k and --temperature try other values for this speech only; the saved ones stay
+        val saved = MakoLocalSpeech.sampling(app, voice)
+        val sampling = if (saved == null || (args.get("top-k") == null && args.get("temperature") == null)) null else {
+            io.github.nanomuse.speech.gsv.GsvSampling(
+                args.get("top-k")?.toIntOrNull() ?: saved.topK,
+                args.get("temperature")?.toFloatOrNull() ?: saved.temperature,
+            ).clamped()
+        }
         val started = System.currentTimeMillis()
         val loadsBefore = io.github.nanomuse.speech.gsv.GsvSpeech.loads
-        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood)
+        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood, sampling = sampling)
         val took = System.currentTimeMillis() - started
         val seconds = MakoLocalModels.pcm16Of(wav)?.let { (s, r) -> s.size.toDouble() / r } ?: 0.0
         val title = MakoLocalSpeech.title(app, voice)
@@ -101,6 +109,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             // what loading the voice took, apart from making the speech, so its speed shows
             val load = if (io.github.nanomuse.speech.gsv.GsvSpeech.loads != loadsBefore) io.github.nanomuse.speech.gsv.GsvSpeech.lastLoadMs else 0L
             body.put("load_ms", load).put("make_ms", took - load)
+            (sampling ?: saved)?.let { body.put("top_k", it.topK).put("temperature", it.temperature.toDouble()) }
             if (seconds > 0) body.put("realtime_factor", Math.round((took - load) / 10.0 / seconds) / 100.0)
         }
         if (moods.isNotEmpty()) {
@@ -236,6 +245,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                     .apply {
                         val moods = MakoLocalSpeech.moods(app, v)
                         if (moods.isNotEmpty()) put("moods", JSONArray(moods)).put("default_mood", MakoLocalSpeech.defaultMood(app, v))
+                        MakoLocalSpeech.sampling(app, v)?.let { put("top_k", it.topK).put("temperature", it.temperature.toDouble()) }
                     }
                     .put("bytes", MakoLocalSpeech.voiceBytes(app, v))
                     .put("current", v == current),
@@ -339,6 +349,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         private const val HELP = """piper: text to speech on the phone with the person's voices, Piper or GPT-SoVITS (offline, English).
 
   piper speak <text> [--voice NAME] [--mood MOOD] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
+              [--top-k N] [--temperature T]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
       Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
@@ -350,9 +361,13 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       answer's "mood" is the start, "moods_read" every mood the text was read in. For a
       GPT-SoVITS voice it also splits took_ms into load_ms (0 when the voice was loaded
       already) and make_ms, and gives realtime_factor: seconds of making per second of speech.
+      --top-k (1 to 100) and --temperature (0.05 to 1) try other sampling on a GPT-SoVITS
+      voice for this speech only: lower gives steadier takes, higher more varied ones. The
+      person saves the voice's own on Settings → Models → Text to speech.
   piper stop                              stop speaking
   piper voices                            the voices on the phone (kind: piper or gpt-sovits),
-                                          a GPT-SoVITS voice's moods, and the one in use
+                                          a GPT-SoVITS voice's moods, top_k and temperature,
+                                          and the one in use
   piper use NAME                          the voice replies are read in (the Text to speech pick)
   piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]
       Add a voice from the two files Piper's training writes (--config defaults to the .onnx

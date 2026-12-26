@@ -44,7 +44,8 @@ object GsvSpeech {
     /**
      * [text] in the voice unpacked at [dir], as mono samples at the voice's sample rate.
      * [mood] is the mood still going from an earlier piece of the same reply (null: the
-     * voice's default); tags in the text change it from there on. Blocking.
+     * voice's default); tags in the text change it from there on. [sampling] stands in for the
+     * voice's saved top_k and temperature ([GsvSampling.read]). Blocking.
      */
     fun synthesize(
         context: Context,
@@ -53,11 +54,13 @@ object GsvSpeech {
         threads: Int,
         mood: String? = null,
         cancelled: () -> Boolean = { false },
+        sampling: GsvSampling? = null,
     ): Pair<FloatArray, Int> {
         synchronized(lock) {
             idle?.cancel()
             try {
-                val e = loaded(dir, threads)
+                val e = loaded(context, dir, threads)
+                val pick = sampling ?: GsvSampling.read(dir)
                 val en = english(context)
                 val symbols = e.meta.symbolIds
                 val pause = FloatArray((e.meta.sampleRate * e.meta.pauseSeconds).toInt())
@@ -69,7 +72,7 @@ object GsvSpeech {
                         if (cancelled()) break
                         val phones = en.sentencePhones(GsvSentences.closed(sentence), symbols.keys)
                         val ids = LongArray(phones.size) { symbols[phones[it]] ?: symbols.getValue("UNK") }
-                        val audio = e.synthesize(ids, ref, cancelled)
+                        val audio = e.synthesize(ids, ref, cancelled, pick)
                         if (audio.isNotEmpty()) {
                             pieces += audio
                             pieces += pause
@@ -97,7 +100,7 @@ object GsvSpeech {
         synchronized(lock) {
             idle?.cancel()
             try {
-                val e = loaded(dir, threads)
+                val e = loaded(context, dir, threads)
                 english(context)
                 e.prepare(e.meta.mood(defaultMood(dir, e.meta)))
             } finally {
@@ -107,10 +110,14 @@ object GsvSpeech {
     }
 
     /** The engine for [dir], loading it (and letting go of another voice) when needed. Under [lock]. */
-    private fun loaded(dir: File, threads: Int): GsvEngine =
+    private fun loaded(context: Context, dir: File, threads: Int): GsvEngine =
         engine?.takeIf { engineDir == dir.absolutePath } ?: run {
             release()
             val started = System.currentTimeMillis()
+            // a voice exported before top_k and temperature were inputs gets the app's decoders
+            runCatching { GsvGraphs.upgrade(dir) { context.assets.open(it) } }
+                .onSuccess { if (it.isNotEmpty()) Log.i(TAG, "updated ${it.joinToString()} in ${dir.name}") }
+                .onFailure { Log.w(TAG, "could not update the decoders of ${dir.name}: ${it.message}") }
             GsvEngine(dir, GsvVoice.meta(dir), threads).also {
                 engine = it
                 engineDir = dir.absolutePath

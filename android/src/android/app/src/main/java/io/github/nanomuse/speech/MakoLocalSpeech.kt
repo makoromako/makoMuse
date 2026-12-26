@@ -398,11 +398,12 @@ object MakoLocalSpeech {
         speed: Float = 1f,
         mood: String? = null,
         cancelled: () -> Boolean = { false },
+        sampling: io.github.nanomuse.speech.gsv.GsvSampling? = null,
     ): ByteArray {
         val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
         if (!hasVoice(context, key)) error(voiceMissing(key))
         if (isGsvVoice(context, key)) {
-            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood, cancelled)
+            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood, cancelled, sampling)
             if (samples.isEmpty()) error("there is nothing to say in that text")
             return MakoLocalModels.wav16(samples, rate)
         }
@@ -474,6 +475,18 @@ object MakoLocalSpeech {
             val dir = voiceDir(context, key)
             io.github.nanomuse.speech.gsv.GsvSpeech.defaultMood(dir, io.github.nanomuse.speech.gsv.GsvVoice.meta(dir))
         }.getOrNull()
+
+    /** How GPT-SoVITS voice [key] picks its sounds (top_k, temperature); null for a Piper voice. */
+    fun sampling(context: Context, key: String): io.github.nanomuse.speech.gsv.GsvSampling? =
+        if (!isGsvVoice(context, key)) null else io.github.nanomuse.speech.gsv.GsvSampling.read(voiceDir(context, key))
+
+    /** Saves [sampling] for GPT-SoVITS voice [key]; it applies from the next sentence on. */
+    fun setSampling(context: Context, key: String, sampling: io.github.nanomuse.speech.gsv.GsvSampling): Boolean {
+        if (!isGsvVoice(context, key)) return false
+        io.github.nanomuse.speech.gsv.GsvSampling.write(voiceDir(context, key), sampling)
+        _voiceTick.value++
+        return true
+    }
 
     /** Makes [mood] the one GPT-SoVITS voice [key] reads in when no tag asks for another. */
     fun setDefaultMood(context: Context, key: String, mood: String): Boolean {

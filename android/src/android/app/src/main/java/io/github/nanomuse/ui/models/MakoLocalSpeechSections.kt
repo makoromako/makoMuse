@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import com.openminis.app.ui.settings.SettingsSection
 import io.github.nanomuse.speech.MakoLocalModels
 import io.github.nanomuse.speech.MakoLocalSpeech
 import io.github.nanomuse.speech.MakoPiper
+import io.github.nanomuse.speech.gsv.GsvSampling
 import io.github.nanomuse.ui.home.MuseTones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,6 +56,7 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
  * makoMuse: the speech pickers' "Offline on this phone" section. Speech to text: Moonshine, which
@@ -179,6 +182,7 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
     var unpacked by remember { mutableIntStateOf(-1) }
     var confirmRemove by remember { mutableStateOf<String?>(null) }
     var choosingMood by remember { mutableStateOf(false) }
+    var tuning by remember { mutableStateOf(false) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }
 
@@ -286,6 +290,13 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                 SettingsRow(
                     title = stringResource(R.string.mk_gsv_mood, mood.replaceFirstChar { it.uppercase() }),
                     onClick = { choosingMood = true },
+                )
+            }
+            val sampling = remember(tick, inUse) { MakoLocalSpeech.sampling(context, inUse) }
+            if (sampling != null) {
+                SettingsRow(
+                    title = stringResource(R.string.mk_gsv_sampling, sampling.topK, "%.2f".format(sampling.temperature)),
+                    onClick = { tuning = true },
                 )
             }
             // whether chat bubbles show the tags; also shown while on, so a voice without moods
@@ -427,6 +438,46 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                 }
             },
             confirmButton = { TextButton(onClick = { choosingMood = false }) { Text(stringResource(R.string.mk_local_cancel)) } },
+        )
+    }
+
+    if (tuning && inUse != null) {
+        val saved = remember(tick, inUse) { MakoLocalSpeech.sampling(context, inUse) ?: GsvSampling.DEFAULT }
+        var topK by remember(saved) { mutableIntStateOf(saved.topK) }
+        var temperature by remember(saved) { mutableStateOf(saved.temperature) }
+        AlertDialog(
+            onDismissRequest = { tuning = false },
+            title = { Text(stringResource(R.string.mk_gsv_sampling_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.mk_gsv_sampling_body))
+                    Text(stringResource(R.string.mk_gsv_top_k, topK), Modifier.padding(top = 16.dp))
+                    Slider(
+                        value = topK.toFloat(),
+                        onValueChange = { topK = it.roundToInt() },
+                        valueRange = 1f..GsvSampling.MAX_TOP_K.toFloat(),
+                        steps = GsvSampling.MAX_TOP_K - 2,
+                    )
+                    Text(stringResource(R.string.mk_gsv_temperature, "%.2f".format(temperature)))
+                    Slider(
+                        value = temperature,
+                        onValueChange = { temperature = Math.round(it * 20) / 20f },
+                        valueRange = GsvSampling.MIN_TEMPERATURE..GsvSampling.MAX_TEMPERATURE,
+                        steps = 18,
+                    )
+                    TextButton(onClick = {
+                        topK = GsvSampling.DEFAULT_TOP_K
+                        temperature = GsvSampling.DEFAULT_TEMPERATURE
+                    }) { Text(stringResource(R.string.mk_gsv_sampling_reset)) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    MakoLocalSpeech.setSampling(context, inUse, GsvSampling(topK, temperature))
+                    tuning = false
+                }) { Text(stringResource(R.string.mk_gsv_sampling_save)) }
+            },
+            dismissButton = { TextButton(onClick = { tuning = false }) { Text(stringResource(R.string.mk_local_cancel)) } },
         )
     }
 

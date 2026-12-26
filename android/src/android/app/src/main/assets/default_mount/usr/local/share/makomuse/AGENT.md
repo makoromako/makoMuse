@@ -30,7 +30,9 @@ was removed). Use these instead. Both are English only and work without a networ
     Text to speech picker.
   - A GPT-SoVITS voice sounds closer to the person it was trained on, but takes about 1 GB of
     memory while it speaks and a second or two to make each sentence; `--speed` does not change
-    it. Read replies loads it while you think, plays each sentence as soon as it is made and
+    it. Its top_k and temperature are set per voice on Settings → Models → Text to speech
+    (`piper voices` shows them; `piper speak --top-k N --temperature T` tries others for one
+    speech). Read replies loads it while you think, plays each sentence as soon as it is made and
     makes the next one meanwhile, so a short first sentence starts the speech sooner.
     `piper speak` makes all of its text before it plays, so its `took_ms` is longer than the
     wait before a read reply starts; its answer splits that into `load_ms` and `make_ms`, and a

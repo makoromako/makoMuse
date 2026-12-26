@@ -62,7 +62,7 @@ Test-only dependencies: JUnit 4.13.2 (**EPL-1.0**), MockWebServer 4.12.0 (**Apac
 | NLTK TweetTokenizer and averaged perceptron tagger (ported to Kotlin; the English tagger model from textblob-aptagger) | `assets/makomuse/gsv_en/tagger.tsv`, `tagdict.tsv`, `classes.txt` | **Apache-2.0** (NLTK), **MIT** (tagger model) |
 | wordsegment (ported to Kotlin, with its counts) | grantjenks/python-wordsegment 1.3.1, `assets/makomuse/gsv_en/unigrams.tsv`, `bigrams.tsv` | **Apache-2.0** |
 | inflect (number words, ported to Kotlin) | jaraco/inflect | **MIT** |
-| Genie TTS model graphs (makoMuse; GPT-SoVITS traced to ONNX, relinked by `scripts/gsv/make_graphs.py`) | High-Logic/Genie-TTS commit `276da5c7`, `scripts/gsv/graphs/`; go into each voice file, not the APK | **MIT**; GPT-SoVITS voices are the person's own files |
+| Genie TTS model graphs (makoMuse; GPT-SoVITS traced to ONNX, relinked by `scripts/gsv/make_graphs.py`) | High-Logic/Genie-TTS commit `276da5c7`, `scripts/gsv/graphs/`; go into each voice file, and the two decoders also into the APK (`assets/makomuse/gsv_graphs/`) to update older voices | **MIT**; GPT-SoVITS voices are the person's own files |
 
 ## Removed / historical
 
