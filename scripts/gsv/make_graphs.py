@@ -5,6 +5,9 @@ traced GPT-SoVITS v2 and v2ProPlus to ONNX. This relinks each graph so its weigh
 from one float32 file, tensor after tensor in a fixed order, and writes that order to
 layout.json. export_voice.py fills the files in that order from a trained voice.
 
+The two decoders also get two inputs in place of constants Genie traced in: top_k (int64,
+was 15) and temperature (float32, was 1.0), so the app can change how a voice samples.
+
 usage: python make_graphs.py GENIE_SRC OUT_DIR
 GENIE_SRC is src/genie_tts in a Genie checkout (commit 276da5c73bfa7aee58a3da1f2f785c53adf43979).
 Needs numpy and onnx.
@@ -16,6 +19,7 @@ import sys
 
 import numpy as np
 import onnx
+import onnx.numpy_helper
 
 ENCODER_KEYS = [
     "encoder.ar_text_embedding.word_embeddings.weight",
@@ -33,8 +37,44 @@ def read_keys(path):
         return [line.strip() for line in f if line.strip()]
 
 
+def constant_value(graph, name):
+    for node in graph.node:
+        if node.op_type == "Constant" and name in node.output:
+            return onnx.numpy_helper.to_array(node.attribute[0].t)
+    return None
+
+
+def expose_sampling(model, template):
+    """Makes the decoder's top_k and temperature graph inputs instead of constants."""
+    graph = model.graph
+    producer = {out: node for node in graph.node for out in node.output}
+    topk = [n for n in graph.node if n.op_type == "TopK"]
+    if len(topk) != 1:
+        raise SystemExit(f"{template}: expected one TopK, found {len(topk)}")
+    reshape = producer[topk[0].input[1]]
+    divide = producer[topk[0].input[0]]
+    if reshape.op_type != "Reshape" or divide.op_type != "Div":
+        raise SystemExit(f"{template}: TopK is not fed by Reshape and Div")
+    if (
+        constant_value(graph, reshape.input[0]) != 15
+        or constant_value(graph, divide.input[1]) != 1.0
+    ):
+        raise SystemExit(f"{template}: top_k or temperature is not the traced 15 and 1.0")
+    for node, slot, name in ((reshape, 0, "top_k"), (divide, 1, "temperature")):
+        old = node.input[slot]
+        node.input[slot] = name
+        if not any(old in n.input for n in graph.node):
+            graph.node.remove(producer[old])
+    graph.input.append(onnx.helper.make_tensor_value_info("top_k", onnx.TensorProto.INT64, []))
+    graph.input.append(
+        onnx.helper.make_tensor_value_info("temperature", onnx.TensorProto.FLOAT, [])
+    )
+
+
 def relink(template, key_order, bin_name, dest):
     model = onnx.load(template, load_external_data=False)
+    if "decoder" in os.path.basename(template):
+        expose_sampling(model, template)
     by_name = {t.name: t for t in model.graph.initializer}
     if set(by_name) != set(key_order):
         raise SystemExit(f"{template}: keys differ: {sorted(set(by_name) ^ set(key_order))[:5]}")

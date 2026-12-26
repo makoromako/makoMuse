@@ -42,8 +42,8 @@ BASE_URL = "https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/g
 GRAPHS = {
     "layout.json": "6e6a40abf02b8e2db6abec323e68899cd5af25dcdd4d5affe0380ebb62fd68ba",
     "t2s_encoder_fp32.onnx": "f6eb1acd47c8e6d36b777886981a49122e8e070a5eb9888d458fb188dc139f75",
-    "t2s_first_stage_decoder_fp32.onnx": "868f395999508905128c5325c5db4f4b37b2e70e04d6e2719fec64cbb60ee7f9",
-    "t2s_stage_decoder_fp32.onnx": "3f02881c517423deb610f86d5441bd9825937c5069f3887cacefa1e9dc403b0d",
+    "t2s_first_stage_decoder_fp32.onnx": "85b484b01fad18f4a750075ac08fe672d061578ce513c8f6c6b1768e2640b587",
+    "t2s_stage_decoder_fp32.onnx": "202e7cb458c9e7a07009d28630aede10434232c5a7b0be7f5c7d5e28c6ada186",
     "vits_fp32.onnx": "2f918e08a1bfecc568de4cc5dc96135cb8baf37a07f4eb4ec9258a4854fcd3f3",
 }
 SPLITS = set("，。？！,.?!~:：—…")
@@ -345,7 +345,7 @@ def split_sentences(text: str) -> list[str]:
 class Runner:
     """The phone's pipeline in Python: the four graphs on ONNX Runtime, on the processor."""
 
-    def __init__(self, voice_dir: str, ort):
+    def __init__(self, voice_dir: str, ort, top_k: int = 15, temperature: float = 1.0):
         so = ort.SessionOptions()
         so.log_severity_level = 3
 
@@ -358,7 +358,12 @@ class Runner:
         self.first = session("t2s_first_stage_decoder_fp32.onnx")
         self.stage = session("t2s_stage_decoder_fp32.onnx")
         self.vits = session("vits_fp32.onnx")
-        self.stage_names = [i.name for i in self.stage.get_inputs()]
+        self.past_names = [i.name for i in self.stage.get_inputs() if i.name.startswith("past_")]
+        # the decoders take top_k and temperature, as the app sets them per voice
+        self.sampling = {
+            "top_k": np.array(top_k, dtype=np.int64),
+            "temperature": np.array(temperature, dtype=np.float32),
+        }
 
     def speak(self, ref: dict, voice_dir: str, phone_ids) -> tuple[np.ndarray, list[int]]:
         """Audio for each piece of phone ids, read in the mood of [ref]; and the prompt tokens."""
@@ -383,13 +388,13 @@ class Runner:
                 },
             )
             prompts_seen = prompts[0].tolist()
-            out = self.first.run(None, {"x": x, "prompts": prompts})
+            out = self.first.run(None, {"x": x, "prompts": prompts, **self.sampling})
             y, y_emb, kv = out[0], out[1], out[2:]
             stopped = False
             for _ in range(MAX_STEPS):
-                out = self.stage.run(
-                    None, dict(zip(self.stage_names, [y, y_emb, *kv], strict=True))
-                )
+                feed = {"iy": y, "iy_emb": y_emb, **self.sampling}
+                feed.update(zip(self.past_names, kv, strict=True))
+                out = self.stage.run(None, feed)
                 y, y_emb, stop, kv = out[0], out[1], out[2], out[3:]
                 if bool(stop):
                     stopped = True
@@ -462,6 +467,18 @@ def main() -> None:
     ap.add_argument("--gpt", help="a GPT .ckpt (default: the newest of the experiment)")
     ap.add_argument("--sovits", help="a SoVITS .pth (default: the newest of the experiment)")
     ap.add_argument("--text", default=TEST_TEXT, help="what the test files say")
+    ap.add_argument(
+        "--top-k",
+        type=int,
+        default=15,
+        help="top_k for the test files only; the phone's is set in the app (default: 15)",
+    )
+    ap.add_argument(
+        "--temperature",
+        type=float,
+        default=1.0,
+        help="temperature for the test files only; the phone's is set in the app (default: 1)",
+    )
     ap.add_argument("--out", help="output folder (default: output/makomuse)")
     ap.add_argument("--graphs", help="folder with the graph files instead of downloading them")
     ap.add_argument("--no-test", action="store_true", help="skip the test files")
@@ -704,7 +721,7 @@ def main() -> None:
                     for s in split_sentences(args.text)
                 ]
                 try:
-                    runner = Runner(run_dir, ort)
+                    runner = Runner(run_dir, ort, args.top_k, args.temperature)
                 except Exception as e:  # an onnxruntime too old for the graphs, say
                     runner = None
                     print(

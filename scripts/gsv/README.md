@@ -30,6 +30,7 @@ python output/export_voice.py --name NAME --exp EXPERIMENT
 | `--default` | The mood used when the agent asks for none (default: calm) |
 | `--ref`, `--ref-text` | Without mood folders: the one reference clip and what it says |
 | `--text` | What the test files say |
+| `--top-k`, `--temperature` | Sampling for the test files only (default: 15 and 1); the phone's is set in the app |
 | `--out` | Where the voice and test files go (default: `output/makomuse`) |
 | `--graphs` | A folder with the graph files, instead of downloading them |
 | `--no-test` | Skip the test files |
@@ -59,20 +60,27 @@ A `.gsv.zip` is stored without compression and starts with `gsv.json`:
 
 A format 1 file (one clip, no moods) still installs, as a voice with one mood.
 
-The decoder graphs sample with top_k 15, temperature 1 and a repetition penalty of 1.35, and
-the VITS graph uses a noise scale of 0.5, the same as GPT-SoVITS's web app defaults. Every
-take is sampled afresh, so two takes of one sentence differ a little.
+The two decoder graphs take `top_k` (int64) and `temperature` (float32) as inputs, which the
+app sets per voice on Settings → Models → Text to speech (default 15 and 1, the web app's). The
+repetition penalty of 1.35 and the VITS graph's noise scale of 0.5 stay fixed, as in the web
+app. Every take is sampled afresh, so two takes of one sentence differ a little.
+
+Voices exported before the decoders took those inputs still work: the first time one loads,
+the app swaps its two decoder graphs for the copies in its assets (`makomuse/gsv_graphs/`).
+The weights stay where they were, so the voice need not be exported again.
 
 ## Rebuilding what is checked in
 
-`graphs/` comes from Genie TTS at commit `276da5c73bfa7aee58a3da1f2f785c53adf43979`:
+`graphs/` comes from Genie TTS at commit `276da5c73bfa7aee58a3da1f2f785c53adf43979`, with
+the decoders' traced top_k and temperature turned into inputs:
 
 ```sh
 python make_graphs.py GENIE/src/genie_tts graphs
 ```
 
 After a rebuild, update the SHA-256 values in `export_voice.py` (`GRAPHS`), or the
-export refuses the new files.
+export refuses the new files, and copy the two decoders to the app's
+`assets/makomuse/gsv_graphs/`.
 
 The English data and the test cases follow each script's usage line:
 
