@@ -6,7 +6,9 @@ from one float32 file, tensor after tensor in a fixed order, and writes that ord
 layout.json. export_voice.py fills the files in that order from a trained voice.
 
 The two decoders also get two inputs in place of constants Genie traced in: top_k (int64,
-was 15) and temperature (float32, was 1.0), so the app can change how a voice samples.
+was 15) and temperature (float32, was 1.0); and a third, top_p (float32), with GPT-SoVITS's
+top_p filter, which Genie left out because the web app's default of 1 turns it off. So the app
+can change how a voice samples.
 
 usage: python make_graphs.py GENIE_SRC OUT_DIR
 GENIE_SRC is src/genie_tts in a Genie checkout (commit 276da5c73bfa7aee58a3da1f2f785c53adf43979).
@@ -65,10 +67,80 @@ def expose_sampling(model, template):
         node.input[slot] = name
         if not any(old in n.input for n in graph.node):
             graph.node.remove(producer[old])
+    add_top_p(graph, divide)
     graph.input.append(onnx.helper.make_tensor_value_info("top_k", onnx.TensorProto.INT64, []))
     graph.input.append(
         onnx.helper.make_tensor_value_info("temperature", onnx.TensorProto.FLOAT, [])
     )
+
+
+def add_top_p(graph, divide):
+    """Puts GPT-SoVITS's top_p filter on the logits [divide] takes (after the repetition penalty,
+    before the temperature, as AR/models/utils.py's sample() orders them). Rank 0 always stays;
+    a top_p of 1 or more passes the logits through untouched."""
+    h, tp = onnx.helper, onnx.TensorProto
+    p = "/mk_top_p/"
+    logits = divide.input[0]
+
+    def const(name, dtype, value):
+        return h.make_node(
+            "Constant",
+            [],
+            [p + name],
+            name=p + name,
+            value=h.make_tensor(p + name, dtype, [], [value]),
+        )
+
+    nodes = [
+        const("axis", tp.INT64, 0),
+        const("one", tp.INT64, 1),
+        const("half", tp.FLOAT, 0.5),
+        const("one_f", tp.FLOAT, 1.0),
+        const("neg_inf", tp.FLOAT, float("-inf")),
+        h.make_node("Shape", [logits], [p + "k"], name=p + "Shape"),
+        h.make_node(
+            "TopK", [logits, p + "k"], [p + "sorted", p + "order"], name=p + "Sort", axis=-1
+        ),
+        h.make_node("Softmax", [p + "sorted"], [p + "probs"], name=p + "Softmax", axis=-1),
+        h.make_node("CumSum", [p + "probs", p + "axis"], [p + "cum"], name=p + "CumSum"),
+        h.make_node("Greater", [p + "cum", "top_p"], [p + "over"], name=p + "Over"),
+        h.make_node(
+            "ConstantOfShape",
+            [p + "k"],
+            [p + "ones"],
+            name=p + "Ones",
+            value=h.make_tensor(p + "ones_value", tp.INT64, [1], [1]),
+        ),
+        h.make_node("CumSum", [p + "ones", p + "axis"], [p + "rank"], name=p + "Rank"),
+        h.make_node("Greater", [p + "rank", p + "one"], [p + "not_first"], name=p + "NotFirst"),
+        h.make_node("And", [p + "over", p + "not_first"], [p + "drop_sorted"], name=p + "Drop"),
+        h.make_node(
+            "Cast", [p + "drop_sorted"], [p + "drop_sorted_f"], name=p + "Cast", to=tp.FLOAT
+        ),
+        h.make_node(
+            "ConstantOfShape",
+            [p + "k"],
+            [p + "zeros"],
+            name=p + "Zeros",
+            value=h.make_tensor(p + "zeros_value", tp.FLOAT, [1], [0.0]),
+        ),
+        h.make_node(
+            "ScatterElements",
+            [p + "zeros", p + "order", p + "drop_sorted_f"],
+            [p + "drop_f"],
+            name=p + "Unsort",
+            axis=0,
+        ),
+        h.make_node("Greater", [p + "drop_f", p + "half"], [p + "drop"], name=p + "DropMask"),
+        h.make_node("Where", [p + "drop", p + "neg_inf", logits], [p + "kept"], name=p + "Filter"),
+        h.make_node("Less", ["top_p", p + "one_f"], [p + "on"], name=p + "On"),
+        h.make_node("Where", [p + "on", p + "kept", logits], [p + "out"], name=p + "Out"),
+    ]
+    at = list(graph.node).index(divide)
+    for i, node in enumerate(nodes):
+        graph.node.insert(at + i, node)
+    divide.input[0] = p + "out"
+    graph.input.append(h.make_tensor_value_info("top_p", tp.FLOAT, []))
 
 
 def relink(template, key_order, bin_name, dest):

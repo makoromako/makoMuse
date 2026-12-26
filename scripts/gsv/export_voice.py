@@ -42,8 +42,8 @@ BASE_URL = "https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/g
 GRAPHS = {
     "layout.json": "6e6a40abf02b8e2db6abec323e68899cd5af25dcdd4d5affe0380ebb62fd68ba",
     "t2s_encoder_fp32.onnx": "f6eb1acd47c8e6d36b777886981a49122e8e070a5eb9888d458fb188dc139f75",
-    "t2s_first_stage_decoder_fp32.onnx": "85b484b01fad18f4a750075ac08fe672d061578ce513c8f6c6b1768e2640b587",
-    "t2s_stage_decoder_fp32.onnx": "202e7cb458c9e7a07009d28630aede10434232c5a7b0be7f5c7d5e28c6ada186",
+    "t2s_first_stage_decoder_fp32.onnx": "948afcfb76bf89ea86280ceb87587e4c747d2b166f0769bb185bd600df03a7c7",
+    "t2s_stage_decoder_fp32.onnx": "f31da53ce099c8af19bad2f355b13f05d94af47eae99b720e3c59fce01c84752",
     "vits_fp32.onnx": "2f918e08a1bfecc568de4cc5dc96135cb8baf37a07f4eb4ec9258a4854fcd3f3",
 }
 SPLITS = set("，。？！,.?!~:：—…")
@@ -345,7 +345,9 @@ def split_sentences(text: str) -> list[str]:
 class Runner:
     """The phone's pipeline in Python: the four graphs on ONNX Runtime, on the processor."""
 
-    def __init__(self, voice_dir: str, ort, top_k: int = 15, temperature: float = 1.0):
+    def __init__(
+        self, voice_dir: str, ort, top_k: int = 15, temperature: float = 1.0, top_p: float = 1.0
+    ):
         so = ort.SessionOptions()
         so.log_severity_level = 3
 
@@ -359,9 +361,10 @@ class Runner:
         self.stage = session("t2s_stage_decoder_fp32.onnx")
         self.vits = session("vits_fp32.onnx")
         self.past_names = [i.name for i in self.stage.get_inputs() if i.name.startswith("past_")]
-        # the decoders take top_k and temperature, as the app sets them per voice
+        # the decoders take top_k, top_p and temperature, as the app sets them per voice
         self.sampling = {
             "top_k": np.array(top_k, dtype=np.int64),
+            "top_p": np.array(top_p, dtype=np.float32),
             "temperature": np.array(temperature, dtype=np.float32),
         }
 
@@ -472,6 +475,12 @@ def main() -> None:
         type=int,
         default=15,
         help="top_k for the test files only; the phone's is set in the app (default: 15)",
+    )
+    ap.add_argument(
+        "--top-p",
+        type=float,
+        default=1.0,
+        help="top_p for the test files only; the phone's is set in the app (default: 1)",
     )
     ap.add_argument(
         "--temperature",
@@ -721,7 +730,7 @@ def main() -> None:
                     for s in split_sentences(args.text)
                 ]
                 try:
-                    runner = Runner(run_dir, ort, args.top_k, args.temperature)
+                    runner = Runner(run_dir, ort, args.top_k, args.temperature, args.top_p)
                 except Exception as e:  # an onnxruntime too old for the graphs, say
                     runner = None
                     print(
