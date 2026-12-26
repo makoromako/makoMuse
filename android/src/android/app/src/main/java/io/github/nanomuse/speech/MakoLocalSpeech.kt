@@ -289,6 +289,22 @@ object MakoLocalSpeech {
 
     private fun threads(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
 
+    private const val GSV_THREADS = "gsv_threads"
+
+    /**
+     * How many processor cores a GPT-SoVITS voice runs on: the person's (or the agent's) pick
+     * from `piper threads`, else 4. More is not always faster on a phone, so it is measured.
+     */
+    fun gsvThreads(context: Context): Int =
+        prefs(context).getInt(GSV_THREADS, 0).takeIf { it > 0 }?.coerceAtMost(maxThreads()) ?: threads()
+
+    /** Saves [n] cores for GPT-SoVITS voices (0: back to the default); applies from the next load. */
+    fun setGsvThreads(context: Context, n: Int) {
+        prefs(context).edit().putInt(GSV_THREADS, n.coerceIn(0, maxThreads())).apply()
+    }
+
+    fun maxThreads(): Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+
     private val warming = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
@@ -303,7 +319,7 @@ object MakoLocalSpeech {
             try {
                 val key = effectiveVoice(app)
                 if (key != null && hasVoice(app, key) && isGsvVoice(app, key)) {
-                    io.github.nanomuse.speech.gsv.GsvSpeech.warm(app, voiceDir(app, key), threads())
+                    io.github.nanomuse.speech.gsv.GsvSpeech.warm(app, voiceDir(app, key), gsvThreads(app))
                 }
             } catch (e: Throwable) {
                 Log.w("MakoLocalSpeech", "warming the voice failed: ${e.message}")
@@ -399,11 +415,20 @@ object MakoLocalSpeech {
         mood: String? = null,
         cancelled: () -> Boolean = { false },
         sampling: io.github.nanomuse.speech.gsv.GsvSampling? = null,
+        gsvThreads: Int? = null,
     ): ByteArray {
         val key = voiceKey ?: effectiveVoice(context) ?: voices(context).firstOrNull() ?: error(TTS_NONE)
         if (!hasVoice(context, key)) error(voiceMissing(key))
         if (isGsvVoice(context, key)) {
-            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(context, voiceDir(context, key), rawText, threads(), mood, cancelled, sampling)
+            val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(
+                context,
+                voiceDir(context, key),
+                rawText,
+                (gsvThreads ?: gsvThreads(context)).coerceIn(1, maxThreads()),
+                mood,
+                cancelled,
+                sampling,
+            )
             if (samples.isEmpty()) error("there is nothing to say in that text")
             return MakoLocalModels.wav16(samples, rate)
         }

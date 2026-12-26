@@ -174,7 +174,10 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
 
     /** Emit the buffered tail (a fragment with no terminator). Call at stream end. */
     fun flush() {
-        if (sentenceBuffer.isEmpty()) return
+        if (sentenceBuffer.isEmpty()) {
+            mkAhead.seal() // makoMuse: the reply is over, so its last piece need not wait for more
+            return
+        }
         // [T-android-tts-scope-align] Terminal extraction first (streaming =
         // false): a held-back unclosed code fence is dropped here rather than
         // spoken raw, and a trailing decimal look-ahead commits. Only the
@@ -185,12 +188,14 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         val tail = sentenceBuffer.toString().trim()
         sentenceBuffer.setLength(0)
         if (tail.isNotEmpty()) enqueue(tail)
+        mkAhead.seal() // makoMuse: the reply is over, so its last piece need not wait for more
     }
 
     /** Speak [text] as a single utterance, after stopping anything in flight. */
     fun speak(text: String) {
         stop()
         enqueue(text)
+        mkAhead.seal() // makoMuse: the whole text is here, so its last piece need not wait for more
     }
 
     /**
@@ -348,14 +353,21 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
                 VoiceOutputState.activeModelLabel.value = io.github.nanomuse.speech.MakoLocalSpeech.title(appContext, mkVoice)
             }
             // makoMuse: the audio was started when the text was queued, so it is often ready; a
-            // GPT-SoVITS voice plays it sentence by sentence while the rest is still being made
+            // GPT-SoVITS voice plays it piece by piece while the rest is still being made, and an
+            // utterance joined into the piece before it plays nothing of its own
             val mkAudio = mkAhead.take(mkTagged, mkVoice, mkMoodAtStart)
-            if (mkAudio.pieces.isEmpty()) return
+            if (ownsCapsule()) VoiceOutputState.isSynthesizing.value = true
+            val mkPieces = try {
+                withContext(Dispatchers.IO) { mkAudio.pieces() }
+            } finally {
+                VoiceOutputState.isSynthesizing.value = false
+            }
+            if (mkAudio.cancelled || mkPieces.isEmpty()) return
             var mkPlayed = false
-            for (i in mkAudio.pieces.indices) {
+            for (piece in mkPieces) {
                 if (ownsCapsule()) VoiceOutputState.isSynthesizing.value = true
                 val wav = try {
-                    withContext(Dispatchers.IO) { mkAudio.await(i) }
+                    withContext(Dispatchers.IO) { mkAudio.await(piece) }
                 } finally {
                     VoiceOutputState.isSynthesizing.value = false
                 }

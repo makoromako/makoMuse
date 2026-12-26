@@ -44,6 +44,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                 "add" -> add(args, request)
                 "delete" -> delete(args)
                 "status" -> status(args)
+                "threads" -> threads(args)
                 null -> NativeOffloadResult(2, "piper: missing command\n$HELP")
                 else -> NativeOffloadResult(2, "piper: unknown command '$sub'\n$HELP")
             }
@@ -96,7 +97,8 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         }
         val started = System.currentTimeMillis()
         val loadsBefore = io.github.nanomuse.speech.gsv.GsvSpeech.loads
-        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood, sampling = sampling)
+        val threads = args.get("threads")?.toIntOrNull()
+        val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood, sampling = sampling, gsvThreads = threads)
         val took = System.currentTimeMillis() - started
         val seconds = MakoLocalModels.pcm16Of(wav)?.let { (s, r) -> s.size.toDouble() / r } ?: 0.0
         val title = MakoLocalSpeech.title(app, voice)
@@ -111,6 +113,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             // what loading the voice took, apart from making the speech, so its speed shows
             val load = if (io.github.nanomuse.speech.gsv.GsvSpeech.loads != loadsBefore) io.github.nanomuse.speech.gsv.GsvSpeech.lastLoadMs else 0L
             body.put("load_ms", load).put("make_ms", took - load)
+                .put("threads", (threads ?: MakoLocalSpeech.gsvThreads(app)).coerceIn(1, MakoLocalSpeech.maxThreads()))
             (sampling ?: saved)?.let {
                 body.put("top_k", it.topK).put("top_p", it.topP.toDouble()).put("temperature", it.temperature.toDouble())
             }
@@ -303,6 +306,17 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         return ok(args, JSONObject().put("ok", true).put("deleted", key).put("current", MakoLocalSpeech.effectiveVoice(app) ?: JSONObject.NULL))
     }
 
+    /** `piper threads [N|default]`: the cores a GPT-SoVITS voice runs on, shown or saved. */
+    private fun threads(args: OffloadArgs): NativeOffloadResult {
+        val value = args.positional.getOrNull(1)
+        if (value != null) {
+            val n = if (value == "default") 0 else value.toIntOrNull()
+                ?: return err(args, "bad_threads", "give a number from 1 to ${MakoLocalSpeech.maxThreads()}, or default")
+            MakoLocalSpeech.setGsvThreads(app, n)
+        }
+        return ok(args, JSONObject().put("threads", MakoLocalSpeech.gsvThreads(app)).put("cores", MakoLocalSpeech.maxThreads()))
+    }
+
     private fun status(args: OffloadArgs): NativeOffloadResult {
         val current = MakoLocalSpeech.effectiveVoice(app)
         return ok(
@@ -314,6 +328,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
                 .put("read_aloud_uses_piper", current != null)
                 .put("problem", MakoLocalSpeech.ttsNotReady(app) ?: JSONObject.NULL)
                 .put("show_mood_tags", io.github.nanomuse.ui.chat.MakoMoodTags.shown(app))
+                .put("gsv_threads", MakoLocalSpeech.gsvThreads(app))
                 .put(
                     "read_replies",
                     com.openminis.app.speech.VoiceOutputState.isEnabled.value && !com.openminis.app.speech.VoiceOutputState.isMuted.value,
@@ -355,7 +370,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
         private const val HELP = """piper: text to speech on the phone with the person's voices, Piper or GPT-SoVITS (offline, English).
 
   piper speak <text> [--voice NAME] [--mood MOOD] [--out FILE.wav] [--wait] [--no-keep] [--speed X]
-              [--top-k N] [--top-p P] [--temperature T]
+              [--top-k N] [--top-p P] [--temperature T] [--threads N]
       Speak aloud on the phone, or save a .wav with --out. --wait returns when playback ends.
       Spoken aloud, a copy is kept in the chat's attachments and the answer has an "embed"
       line: put it in your reply so the person can play it again (--no-keep skips the copy).
@@ -370,6 +385,10 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       --top-k (1 to 100), --top-p (0 to 1) and --temperature (0.05 to 1) try other sampling
       on a GPT-SoVITS voice for this speech only: lower gives steadier takes, higher more
       varied ones. The person saves the voice's own on Settings → Models → Text to speech.
+      --threads N runs a GPT-SoVITS voice on N processor cores for this speech (it reloads,
+      so compare make_ms, not took_ms).
+  piper threads [N|default]               the cores a GPT-SoVITS voice runs on (default 4);
+                                          N saves another number, from the next load on
   piper stop                              stop speaking
   piper voices                            the voices on the phone (kind: piper or gpt-sovits),
                                           a GPT-SoVITS voice's moods, top_k, top_p and

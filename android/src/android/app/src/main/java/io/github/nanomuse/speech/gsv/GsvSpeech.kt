@@ -26,6 +26,7 @@ object GsvSpeech {
     private var english: GsvEnglish? = null
     private var engine: GsvEngine? = null
     private var engineDir: String? = null
+    private var engineThreads = 0
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var idle: Job? = null
 
@@ -111,7 +112,7 @@ object GsvSpeech {
 
     /** The engine for [dir], loading it (and letting go of another voice) when needed. Under [lock]. */
     private fun loaded(context: Context, dir: File, threads: Int): GsvEngine =
-        engine?.takeIf { engineDir == dir.absolutePath } ?: run {
+        engine?.takeIf { engineDir == dir.absolutePath && engineThreads == threads } ?: run {
             release()
             val started = System.currentTimeMillis()
             // a voice exported before top_k, top_p and temperature were inputs gets the app's decoders
@@ -121,6 +122,7 @@ object GsvSpeech {
             GsvEngine(dir, GsvVoice.meta(dir), threads).also {
                 engine = it
                 engineDir = dir.absolutePath
+                engineThreads = threads
                 lastLoadMs = System.currentTimeMillis() - started
                 loads++
             }

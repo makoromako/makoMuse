@@ -76,17 +76,28 @@ object GsvVoice {
         require(o.optString("language", "en") == "en") { "only English voices work here" }
         fun longs(j: JSONObject, key: String): LongArray = j.getJSONArray(key).let { a -> LongArray(a.length()) { a.getLong(it) } }
         fun strings(key: String): List<String> = o.getJSONArray(key).let { a -> (0 until a.length()).map { a.getString(it) } }
+        val symbols = strings("symbols")
+        // GPT-SoVITS's web app puts a full stop after a clip's words that end without one
+        // ("prompt_text += '.'"); exports before makoMuse did the same left it out, so add its
+        // sound here
+        val stop = symbols.indexOf(".").toLong()
+        fun closed(text: String, seq: LongArray): LongArray {
+            val last = text.trimEnd().lastOrNull() ?: return seq
+            return if (stop < 0 || GsvSentences.isClosedBy(last)) seq else seq + stop
+        }
         val moods = LinkedHashMap<String, Mood>()
         val defaultMood: String
         if (version == 1) {
-            moods[ONLY_MOOD] = Mood(ONLY_MOOD, o.optString("refText"), longs(o, "refSeq"), longs(o, "sslShape"), "ssl_content.f32", "ge.f32", "ge_advanced.f32")
+            val words = o.optString("refText")
+            moods[ONLY_MOOD] = Mood(ONLY_MOOD, words, closed(words, longs(o, "refSeq")), longs(o, "sslShape"), "ssl_content.f32", "ge.f32", "ge_advanced.f32")
             defaultMood = ONLY_MOOD
         } else {
             val m = o.getJSONObject("moods")
             for (name in m.keys()) {
                 require(MOOD_NAME.matches(name)) { "the voice file has a mood with a bad name" }
                 val e = m.getJSONObject(name)
-                moods[name] = Mood(name, e.optString("refText"), longs(e, "refSeq"), longs(e, "sslShape"), e.getString("ssl"), e.getString("ge"), e.getString("geAdvanced"))
+                val words = e.optString("refText")
+                moods[name] = Mood(name, words, closed(words, longs(e, "refSeq")), longs(e, "sslShape"), e.getString("ssl"), e.getString("ge"), e.getString("geAdvanced"))
             }
             require(moods.isNotEmpty()) { "the voice file has no reference clip" }
             defaultMood = o.optString("defaultMood").takeIf { it in moods } ?: moods.keys.first()
@@ -105,7 +116,7 @@ object GsvVoice {
             defaultMood = defaultMood,
             graphs = strings("graphs"),
             weights = weights,
-            symbols = strings("symbols"),
+            symbols = symbols,
         )
         val moodFiles = meta.moods.values.flatMap { listOf(it.ssl, it.ge, it.geAdvanced) }
         require(meta.graphs.all { it in ALLOWED } && meta.weights.values.all { it.first in ALLOWED } && moodFiles.all { allowed(it) }) {

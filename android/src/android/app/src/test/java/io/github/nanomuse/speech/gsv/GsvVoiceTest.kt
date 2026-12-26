@@ -164,6 +164,15 @@ class GsvVoiceTest {
     }
 
     @Test
+    fun aClipsWordsGetTheWebAppsFullStop() {
+        val words = "\"calm\":{\"refText\":\"Hi."
+        val withStop = moodsMeta().replace("\"s5\",", "\".\",").replace(words, "\"calm\":{\"refText\":\"Hi there")
+        val meta = GsvVoice.parse(withStop)
+        assertEquals(listOf(1L, 2L, 3L, 5L), meta.moods.getValue("calm").refSeq.toList())
+        assertEquals(listOf(1L, 2L, 3L), meta.moods.getValue("joking").refSeq.toList())
+    }
+
+    @Test
     fun unpacksAVoiceWithMoods() {
         val entries = voiceEntries(moodsMeta()).apply {
             remove("ssl_content.f32")
@@ -221,9 +230,14 @@ class GsvVoiceTest {
     @Test
     fun sentencesAreCutLikeGptSovits() {
         assertEquals(
-            listOf("Hi. This is a longer sentence!", "And a third? ok"),
+            listOf("Hi. This is a longer sentence! And a third? ok"),
             GsvSentences.split("Hi. This is a longer sentence! And a third? ok"),
         )
+        assertEquals(
+            listOf("Wait, you paid forty bucks for that? Fine.", "Let's go, we're already late."),
+            GsvSentences.split("Wait, you paid forty bucks for that? Fine. Let's go, we're already late."),
+        )
+        assertEquals(listOf("Well.", "I guess so… maybe."), GsvSentences.split("Well... I guess so… maybe."))
         assertEquals(listOf("Line one", "line two."), GsvSentences.split("Line one\nline two."))
         assertEquals(listOf("Tab separated words."), GsvSentences.split("Tab\tseparated words."))
         assertEquals(emptyList<String>(), GsvSentences.split("... ?! "))

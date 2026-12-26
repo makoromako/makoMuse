@@ -66,10 +66,19 @@ class MakoMoodsTest {
     @Test
     fun aGsvVoiceIsMadeSentenceBySentenceInItsMoods() {
         assertEquals(
-            listOf("Sure." to null, "That will totally work." to "sarcastic", "Try 3.5 instead." to "sarcastic"),
-            MakoSpeakAhead.pieces("Sure. [mood: sarcastic] That will totally work. Try 3.5 instead.", null),
+            listOf("Sure." to null, "That will totally work?" to "sarcastic", "Try 3.5 instead." to "joking"),
+            MakoSpeakAhead.pieces("Sure. [mood: sarcastic] That will totally work? [mood: joking] Try 3.5 instead.", null),
         )
         assertEquals(listOf("Still calm here." to "calm"), MakoSpeakAhead.pieces("Still calm here.", "calm"))
         assertEquals(emptyList<Pair<String, String?>>(), MakoSpeakAhead.pieces("[mood: joking] ...", null))
+    }
+
+    @Test
+    fun aQuestionOrAClauseWaitsForTheRestOfItsPiece() {
+        assertEquals(false, MakoSpeakAhead.ends("Wait, you paid forty bucks for that?"))
+        assertEquals(false, MakoSpeakAhead.ends("When the reply runs long and has commas,"))
+        assertEquals(false, MakoSpeakAhead.ends("Really! [mood: joking]"))
+        assertEquals(true, MakoSpeakAhead.ends("Fine."))
+        assertEquals(true, MakoSpeakAhead.ends("Install the APK"))
     }
 }
