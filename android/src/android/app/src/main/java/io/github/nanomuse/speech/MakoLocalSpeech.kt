@@ -293,10 +293,13 @@ object MakoLocalSpeech {
 
     /**
      * How many processor cores a GPT-SoVITS voice runs on: the person's (or the agent's) pick
-     * from `piper threads`, else 4. More is not always faster on a phone, so it is measured.
+     * from `piper threads`, else every core up to 8. On a OnePlus 15, 8 made speech faster than
+     * it plays (realtime factor 0.86, against 1.10 on 4), and the voice needs that headroom.
      */
     fun gsvThreads(context: Context): Int =
-        prefs(context).getInt(GSV_THREADS, 0).takeIf { it > 0 }?.coerceAtMost(maxThreads()) ?: threads()
+        prefs(context).getInt(GSV_THREADS, 0).takeIf { it > 0 }?.coerceAtMost(maxThreads()) ?: defaultGsvThreads()
+
+    private fun defaultGsvThreads(): Int = maxThreads().coerceAtMost(8)
 
     /** Saves [n] cores for GPT-SoVITS voices (0: back to the default); applies from the next load. */
     fun setGsvThreads(context: Context, n: Int) {

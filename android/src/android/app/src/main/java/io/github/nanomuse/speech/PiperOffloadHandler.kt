@@ -387,8 +387,9 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       varied ones. The person saves the voice's own on Settings → Models → Text to speech.
       --threads N runs a GPT-SoVITS voice on N processor cores for this speech (it reloads,
       so compare make_ms, not took_ms).
-  piper threads [N|default]               the cores a GPT-SoVITS voice runs on (default 4);
-                                          N saves another number, from the next load on
+  piper threads [N|default]               the cores a GPT-SoVITS voice runs on (default: all
+                                          of them, up to 8); N saves another number, from the
+                                          next load on
   piper stop                              stop speaking
   piper voices                            the voices on the phone (kind: piper or gpt-sovits),
                                           a GPT-SoVITS voice's moods, top_k, top_p and

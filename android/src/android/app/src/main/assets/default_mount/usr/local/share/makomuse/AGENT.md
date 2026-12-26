@@ -38,9 +38,9 @@ was removed). Use these instead. Both are English only and work without a networ
     `piper speak` makes all of its text before it plays, so its `took_ms` is longer than the
     wait before a read reply starts; its answer splits that into `load_ms` and `make_ms`, and a
     `realtime_factor` under 1 means Read replies keeps up with playback after the first
-    sentence. If it is near 1 or above, the number of processor cores can help: time the same
-    text with `piper speak --threads N` for a few values (say 4, 6 and 8; run each twice and
-    compare `make_ms` of the second), then save the fastest with `piper threads N`.
+    sentence. The voice runs on all the phone's cores, up to 8; if the phone runs warm during
+    long speech, `piper threads 6` costs little speed, and `piper speak --threads N` times
+    another number for one speech (run each twice and compare `make_ms` of the second).
   - Moods: a GPT-SoVITS voice can hold one reference clip per mood (`piper voices` lists them;
     usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
     is on, write `[mood: NAME]` before the words that should be read in that mood, for example
