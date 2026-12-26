@@ -65,6 +65,11 @@ which the app sets per voice on Settings → Models → Text to speech (default 
 web app's). The repetition penalty of 1.35 and the VITS graph's noise scale of 0.5 stay fixed,
 as in the web app. Every take is sampled afresh, so two takes of one sentence differ a little.
 
+The app reads text in the pieces the web app reads with "Slice by English punct": from one
+full stop or line break to the next, with questions and exclamations kept inside their piece.
+A clip's words get a full stop after them when they end without punctuation, as in the web app
+(older exports left it out; the app adds it when it loads them).
+
 Voices exported before the decoders took those inputs still work: the first time one loads,
 the app swaps its two decoder graphs for the copies in its assets (`makomuse/gsv_graphs/`).
 The weights stay where they were, so the voice need not be exported again.

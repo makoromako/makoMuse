@@ -316,12 +316,16 @@ def phones_for(text: str, clean_text, to_ids) -> list[int]:
 
 
 def split_sentences(text: str) -> list[str]:
-    """The sentence pieces makoMuse speaks one by one (GsvSentences.split in the app)."""
+    """The pieces makoMuse speaks one by one (GsvSentences.split in the app): cut at full stops
+    and line breaks only, as the web app's "Slice by English punct" does."""
     text = re.sub(r"[\t\u00a0\u2000-\u200b\u202f\u205f\u3000]", " ", text.replace("\r\n", "\n"))
     out, cur = [], ""
-    for ch in text:
+    for i, ch in enumerate(text):
         cur += ch
-        if ch in ".?!…。？！\n":
+        decimal = (
+            ch == "." and 0 < i < len(text) - 1 and text[i - 1].isdigit() and text[i + 1].isdigit()
+        )
+        if ch in ".。\n" and not decimal:
             if cur.strip():
                 out.append(cur.strip())
             cur = ""
@@ -329,7 +333,7 @@ def split_sentences(text: str) -> list[str]:
         out.append(cur.strip())
     merged: list[str] = []
     held = ""
-    for piece in out:
+    for piece in (o for o in out if any(c.isalnum() for c in o)):
         held = f"{held} {piece}" if held else piece
         if len(held) >= 5:
             merged.append(held)
@@ -339,7 +343,7 @@ def split_sentences(text: str) -> list[str]:
             merged[-1] += " " + held
         else:
             merged.append(held)
-    return [m for m in merged if any(c.isalnum() for c in m)]
+    return merged
 
 
 class Runner:
@@ -657,6 +661,8 @@ def main() -> None:
             ssl_np.tofile(os.path.join(work, files["ssl"]))
             ge.float().numpy().astype("<f4").tofile(os.path.join(work, files["ge"]))
             ge_adv.float().numpy().astype("<f4").tofile(os.path.join(work, files["geAdvanced"]))
+            # the web app puts a full stop after words that end without one
+            words = words if words[-1] in SPLITS else words + "."
             moods[mood] = {
                 "refText": words,
                 "refSeq": phones_for(words, clean_text, cleaned_text_to_sequence),
