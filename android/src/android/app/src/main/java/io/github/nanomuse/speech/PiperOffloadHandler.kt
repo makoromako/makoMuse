@@ -85,6 +85,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             return err(args, "unknown_mood", "${MakoLocalSpeech.title(app, voice)} has no mood called $mood; $have.")
         }
         val started = System.currentTimeMillis()
+        val loadsBefore = io.github.nanomuse.speech.gsv.GsvSpeech.loads
         val wav = MakoLocalSpeech.synthesize(app, text, voice, speed, mood)
         val took = System.currentTimeMillis() - started
         val seconds = MakoLocalModels.pcm16Of(wav)?.let { (s, r) -> s.size.toDouble() / r } ?: 0.0
@@ -96,6 +97,12 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             .put("seconds", Math.round(seconds * 10) / 10.0)
             .put("took_ms", took)
             .put("characters", text.length)
+        if (MakoLocalSpeech.isGsvVoice(app, voice)) {
+            // what loading the voice took, apart from making the speech, so its speed shows
+            val load = if (io.github.nanomuse.speech.gsv.GsvSpeech.loads != loadsBefore) io.github.nanomuse.speech.gsv.GsvSpeech.lastLoadMs else 0L
+            body.put("load_ms", load).put("make_ms", took - load)
+            if (seconds > 0) body.put("realtime_factor", Math.round((took - load) / 10.0 / seconds) / 100.0)
+        }
         if (moods.isNotEmpty()) {
             // the mood it starts in, and every mood it was read in, [mood: NAME] tags included
             val default = MakoLocalSpeech.defaultMood(app, voice)
@@ -340,7 +347,9 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
       --text-file FILE reads the text from a file. --speed 1.2 is faster, 0.8 slower
       (Piper voices; a GPT-SoVITS voice keeps its own pace). --mood picks one of a GPT-SoVITS
       voice's moods for the start; [mood: NAME] in the text changes it from there on. The
-      answer's "mood" is the start, "moods_read" every mood the text was read in.
+      answer's "mood" is the start, "moods_read" every mood the text was read in. For a
+      GPT-SoVITS voice it also splits took_ms into load_ms (0 when the voice was loaded
+      already) and make_ms, and gives realtime_factor: seconds of making per second of speech.
   piper stop                              stop speaking
   piper voices                            the voices on the phone (kind: piper or gpt-sovits),
                                           a GPT-SoVITS voice's moods, and the one in use
@@ -354,8 +363,9 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
   piper delete NAME                       remove a voice
   piper status                            the voice in use, whether Read replies is on
                                           (read_replies), whether the chat shows mood tags
-                                          (show_mood_tags, the person's switch on Settings →
-                                          Appearance), and what is missing if anything
+                                          (show_mood_tags, the person's switch under the
+                                          default mood on Settings → Models → Text to
+                                          speech), and what is missing if anything
 
 Voices are trained ahead of time on a computer (Piper's tools, or GPT-SoVITS and
 scripts/gsv/export_voice.py); nothing is cloned on the phone. A GPT-SoVITS voice takes about

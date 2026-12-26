@@ -33,14 +33,17 @@ was removed). Use these instead. Both are English only and work without a networ
     it. Read replies loads it while you think, plays each sentence as soon as it is made and
     makes the next one meanwhile, so a short first sentence starts the speech sooner.
     `piper speak` makes all of its text before it plays, so its `took_ms` is longer than the
-    wait before a read reply starts.
+    wait before a read reply starts; its answer splits that into `load_ms` and `make_ms`, and a
+    `realtime_factor` under 1 means Read replies keeps up with playback after the first
+    sentence.
   - Moods: a GPT-SoVITS voice can hold one reference clip per mood (`piper voices` lists them;
     usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
     is on, write `[mood: NAME]` before the words that should be read in that mood, for example
     `[mood: joking] Sure, that'll work.` It lasts until the next tag or the end of the reply,
     and each reply starts in the voice's default mood. The chat hides tags (unless the person
-    turns them on in Settings → Appearance; `piper status` says which as `show_mood_tags`) and
-    other voices drop them, so they cost nothing; a mood the voice lacks reads in its default.
+    turns them on in Settings → Models → Text to speech, under the default mood; `piper status`
+    says which as `show_mood_tags`) and other voices drop them, so they cost nothing; a mood the
+    voice lacks reads in its default.
     Use them where the tone really changes, not on every sentence. Tags work the same in
     `piper speak` text, and `--mood NAME` sets its starting mood; its answer gives the starting
     `mood` and `moods_read`, every mood the text was read in.

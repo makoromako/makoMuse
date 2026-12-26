@@ -287,10 +287,14 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                     title = stringResource(R.string.mk_gsv_mood, mood.replaceFirstChar { it.uppercase() }),
                     onClick = { choosingMood = true },
                 )
-                // the same switch as on Appearance, here too, where the moods are
-                val tagsShown = remember(context) { io.github.nanomuse.ui.chat.MakoMoodTags.state(context) }
+            }
+            // whether chat bubbles show the tags; also shown while on, so a voice without moods
+            // does not hide the way to turn it off
+            val tagsShown = remember(context) { io.github.nanomuse.ui.chat.MakoMoodTags.state(context) }
+            if (inUseMoods.size > 1 || tagsShown.value) {
                 com.openminis.app.ui.settings.SettingsSwitchRow(
                     title = stringResource(R.string.mk_mood_tags_show),
+                    subtitle = stringResource(R.string.mk_mood_tags_subtitle),
                     checked = tagsShown.value,
                     onCheckedChange = { io.github.nanomuse.ui.chat.MakoMoodTags.set(context, it) },
                 )

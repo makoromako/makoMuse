@@ -110,11 +110,21 @@ object GsvSpeech {
     private fun loaded(dir: File, threads: Int): GsvEngine =
         engine?.takeIf { engineDir == dir.absolutePath } ?: run {
             release()
+            val started = System.currentTimeMillis()
             GsvEngine(dir, GsvVoice.meta(dir), threads).also {
                 engine = it
                 engineDir = dir.absolutePath
+                lastLoadMs = System.currentTimeMillis() - started
+                loads++
             }
         }
+
+    /** How many times a voice was loaded, and how long the last load took, for `piper speak`. */
+    @Volatile var loads = 0
+        private set
+
+    @Volatile var lastLoadMs = 0L
+        private set
 
     /** Starts the idle countdown after which the voice is let go. Under [lock]. */
     private fun letGoLater() {

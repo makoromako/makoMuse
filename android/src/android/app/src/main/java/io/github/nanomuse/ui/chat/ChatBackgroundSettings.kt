@@ -22,8 +22,7 @@ import com.openminis.app.ui.theme.ChatColors
 fun ChatBackgroundSettings() {
     // makoMuse: a color from a gradient instead of the four presets.
     // makoMuse: and the colours of the two kinds of bubble
-    // makoMuse: and whether bubbles show the voice's mood tags
-    if (true) { MakoChatBackgroundSettings(); MakoBubbleColorSettings(); MakoMoodTagsSettings(); return }
+    if (true) { MakoChatBackgroundSettings(); MakoBubbleColorSettings(); return }
     val context = LocalContext.current
     val prefs = remember(context) { getAppearancePrefs(context) }
     val selected by rememberChatBackground()

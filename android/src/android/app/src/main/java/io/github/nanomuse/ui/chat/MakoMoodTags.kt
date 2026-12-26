@@ -7,16 +7,13 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.openminis.app.R
-import com.openminis.app.ui.settings.SettingsSection
-import com.openminis.app.ui.settings.SettingsSwitchRow
 import com.openminis.app.ui.settings.getAppearancePrefs
 import io.github.nanomuse.speech.MakoMoods
 
 /**
- * makoMuse: whether chat bubbles show the voice's mood tags (`[mood: joking]`). Off by default,
- * which hides them. The stored reply keeps its tags either way, so read-aloud still uses them
+ * makoMuse: whether chat bubbles show the voice's mood tags (`[mood: joking]`), switched on
+ * Settings → Models → Text to speech, under the voice's default mood. Off by default, which
+ * hides them. The stored reply keeps its tags either way, so read-aloud still uses them
  * and switching this on shows them on earlier replies too.
  */
 object MakoMoodTags {
@@ -63,22 +60,4 @@ fun moodTagsForChat(text: String, streaming: Boolean): String {
     val context = LocalContext.current
     val show = remember(context) { MakoMoodTags.state(context) }.value
     return if (show) text else MakoMoods.hide(text, streaming)
-}
-
-/** The Appearance section with the one switch. */
-@Composable
-fun MakoMoodTagsSettings() {
-    val context = LocalContext.current
-    val shown = remember(context) { MakoMoodTags.state(context) }
-    SettingsSection(
-        header = stringResource(R.string.mk_mood_tags_title),
-        footer = stringResource(R.string.mk_mood_tags_footer),
-    ) {
-        SettingsSwitchRow(
-            title = stringResource(R.string.mk_mood_tags_show),
-            checked = shown.value,
-            onCheckedChange = { MakoMoodTags.set(context, it) },
-            showDivider = false,
-        )
-    }
 }
