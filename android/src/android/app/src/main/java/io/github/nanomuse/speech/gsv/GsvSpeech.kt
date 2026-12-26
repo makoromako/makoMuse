@@ -45,7 +45,7 @@ object GsvSpeech {
      * [text] in the voice unpacked at [dir], as mono samples at the voice's sample rate.
      * [mood] is the mood still going from an earlier piece of the same reply (null: the
      * voice's default); tags in the text change it from there on. [sampling] stands in for the
-     * voice's saved top_k and temperature ([GsvSampling.read]). Blocking.
+     * voice's saved top_k, top_p and temperature ([GsvSampling.read]). Blocking.
      */
     fun synthesize(
         context: Context,
@@ -114,7 +114,7 @@ object GsvSpeech {
         engine?.takeIf { engineDir == dir.absolutePath } ?: run {
             release()
             val started = System.currentTimeMillis()
-            // a voice exported before top_k and temperature were inputs gets the app's decoders
+            // a voice exported before top_k, top_p and temperature were inputs gets the app's decoders
             runCatching { GsvGraphs.upgrade(dir) { context.assets.open(it) } }
                 .onSuccess { if (it.isNotEmpty()) Log.i(TAG, "updated ${it.joinToString()} in ${dir.name}") }
                 .onFailure { Log.w(TAG, "could not update the decoders of ${dir.name}: ${it.message}") }

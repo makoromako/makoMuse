@@ -295,7 +295,12 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
             val sampling = remember(tick, inUse) { MakoLocalSpeech.sampling(context, inUse) }
             if (sampling != null) {
                 SettingsRow(
-                    title = stringResource(R.string.mk_gsv_sampling, sampling.topK, "%.2f".format(sampling.temperature)),
+                    title = stringResource(
+                        R.string.mk_gsv_sampling,
+                        sampling.topK,
+                        "%.2f".format(sampling.topP),
+                        "%.2f".format(sampling.temperature),
+                    ),
                     onClick = { tuning = true },
                 )
             }
@@ -445,6 +450,7 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
         val saved = remember(tick, inUse) { MakoLocalSpeech.sampling(context, inUse) ?: GsvSampling.DEFAULT }
         var topK by remember(saved) { mutableIntStateOf(saved.topK) }
         var temperature by remember(saved) { mutableStateOf(saved.temperature) }
+        var topP by remember(saved) { mutableStateOf(saved.topP) }
         AlertDialog(
             onDismissRequest = { tuning = false },
             title = { Text(stringResource(R.string.mk_gsv_sampling_title)) },
@@ -458,6 +464,13 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                         valueRange = 1f..GsvSampling.MAX_TOP_K.toFloat(),
                         steps = GsvSampling.MAX_TOP_K - 2,
                     )
+                    Text(stringResource(R.string.mk_gsv_top_p, "%.2f".format(topP)))
+                    Slider(
+                        value = topP,
+                        onValueChange = { topP = Math.round(it * 20) / 20f },
+                        valueRange = 0f..1f,
+                        steps = 19,
+                    )
                     Text(stringResource(R.string.mk_gsv_temperature, "%.2f".format(temperature)))
                     Slider(
                         value = temperature,
@@ -467,13 +480,14 @@ private fun MakoPiperVoiceSection(override: String?, pick: (String?) -> Unit, on
                     )
                     TextButton(onClick = {
                         topK = GsvSampling.DEFAULT_TOP_K
+                        topP = GsvSampling.DEFAULT_TOP_P
                         temperature = GsvSampling.DEFAULT_TEMPERATURE
                     }) { Text(stringResource(R.string.mk_gsv_sampling_reset)) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    MakoLocalSpeech.setSampling(context, inUse, GsvSampling(topK, temperature))
+                    MakoLocalSpeech.setSampling(context, inUse, GsvSampling(topK, temperature, topP))
                     tuning = false
                 }) { Text(stringResource(R.string.mk_gsv_sampling_save)) }
             },

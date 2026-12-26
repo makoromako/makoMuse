@@ -35,8 +35,9 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
     private val vits = session("vits_fp32.onnx", options)
     private val layers = stage.inputNames.count { it.startsWith("past_k_layer_") }
 
-    // decoders exported before top_k and temperature were inputs sample with 15 and 1.0
+    // decoders exported before top_k, top_p and temperature were inputs sample with 15, 1 and 1
     private val takesSampling = listOf(firstStage, stage).all { "top_k" in it.inputNames && "temperature" in it.inputNames }
+    private val takesTopP = listOf(firstStage, stage).all { "top_p" in it.inputNames }
 
     /** One mood's reference, as the tensors every sentence in that mood is read with. */
     private inner class Ref(m: GsvVoice.Mood) {
@@ -97,10 +98,12 @@ class GsvEngine(private val dir: File, val meta: GsvVoice.Meta, threads: Int) : 
         cancelled: () -> Boolean,
         sampling: GsvSampling,
     ): LongArray? {
-        val samplingInputs = if (!takesSampling) emptyMap() else mapOf(
-            "top_k" to longTensor(longArrayOf(sampling.topK.toLong()), longArrayOf()),
-            "temperature" to floatTensor(floatArrayOf(sampling.temperature), longArrayOf()),
-        )
+        val samplingInputs = HashMap<String, OnnxTensor>()
+        if (takesSampling) {
+            samplingInputs["top_k"] = longTensor(longArrayOf(sampling.topK.toLong()), longArrayOf())
+            samplingInputs["temperature"] = floatTensor(floatArrayOf(sampling.temperature), longArrayOf())
+        }
+        if (takesTopP) samplingInputs["top_p"] = floatTensor(floatArrayOf(sampling.topP), longArrayOf())
         try {
             return semanticTokens(r, textSeq, textBert, cancelled, samplingInputs)
         } finally {
