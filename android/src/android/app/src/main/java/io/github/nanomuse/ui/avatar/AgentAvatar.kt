@@ -184,12 +184,28 @@ fun AgentAvatar(
     var queued by remember { mutableStateOf<AgentMood?>(null) }
     // makoMuse: the library's clip for the mood on screen, picked by share each time the mood starts
     val mkChosen = remember(shownMood, mkLib, mkMooFace) { io.github.nanomuse.avatar.MakoClips.choose(mkLib, shownMood, mkMooFace) }
-    val holdsToEnd = shownMood != AgentMood.IDLE && hasMoodClip(shownMood)
+    // makoMuse: while the app speaks, Moo talks in place of the clips, cutting short the one
+    // playing; a done or wrong that comes meanwhile plays when the speech is over
+    val mkSpeaking by io.github.nanomuse.talk.MakoTalk.talking.collectAsState()
+    val mkTalks = mkSpeaking && mkMooFace
+    val holdsToEnd = !mkTalks && shownMood != AgentMood.IDLE && hasMoodClip(shownMood)
     LaunchedEffect(requested) {
         if (requested == AgentMood.HAPPY || requested == AgentMood.ERROR) queued = requested
-        if (!holdsToEnd) {
+        if (!holdsToEnd && !mkTalks) {
             shownMood = queued ?: requested
             queued = null
+        }
+    }
+    var mkTalked by remember { mutableStateOf(false) }
+    LaunchedEffect(mkTalks) {
+        if (mkTalks) {
+            mkTalked = true
+            if (queued == null && (shownMood == AgentMood.HAPPY || shownMood == AgentMood.ERROR)) queued = shownMood
+        } else if (mkTalked) {
+            mkTalked = false
+            val after = queued
+            queued = null
+            shownMood = if (after != null && hasMoodClip(after)) after else requested
         }
     }
     val finishShown: () -> Unit = {
@@ -256,7 +272,7 @@ fun AgentAvatar(
 
     // makoMuse: a face that is playing a clip holds still, so the clip shows exactly as it was
     // made; the breath, bob, tilt, pop and shake are for faces with stills only.
-    val steady = hasMoodClip(mood) || ownClip != null
+    val steady = mkTalks || hasMoodClip(mood) || ownClip != null
     val scale = when {
         steady -> 1f
         mood == AgentMood.WORKING -> 1f + 0.045f * breath
@@ -279,6 +295,10 @@ fun AgentAvatar(
         .clip(CircleShape)
     val own = ownClip
     androidx.compose.foundation.layout.Box(if (onClick != null) base.clickable(onClick = onClick) else base) {
+        if (mkTalks) {
+            io.github.nanomuse.talk.MakoMooFace(size, contentDescription) // makoMuse
+            return@Box
+        }
         Crossfade(
             targetState = mood,
             // makoMuse: a plain cut; the clips start and end on the same pose, and a fade showed as a white blur

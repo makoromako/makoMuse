@@ -202,4 +202,6 @@
     <string name="mk_agent_picks_footer">The agent can always call these with minis-model-use. They change on Settings → Models; add more for it in the list below.</string>
     <string name="mk_models_agent">Models the agent can call</string>
     <string name="mk_models_agent_count">%1$d models: your picks above, and any you add there</string>
+    <string name="mk_talk_big_title">Grow while talking</string>
+    <string name="mk_talk_big_sub">Moo gets bigger at the top of the chat while a reply is read aloud. Tap it to make it small again.</string>
 </resources>

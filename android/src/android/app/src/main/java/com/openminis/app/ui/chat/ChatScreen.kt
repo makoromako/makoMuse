@@ -594,6 +594,7 @@ fun ChatScreen(
     val nmHeaderModelShown by io.github.nanomuse.ui.chat.rememberHeaderModelShown()
     val nmHideModelRows = nmHome != null && !nmHeaderModelShown
     val nmAvatarSize by io.github.nanomuse.ui.avatar.rememberAvatarSize() // nanoMuse: Settings → Appearance → Avatar size
+    val mkDisc = io.github.nanomuse.talk.rememberMakoTalkDisc(nmAvatarSize.disc) // makoMuse: the face grows while Moo talks
     // nanoMuse: only the chat canvas and its fades follow the local background choice.
     val nmChatBackground = io.github.nanomuse.ui.chat.rememberChatBackgroundColor()
     // nanoMuse: the agent's steps (tool pills, reasoning, the bar over the
@@ -611,7 +612,7 @@ fun ChatScreen(
     val nmReplyTts = remember { com.openminis.app.speech.ReadAloudPlayer(context) }
     DisposableEffect(nmReplyTts) { onDispose { nmReplyTts.shutdown() } }
     // makoMuse: a GPT-SoVITS voice loads while the model thinks, so the reply's first sentence is not kept waiting
-    LaunchedEffect(isStreaming, nmReadReplies) { if (isStreaming && nmReadReplies) io.github.nanomuse.speech.MakoLocalSpeech.warm(context) }
+    LaunchedEffect(isStreaming, nmReadReplies) { if (isStreaming && nmReadReplies) { io.github.nanomuse.talk.MakoTalk.warm(context); io.github.nanomuse.speech.MakoLocalSpeech.warm(context) } }
     // makoMuse: an audio file playing in this chat stops when you leave it or open another chat
     DisposableEffect(viewModel.activeSessionId) { onDispose { io.github.nanomuse.ui.chat.MakoChatAudio.stop() } }
     val nmLastAssistantId = messages.lastOrNull { it.role == "assistant" }?.id
@@ -2545,7 +2546,7 @@ fun ChatScreen(
             // rows), which put them lower than on the other pages; this lifts them to 12dp from the
             // top, where MuseHeader puts its own (a 44dp disc, so its centre 34dp down)
             val mkTopButtonLift = if (nmHome != null) {
-                34.dp - ((nmAvatarSize.disc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)) / 2
+                34.dp - ((mkDisc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)) / 2 // the bar's height, as below
             } else 0.dp
             TopAppBar(
                 title = {
@@ -2595,13 +2596,17 @@ fun ChatScreen(
                                 // nanoMuse: the disc follows Settings → Appearance → Avatar size;
                                 // "hidden" leaves the name tag alone. Tapping the face opens the
                                 // agent's profile page, as in Muse.
-                                val nmDisc = nmAvatarSize.disc
+                                val nmDisc = mkDisc // makoMuse: was nmAvatarSize.disc
                                 if (nmDisc != null) {
                                     io.github.nanomuse.ui.avatar.AgentAvatarDisc(
                                         mood = nmMood,
                                         discSize = nmDisc,
                                         contentDescription = stringResource(R.string.nm_avatar_content_description),
-                                        onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
+                                        onClick = {
+                                            // makoMuse: a tap on the big talking face makes it small again
+                                            if (nmDisc != nmAvatarSize.disc) io.github.nanomuse.talk.MakoTalk.keptSmall.value = true
+                                            else io.github.nanomuse.ui.header.openAgentProfile(context)
+                                        },
                                     )
                                 } else {
                                     Spacer(Modifier.height(10.dp))
@@ -3334,7 +3339,7 @@ fun ChatScreen(
                     nmHome == null -> 108.dp
                     // nanoMuse: both main and side chats show the face disc (10dp spacer when hidden)
                     // + the two-line name tag area, + both model and thinking rows when shown.
-                    else -> (nmAvatarSize.disc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)
+                    else -> (mkDisc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)
                 },
             )
             } // nanoMuse: close the header-fade wrapper

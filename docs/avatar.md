@@ -79,6 +79,17 @@ the stills go to the relay once, the other devices wear them from `avatar/sync-<
 with the description and style in their `face.json`, and a device keeps the face it drew,
 clips and all, when the account's pictures are the ones it already wears.
 
+## Talking (Android)
+
+While a reply is read aloud, or the agent speaks with `piper speak`, the built-in character talks
+in place of its clips. It is drawn live from one picture (`talk/MakoMooFace.kt`): the audio goes
+through VASDK's lip sync net (`assets/makomuse/lipsync`, run by `MakoLipNet`), which gives the
+weights of 15 mouth shapes every 20 ms; `MakoLipTrack` blends them into a mouth and takes the nods
+from the loud syllables, and `MakoMooMotion` adds the leans, turns, blinks and the breath. Nothing
+leaves the phone and nothing is saved. The face on the chat grows while it talks; *Grow while
+talking* under *Avatar size* in Settings → Appearance turns that off, and a tap makes it small
+until the speech is over. A face of your own keeps its pictures and clips and does not talk.
+
 ## Your own clip
 
 A short video of your own can take the place of the clips. On the phone, pick one under the
