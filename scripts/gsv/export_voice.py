@@ -42,8 +42,8 @@ BASE_URL = "https://raw.githubusercontent.com/makoromako/makoMuse/main/scripts/g
 GRAPHS = {
     "layout.json": "6e6a40abf02b8e2db6abec323e68899cd5af25dcdd4d5affe0380ebb62fd68ba",
     "t2s_encoder_fp32.onnx": "f6eb1acd47c8e6d36b777886981a49122e8e070a5eb9888d458fb188dc139f75",
-    "t2s_first_stage_decoder_fp32.onnx": "948afcfb76bf89ea86280ceb87587e4c747d2b166f0769bb185bd600df03a7c7",
-    "t2s_stage_decoder_fp32.onnx": "f31da53ce099c8af19bad2f355b13f05d94af47eae99b720e3c59fce01c84752",
+    "t2s_first_stage_decoder_fp32.onnx": "142e7590a90368b3fc94cce35c3f6d311407c07a65d7432d7504c85af2e81e7f",
+    "t2s_stage_decoder_fp32.onnx": "8cd5e783e3b5131a458b384b7ca54d892dd3d95c586ebd31d5e40c63dcce3cb5",
     "vits_fp32.onnx": "2f918e08a1bfecc568de4cc5dc96135cb8baf37a07f4eb4ec9258a4854fcd3f3",
 }
 SPLITS = set("，。？！,.?!~:：—…")

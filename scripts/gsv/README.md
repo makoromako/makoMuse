@@ -63,22 +63,29 @@ A format 1 file (one clip, no moods) still installs, as a voice with one mood.
 The two decoder graphs take `top_k` (int64), `top_p` and `temperature` (float32) as inputs,
 which the app sets per voice on Settings → Models → Text to speech (default 15, 1 and 1, the
 web app's). The repetition penalty of 1.35 and the VITS graph's noise scale of 0.5 stay fixed,
-as in the web app. Every take is sampled afresh, so two takes of one sentence differ a little.
+as in the web app. Every take is sampled afresh, so two takes of one sentence differ a little;
+with a top_k of 1 the tokens are the same every time, which makes a fair comparison with the
+web app at the same setting. Each token is drawn as GPT-SoVITS draws it (of the top_k, the one
+whose probability divided by an exponential random number is largest), and the first token of
+a piece is never the end.
 
 The app reads text in the pieces the web app reads with "Slice by English punct": from one
 full stop or line break to the next, with questions and exclamations kept inside their piece.
 A clip's words get a full stop after them when they end without punctuation, as in the web app
 (older exports left it out; the app adds it when it loads them).
 
-Voices exported before the decoders took those inputs still work: the first time one loads,
-the app swaps its two decoder graphs for the copies in its assets (`makomuse/gsv_graphs/`).
-The weights stay where they were, so the voice need not be exported again.
+Voices exported with older decoders still work: the first time one loads, the app swaps its
+two decoder graphs for the copies in its assets (`makomuse/gsv_graphs/`). The weights stay
+where they were, so the voice need not be exported again.
 
 ## Rebuilding what is checked in
 
 `graphs/` comes from Genie TTS at commit `276da5c73bfa7aee58a3da1f2f785c53adf43979`, with
-the decoders' traced top_k and temperature turned into inputs and GPT-SoVITS's top_p filter
-added, which Genie's trace left out because a top_p of 1 skips it:
+three changes to the decoders: the traced top_k and temperature turned into inputs, and
+GPT-SoVITS's top_p filter added, which Genie's trace left out because a top_p of 1 skips it;
+the random draw made exponential, as in GPT-SoVITS (Genie traced a normal one, which can be
+negative and so picked unlikely tokens far too often); and the end token ruled out at the first
+step, as the web app does:
 
 ```sh
 python make_graphs.py GENIE/src/genie_tts graphs

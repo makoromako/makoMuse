@@ -10,6 +10,11 @@ was 15) and temperature (float32, was 1.0); and a third, top_p (float32), with G
 top_p filter, which Genie left out because the web app's default of 1 turns it off. So the app
 can change how a voice samples.
 
+Two more changes make the decoders pick tokens as GPT-SoVITS does. Genie traced the random
+draw with a normal number where GPT-SoVITS uses an exponential one; the normal one can be
+negative, so the graphs picked unlikely tokens far too often (and, with a top_k of 1, a token of
+probability 0 half the time). And the first token may no longer be the end, as in the web app.
+
 usage: python make_graphs.py GENIE_SRC OUT_DIR
 GENIE_SRC is src/genie_tts in a Genie checkout (commit 276da5c73bfa7aee58a3da1f2f785c53adf43979).
 Needs numpy and onnx.
@@ -143,10 +148,81 @@ def add_top_p(graph, divide):
     graph.input.append(h.make_tensor_value_info("top_p", tp.FLOAT, []))
 
 
+def fix_draw(graph, template):
+    """Draws the next token as GPT-SoVITS does: the argmax of probs / q with q exponential
+    (multinomial_sample_one_no_sync in AR/models/utils.py). Genie traced q as a standard normal
+    (torch's exponential_ has no ONNX form), which can be negative: then a token of probability 0
+    can win, and among the rest the unlikely ones win far too often. q = -log(u), u uniform."""
+    h = onnx.helper
+    found = [n for n in graph.node if n.op_type == "RandomNormalLike"]
+    if len(found) != 1:
+        raise SystemExit(f"{template}: expected one RandomNormalLike, found {len(found)}")
+    normal = found[0]
+    users = [n for n in graph.node if normal.output[0] in n.input]
+    if len(users) != 1 or users[0].op_type != "Div" or users[0].input[1] != normal.output[0]:
+        raise SystemExit(f"{template}: the random draw does not divide the probabilities")
+    p = "/mk_draw/"
+    nodes = [
+        h.make_node(
+            "RandomUniformLike",
+            [normal.input[0]],
+            [p + "u"],
+            name=p + "Uniform",
+            dtype=onnx.TensorProto.FLOAT,
+            low=0.0,
+            high=1.0,
+        ),
+        h.make_node("Log", [p + "u"], [p + "log_u"], name=p + "Log"),
+        h.make_node("Neg", [p + "log_u"], [normal.output[0]], name=p + "Exponential"),
+    ]
+    at = list(graph.node).index(normal)
+    graph.node.remove(normal)
+    for i, node in enumerate(nodes):
+        graph.node.insert(at + i, node)
+
+
+def no_end_first(model, template):
+    """The first token is never the end: infer_panel drops the EOS logit at step 0."""
+    graph = model.graph
+    h = onnx.helper
+    penalty = [
+        n for n in graph.node if n.op_type == "ScatterElements" and not n.name.startswith("/mk_")
+    ]
+    if len(penalty) != 1:
+        raise SystemExit(f"{template}: expected one ScatterElements, found {len(penalty)}")
+    logits = penalty[0].input[0]
+    vocab = [t for t in graph.initializer if t.name == "ar_predict_layer.weight"][0].dims[0]
+    mask = np.zeros(vocab, dtype=np.float32)
+    mask[-1] = -np.inf  # EOS is the last of the 1025 tokens
+    p = "/mk_no_end/"
+    users = [n for n in graph.node if logits in n.input]
+    for node in users:
+        for i, name in enumerate(node.input):
+            if name == logits:
+                node.input[i] = p + "logits"
+    producer = [n for n in graph.node if logits in n.output][0]
+    at = list(graph.node).index(producer) + 1
+    nodes = [
+        h.make_node(
+            "Constant",
+            [],
+            [p + "mask"],
+            name=p + "mask",
+            value=onnx.numpy_helper.from_array(mask, p + "mask"),
+        ),
+        h.make_node("Add", [logits, p + "mask"], [p + "logits"], name=p + "Add"),
+    ]
+    for i, node in enumerate(nodes):
+        graph.node.insert(at + i, node)
+
+
 def relink(template, key_order, bin_name, dest):
     model = onnx.load(template, load_external_data=False)
     if "decoder" in os.path.basename(template):
         expose_sampling(model, template)
+        fix_draw(model.graph, template)
+    if "first_stage" in os.path.basename(template):
+        no_end_first(model, template)
     by_name = {t.name: t for t in model.graph.initializer}
     if set(by_name) != set(key_order):
         raise SystemExit(f"{template}: keys differ: {sorted(set(by_name) ^ set(key_order))[:5]}")
