@@ -215,6 +215,7 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             }
             mp.prepare()
             mp.start()
+            runCatching { io.github.nanomuse.talk.MakoTalk.start(app, mp, file.readBytes()) }
         }
         if (wait) done.await(15, TimeUnit.MINUTES)
     }

@@ -197,4 +197,6 @@
     <string name="mk_piper_remove_body">This frees %1$s. Add the files again to get it back.</string>
     <string name="mk_mic_hold">Hold the mic while you talk; let go to send</string>
     <string name="mk_mic_no_model">No speech model yet. Pick one on Settings → Models → Speech to text.</string>
+    <string name="mk_talk_big_title">Grow while talking</string>
+    <string name="mk_talk_big_sub">Moo gets bigger at the top of the chat while a reply is read aloud. Tap it to make it small again.</string>
 </resources>

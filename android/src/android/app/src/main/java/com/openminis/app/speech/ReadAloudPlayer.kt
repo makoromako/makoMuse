@@ -507,9 +507,11 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
             val mp = MediaPlayer()
             player = mp
             var resumed = false
+            var mkSpeech: io.github.nanomuse.talk.MakoTalk.Speech? = null // makoMuse: Moo's mouth follows this audio
             fun finish() {
                 if (resumed) return
                 resumed = true
+                mkSpeech?.end() // makoMuse
                 playbackFinisher = null
                 releasePlayer()
                 if (cont.isActive) cont.resume(Unit)
@@ -542,6 +544,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
                 // Now a ROM that rejects the speed change still plays at 1×;
                 // only the speed is lost, never the audio.
                 mp.start()
+                mkSpeech = io.github.nanomuse.talk.MakoTalk.start(appContext, mp, data) // makoMuse
                 val speed = VoiceOutputState.speed.value
                 if (speed != 1.0f) {
                     runCatching {
@@ -554,7 +557,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
                 AppLogger.error(TAG, "MediaPlayer setup failed: $it")
                 finish()
             }
-            cont.invokeOnCancellation { releasePlayer() }
+            cont.invokeOnCancellation { mkSpeech?.end(); releasePlayer() } // makoMuse: and Moo stops talking
         }
     }
 

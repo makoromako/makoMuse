@@ -129,6 +129,12 @@ of reply), each with its clips and how often each plays.
 - `mako-clips tags`: the reply tags. End a reply with one, exactly as written (for example
   `<mood:agree>`), when it fits; the app hides it and plays that condition's clip.
 
+While your words are read aloud (Read replies or `piper speak`), the built-in character Moo talks
+in place of its clips: its mouth follows the audio, and its head nods, leans and blinks. It works
+by itself, with any voice on the phone, and grows at the top of the chat while it talks (Settings
+→ Appearance, under Avatar size). A clip for how the reply ended plays after the speech. A face of
+the person's own keeps its clips and does not talk.
+
 ## Pictures, video and models
 
 - `nanomuse-media status | image --prompt ... [--from PICTURE] | video --prompt ... [--seconds N]`:

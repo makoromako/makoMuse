@@ -310,6 +310,8 @@ fun AppearanceScreen(
     var showVoiceInput by remember { mutableStateOf(io.github.nanomuse.speech.NanoMuseSpeechPrefs.showVoiceInputButton(context)) } // nanoMuse: off by default upstream; makoMuse: on
     var avatarSize by remember { mutableStateOf(io.github.nanomuse.ui.avatar.AvatarSize.current(context)) } // nanoMuse
 
+    var mkTalkBig by remember { mutableStateOf(io.github.nanomuse.talk.MakoTalk.grows(context)) } // makoMuse: on by default
+
     // makoMuse: XS is the default, so Reset appears once any size differs from it
     val fontsModified = chatInputLevel != MK_FONT_DEFAULT_LEVEL || messageLevel != MK_FONT_DEFAULT_LEVEL || appBaseLevel != MK_FONT_DEFAULT_LEVEL
 
@@ -404,9 +406,22 @@ fun AppearanceScreen(
                             tint = if (size.shown) tileBlue else tilePurple,
                         )
                     },
-                    showDivider = idx < sizes.size - 1,
+                    showDivider = true, // makoMuse: the switch below follows the last size
                 )
             }
+            // makoMuse: the face grows while a reply is read aloud, so its mouth can be seen
+            SettingsSwitchRow(
+                icon = Icons.Outlined.RecordVoiceOver,
+                iconColor = tileTeal,
+                title = stringResource(R.string.mk_talk_big_title),
+                subtitle = stringResource(R.string.mk_talk_big_sub),
+                checked = mkTalkBig,
+                onCheckedChange = {
+                    mkTalkBig = it
+                    io.github.nanomuse.talk.MakoTalk.setGrows(context, it)
+                },
+                showDivider = false,
+            )
         }
 
         // nanoMuse: reversible chat-only colors, with light and dark variants.

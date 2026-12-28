@@ -14,6 +14,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Made the built-in character Moo talk while a reply is read aloud or the agent speaks: its mouth follows the audio through a small lip sync net on the phone, its head nods, leans and turns, and it blinks. The face at the top of the chat grows while it talks, with a switch under Settings → Appearance → Avatar size and a tap to make it small again. Its clips play as before when it is silent.
+
 ### iOS
 
 ### Project
