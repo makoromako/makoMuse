@@ -6766,15 +6766,15 @@ fun ChatScreen(
                         val nmPillBusy = nmPill && (inputText.isNotBlank() || attachments.isNotEmpty() || isStreaming || !nmVoiceToggleAllowed)
                         // makoMuse: the mic stays beside send, so you can speak more after typing.
                         if (com.openminis.app.speech.SpeechRecognitionManager.hasMicrophoneHardware && nmVoiceToggleAllowed) {
-                            MicButton(
-                                isRecording = !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
-                                    (sttState == com.openminis.app.speech.RecognitionState.RECORDING ||
-                                        sttState == com.openminis.app.speech.RecognitionState.STARTING),
-                                localeBadge = null,
-                                onClick = { triggerVoiceInput() },
-                                onLongClick = { showLangSheet = true },
-                                isVoiceActive = com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive,
-                                plain = nmPill, // nanoMuse
+                            // makoMuse: hold to talk, let go to send; no voice panel in between
+                            io.github.nanomuse.ui.chat.MakoHoldMic(
+                                plain = nmPill,
+                                providers = providerRepository,
+                                ensureMicPermission = { ensureMicPermissionFlow() },
+                                onWords = { words ->
+                                    val typed = inputText.trim()
+                                    performSendOrEnqueue(if (typed.isEmpty()) words else "$typed $words")
+                                },
                             )
                             if (nmPill && nmPillBusy) Spacer(modifier = Modifier.width(4.dp)) // makoMuse
                         }

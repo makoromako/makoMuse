@@ -46,6 +46,22 @@ class MakoMoodsTest {
     }
 
     @Test
+    fun tagsInCodeOrBoldMarksLookLikeTheRest() {
+        // shown: every tag plain, so none takes the code or link colour
+        assertEquals(
+            "[mood: joking] Ha. [mood: calm] Fine. [mood: soft] Ok.",
+            MakoMoods.plain("`[mood: joking]` Ha. **[mood: calm]** Fine. [mood: soft] Ok."),
+        )
+        assertEquals("Use `ls` here.", MakoMoods.plain("Use `ls` here."))
+        // hidden: the marks go with the tag
+        assertEquals("Ha. Fine.", MakoMoods.hide("`[mood: joking]` Ha. *[mood: calm]* Fine."))
+        assertEquals("Okay. ", MakoMoods.hide("Okay. `[mood: jo", streaming = true))
+        // read: the marks never reach the voice
+        assertEquals(listOf(seg("joking", "Ha.")), MakoMoods.segments("`[mood: joking]` Ha."))
+        assertEquals("Ha.", MakoMoods.strip("**[mood: joking]** Ha."))
+    }
+
+    @Test
     fun conversationListNeverShowsTags() {
         fun preview(text: String) = ChatRepository.extractTextPreview(
             org.json.JSONArray().put(org.json.JSONObject().put("type", "text").put("value", text)).toString(),

@@ -54,10 +54,14 @@ object MakoMoodTags {
     }
 }
 
-/** [text] as a chat bubble shows it: with its mood tags when the setting is on, else without. */
+/**
+ * [text] as a chat bubble shows it: with its mood tags when the setting is on, each as plain text
+ * so they all look alike (a tag the agent wrapped in backticks would show in the code colour),
+ * else without them.
+ */
 @Composable
 fun moodTagsForChat(text: String, streaming: Boolean): String {
     val context = LocalContext.current
     val show = remember(context) { MakoMoodTags.state(context) }.value
-    return if (show) text else MakoMoods.hide(text, streaming)
+    return if (show) MakoMoods.plain(text) else MakoMoods.hide(text, streaming)
 }

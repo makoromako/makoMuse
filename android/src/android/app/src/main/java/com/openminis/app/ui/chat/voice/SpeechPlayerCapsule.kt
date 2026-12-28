@@ -360,8 +360,9 @@ fun SpeechPlayerCapsule(
                         muted = muted,
                         synthesizing = synthesizing,
                         speed = speed,
-                        onTap = { expanded = true; bumpIdle() },
-                        onDoubleTap = { VoiceOutputState.setMuted(!muted) },
+                        // makoMuse: a tap turns Read replies off (and stops what is playing); no menu
+                        onTap = { VoiceOutputState.setEnabled(false); VoiceOutputState.activePlayer?.stop() },
+                        onDoubleTap = null,
                     )
                 }
             }
@@ -390,7 +391,7 @@ private fun CompactSpeaker(
     synthesizing: Boolean,
     speed: Float,
     onTap: () -> Unit,
-    onDoubleTap: () -> Unit,
+    onDoubleTap: (() -> Unit)?, // makoMuse: null, so a single tap acts at once
 ) {
     Box {
         Box(
@@ -400,7 +401,7 @@ private fun CompactSpeaker(
                 .border(0.5.dp, Color.Gray.copy(alpha = 0.25f), CircleShape)
                 .pointerInput(muted) {
                     detectTapGestures(
-                        onDoubleTap = { onDoubleTap() },
+                        onDoubleTap = if (onDoubleTap != null) { _ -> onDoubleTap() } else null, // makoMuse: none when null
                         onTap = { onTap() },
                     )
                 },

@@ -43,9 +43,10 @@ was removed). Use these instead. Both are English only and work without a networ
     another number for one speech (run each twice and compare `make_ms` of the second).
   - Moods: a GPT-SoVITS voice can hold one reference clip per mood (`piper voices` lists them;
     usually calm, friendly, joking, sarcastic, serious, excited, angry, soft). When Read replies
-    is on, write `[mood: NAME]` before the words that should be read in that mood, for example
-    `[mood: joking] Sure, that'll work.` It lasts until the next tag or the end of the reply,
-    and each reply starts in the voice's default mood. The chat hides tags (unless the person
+    is on, write [mood: NAME] before the words that should be read in that mood, as plain text
+    with no backticks or bold around it, for example: [mood: joking] Sure, that'll work. It
+    lasts until the next tag or the end of the reply, and each reply starts in the voice's
+    default mood. The chat hides tags (unless the person
     turns them on in Settings → Models → Text to speech, under the default mood; `piper status`
     says which as `show_mood_tags`) and other voices drop them, so they cost nothing; a mood the
     voice lacks reads in its default.
@@ -62,7 +63,8 @@ was removed). Use these instead. Both are English only and work without a networ
   - When Read replies is on, the app reads your written reply aloud. If you also speak with
     `piper speak` in a turn, Read replies skips that turn's written reply, so the same words are
     not said twice: put what should be heard in the spoken line. `piper status` shows
-    `read_replies`.
+    `read_replies`. The person turns it on in the chat's menu and off by tapping the speaker
+    button it shows over the chat.
   - `piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]`: add a voice from
     the two files Piper's training writes (for example ones the person put in a mounted folder).
     Piper voices are backed up to the person's relay and come back after a reinstall.
@@ -81,8 +83,9 @@ The person's mic and read-aloud use the Speech to text and Text to speech models
 Settings → Models (`minis://settings/models`): a provider model, Moonshine, or one of the
 person's voices.
 
-- The chat box has a mic: the person taps it, speaks, and the words arrive as typed text. Expect
-  the odd misheard word and read for the meaning. Moonshine only understands English; for other
+- The chat box has a mic: the person holds it while speaking, and on letting go the words are
+  sent to you as their message (after anything they had typed). Expect the odd misheard word
+  and read for the meaning. Moonshine only understands English; for other
   languages the person picks a provider's transcription model on Settings → Models.
 - One sound plays at a time: your `piper speak`, Read replies and an audio file in the
   chat each stop the one before, a video stops all three, and the person's mic stops what is
