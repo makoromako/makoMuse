@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,6 +174,24 @@ fun MuseRoundButton(
     badge: Boolean = false,
 ) {
     Box(modifier = modifier) {
+        // makoMuse: in the soft look a raised disc, lit from the top left
+        if (io.github.nanomuse.ui.MakoNeu.on) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .neuRaised(CircleShape, distance = 4.dp, blur = 8.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = io.github.nanomuse.ui.MakoNeu.ink,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        } else
         // Muse's disc has no rule around it — a soft shadow lifts it off the page.
         Surface(
             onClick = onClick,

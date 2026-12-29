@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -162,6 +164,25 @@ fun MakoHoldMic(
             contentDescription = hold,
             tint = if (listening) Color.Red else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(if (plain) 22.dp else 20.dp),
+        )
+    }
+}
+
+/**
+ * What the pill shows in the field's place while the mic listens: a red line that follows the
+ * voice, no words, buttons or language badge (the composer keeps its + and its mic).
+ */
+@Composable
+fun MakoRecordingLine(modifier: Modifier = Modifier) {
+    val levels by SpeechRecognitionManager.audioLevels.collectAsState()
+    Box(
+        modifier = modifier.heightIn(min = 38.dp).padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        com.openminis.app.ui.chat.AudioWaveformView(
+            levels = levels,
+            barColor = Color.Red.copy(alpha = 0.8f),
+            heightDp = 24,
         )
     }
 }

@@ -152,6 +152,10 @@ class PiperOffloadHandler(context: Context) : NativeOffloadHandler {
             }
             runCatching { MakoKeptSpeech.sweep(app) }
         }
+        if (MakoAudioGate.inBackground) {
+            // the app is not on screen: no sound, but the kept copy can be played later
+            return ok(args, body.put("played", false).put("why", "The app is in the background, so nothing was played."))
+        }
         val file = File(app.cacheDir, "piper-say-${System.nanoTime()}.wav").apply { writeBytes(wav) }
         play(file, args.hasFlag("wait"))
         // Read replies skips this turn's written reply, so the same words are not said twice.

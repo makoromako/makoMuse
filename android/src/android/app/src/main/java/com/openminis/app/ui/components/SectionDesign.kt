@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -162,12 +163,14 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val mkNeu = io.github.nanomuse.ui.MakoNeu.on // makoMuse: raised in the page's grey in the soft look
     Surface(
-        color = SectionDesign.cardColor(),
+        color = if (mkNeu) io.github.nanomuse.ui.MakoNeu.base else SectionDesign.cardColor(),
         shape = SectionDesign.CardShape,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = SectionDesign.ScreenHorizontalPadding),
+            .padding(horizontal = SectionDesign.ScreenHorizontalPadding)
+            .then(if (mkNeu) Modifier.neuRaised(SectionDesign.CardShape, distance = 4.dp, blur = 9.dp) else Modifier),
     ) {
         Column(
             modifier = Modifier.padding(vertical = SectionDesign.CardInnerVerticalPadding),

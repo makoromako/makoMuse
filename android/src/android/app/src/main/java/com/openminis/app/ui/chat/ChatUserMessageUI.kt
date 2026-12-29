@@ -160,6 +160,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -416,9 +417,15 @@ internal fun UserMessageBubble(
                             // IconButton sibling. Without weight(1f, fill=false)
                             // a wide bubble would consume the full 80% width
                             // cap and squeeze the cancel button off-screen.
-                            val bubbleModifier = if (isQueued && onWithdraw != null) {
+                            val bubbleModifier = (if (isQueued && onWithdraw != null) {
                                 Modifier.weight(1f, fill = false)
-                            } else Modifier
+                            } else Modifier).then(
+                                // makoMuse: in the soft look the bubble is raised in the page's grey (a colour
+                                // of your own from Settings → Appearance keeps the flat bubble)
+                                if (!isQueued && io.github.nanomuse.ui.MakoNeu.on && userBubbleColor == io.github.nanomuse.ui.MakoNeu.base) {
+                                    Modifier.neuRaised(shape, distance = 3.dp, blur = 7.dp)
+                                } else Modifier,
+                            )
                             // T-android-gc-storm-issue17: long user messages (rare,
                             // but legacy sessions can carry pasted log dumps) blow
                             // up text layout the same way large assistant content

@@ -64,7 +64,10 @@ was removed). Use these instead. Both are English only and work without a networ
     `piper speak` in a turn, Read replies skips that turn's written reply, so the same words are
     not said twice: put what should be heard in the spoken line. `piper status` shows
     `read_replies`. The person turns it on in the chat's menu and off by tapping the speaker
-    button it shows over the chat.
+    button it shows over the chat. Read replies leaves out mood tags and stage directions in
+    single asterisks (`*lights a cigarette*`); a single word in asterisks inside a sentence is
+    read as emphasis. Nothing plays while the app is in the background: Read replies stops, and
+    `piper speak` answers `"played": false` (the kept copy can be played later).
   - `piper add <voice.onnx> --name NAME [--config voice.onnx.json] [--use]`: add a voice from
     the two files Piper's training writes (for example ones the person put in a mounted folder).
     Piper voices are backed up to the person's relay and come back after a reinstall.
@@ -135,7 +138,9 @@ of reply), each with its clips and how often each plays.
   pictures and short clips through the person's image and video models (Settings → Models).
   Video is billed per second; use `--dry-run` first when unsure.
 - `minis-model-use list | run --model ID`: call another model the person configured, including
-  ones that make images or audio. `minis-model-use --help` has the full contract.
+  ones that make images or audio. The list starts with the models picked on Settings → Models
+  (chat, the screen, pictures, clips; `picked_for` says which), then any the person added under
+  Settings → Models → Models the agent can call. `minis-model-use --help` has the full contract.
 
 ## The phone, other devices and the web
 

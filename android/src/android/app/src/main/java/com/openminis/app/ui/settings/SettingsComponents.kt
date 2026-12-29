@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -242,8 +243,10 @@ fun SettingsSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 // nanoMuse: Muse's card — 16dp corners, white on the grey canvas.
+                // makoMuse: in the soft look, raised in the page's own grey
+                .then(if (io.github.nanomuse.ui.MakoNeu.on) Modifier.neuRaised(RoundedCornerShape(16.dp), distance = 4.dp, blur = 9.dp) else Modifier)
                 .clip(RoundedCornerShape(16.dp))
-                .background(io.github.nanomuse.ui.home.MuseTones.surface),
+                .background(if (io.github.nanomuse.ui.MakoNeu.on) io.github.nanomuse.ui.MakoNeu.base else io.github.nanomuse.ui.home.MuseTones.surface),
             content = content,
         )
         if (footer != null) {

@@ -248,6 +248,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ContentCopy
@@ -2540,6 +2541,12 @@ fun ChatScreen(
                         )
                     ),
             ) {
+            // makoMuse: the bar centres its corner buttons in its full height (face, name and model
+            // rows), which put them lower than on the other pages; this lifts them to 12dp from the
+            // top, where MuseHeader puts its own (a 44dp disc, so its centre 34dp down)
+            val mkTopButtonLift = if (nmHome != null) {
+                34.dp - ((nmAvatarSize.disc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)) / 2
+            } else 0.dp
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "nanoMuse" + group row + provider·model row
@@ -2873,7 +2880,8 @@ fun ChatScreen(
                             icon = Icons.Filled.Menu,
                             contentDescription = stringResource(R.string.nm_open_drawer),
                             onClick = nmHome.onOpenDrawer,
-                            modifier = Modifier.padding(start = 12.dp),
+                            // makoMuse: lifted to the top of the bar, level with the other pages' buttons
+                            modifier = Modifier.padding(start = 12.dp).offset(y = mkTopButtonLift),
                         )
                     } else
                     // [T-android-tablet-split] See `isTwoPane`.
@@ -2955,7 +2963,7 @@ fun ChatScreen(
                 },
                 actions = {
                     // iOS: "..." circle button → dropdown menu
-                    Box {
+                    Box(if (nmHome != null) Modifier.offset(y = mkTopButtonLift) else Modifier) { // makoMuse: lifted, the menu with it
                         // nanoMuse: Muse's round "•••" when hosted in the home shell.
                         if (nmHome != null) {
                             io.github.nanomuse.ui.home.MuseRoundButton(
@@ -3383,7 +3391,7 @@ fun ChatScreen(
         val editingId by viewModel.editingMessageId.collectAsState()
         val nmPill = nmHome != null &&
             !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
-            !nmRecording && editingId == null
+            editingId == null // makoMuse: the pill stays while the mic listens (was also !nmRecording)
         val nmComposerCorner = if (nmPill) 26.dp else 20.dp
         val nmComposerShape = RoundedCornerShape(nmComposerCorner)
         val nmComposerHorizontalInset = if (nmPill) 16.dp else 12.dp
@@ -5573,16 +5581,21 @@ fun ChatScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         // nanoMuse: fill, clip and soft shadow follow the same outline.
-                        .shadow(
-                            elevation = 4.dp,
-                            shape = nmComposerShape,
-                            clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.06f),
-                            spotColor = Color.Black.copy(alpha = 0.12f),
+                        // makoMuse: in the soft look, raised in the page's grey instead
+                        .then(
+                            if (io.github.nanomuse.ui.MakoNeu.on) Modifier.neuRaised(nmComposerShape, distance = 4.dp, blur = 9.dp)
+                            else Modifier.shadow(
+                                elevation = 4.dp,
+                                shape = nmComposerShape,
+                                clip = false,
+                                ambientColor = Color.Black.copy(alpha = 0.06f),
+                                spotColor = Color.Black.copy(alpha = 0.12f),
+                            ),
                         )
                         .clip(nmComposerShape)
                         .background(
-                            color = if (nmPill) io.github.nanomuse.ui.home.MuseTones.bubble
+                            color = if (io.github.nanomuse.ui.MakoNeu.on) io.github.nanomuse.ui.MakoNeu.base // makoMuse
+                            else if (nmPill) io.github.nanomuse.ui.home.MuseTones.bubble
                             else ChatColors.inputBg,
                             shape = nmComposerShape,
                         )
@@ -6410,7 +6423,7 @@ fun ChatScreen(
                                     .buildConversationContext(context, viewModel.messages.value)
                             },
                         )
-                    } else if (recIsRecording) {
+                    } else if (recIsRecording && !nmPill) { // makoMuse: in the pill the line sits in the field's place
                         val levels by com.openminis.app.speech.SpeechRecognitionManager
                             .audioLevels.collectAsState()
                         val partial by com.openminis.app.speech.SpeechRecognitionManager
@@ -6525,7 +6538,9 @@ fun ChatScreen(
                         }
 
                         if (nmPill) {
-                            nmTextField(Modifier.weight(1f)) // nanoMuse: the field between the buttons
+                            // makoMuse: while the mic listens, a red line where the words go; nothing else opens
+                            if (recIsRecording) io.github.nanomuse.ui.chat.MakoRecordingLine(Modifier.weight(1f))
+                            else nmTextField(Modifier.weight(1f)) // nanoMuse: the field between the buttons
                         } else {
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -6587,7 +6602,7 @@ fun ChatScreen(
                         // appears to the left of the mic button. Outside a
                         // session the mic button's own badge stays hidden and
                         // the pill is not rendered — matches iOS.
-                        if (sttAvailable && !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive &&
+                        if (!nmPill && sttAvailable && !com.openminis.app.ui.chat.voice.VoiceModePrefs.isVoiceActive && // makoMuse: none in the pill
                             (sttState == com.openminis.app.speech.RecognitionState.RECORDING ||
                                 sttState == com.openminis.app.speech.RecognitionState.STARTING)
                         ) {

@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import io.github.nanomuse.ui.neuInset // makoMuse
+import io.github.nanomuse.ui.neuRaised // makoMuse
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -67,6 +69,8 @@ fun MuseBottomBar(
         ?: chatBackground.color(com.openminis.app.ui.theme.ChatColors)
     val nmSelectedBg = if (nmDark) Color.White else Color.Black
     val nmSelectedFg = if (nmDark) Color.Black else Color.White
+    // makoMuse: the soft look: the track pressed into the page, the current tab raised in it
+    val mkNeu = io.github.nanomuse.ui.MakoNeu.on
     val window = LocalConfiguration.current
     val surroundExtent = maxOf(window.screenWidthDp, window.screenHeightDp).dp
     Box(
@@ -99,28 +103,32 @@ fun MuseBottomBar(
                 // Clip first: it must wrap the haze drawing, otherwise the
                 // blurred rect paints unclipped and the pill's ends look square.
                 .clip(CircleShape)
-                .hazeEffect(state = hazeState) {
-                    style = HazeStyle(
-                        backgroundColor = barBackground,
-                        blurRadius = 28.dp,
-                        noiseFactor = 0.08f,
-                        // tints named explicitly: HazeStyle has a twin constructor taking tint: HazeTint?
-                        tints = emptyList(),
-                    )
-                }
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    shape = CircleShape,
+                .then(
+                    if (mkNeu) Modifier.neuInset(CircleShape) // makoMuse: pressed in, no glass or rule
+                    else Modifier.hazeEffect(state = hazeState) {
+                        style = HazeStyle(
+                            backgroundColor = barBackground,
+                            blurRadius = 28.dp,
+                            noiseFactor = 0.08f,
+                            // tints named explicitly: HazeStyle has a twin constructor taking tint: HazeTint?
+                            tints = emptyList(),
+                        )
+                    }
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            shape = CircleShape,
+                        ),
                 )
-                .padding(horizontal = 14.dp, vertical = PILL_PADDING_V),
+                // makoMuse: as much room at the ends as above and below the current tab
+                .padding(horizontal = if (io.github.nanomuse.MakoMuse.TIGHT_TAB_BAR) PILL_PADDING_V else 14.dp, vertical = PILL_PADDING_V),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HomeTab.entries.forEach { tab ->
                 val isSelected = tab == selected
                 val indicator by animateColorAsState(
-                    targetValue = if (isSelected) nmSelectedBg
+                    targetValue = if (isSelected && !mkNeu) nmSelectedBg // makoMuse: raised, not filled, in the soft look
                     else Color.Transparent,
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     label = "nmTabIndicator",
@@ -143,9 +151,12 @@ fun MuseBottomBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .widthIn(max = TAB_WIDTH)
+                            // makoMuse: the current tab fills its slot, so it sits as close to the
+                            // pill's ends as to its top and bottom
+                            .then(if (io.github.nanomuse.MakoMuse.TIGHT_TAB_BAR) Modifier else Modifier.widthIn(max = TAB_WIDTH))
                             .fillMaxWidth()
                             .height(TAB_HEIGHT)
+                            .then(if (mkNeu && isSelected) Modifier.neuRaised(CircleShape, distance = 3.dp, blur = 6.dp) else Modifier)
                             .clip(CircleShape)
                             .background(indicator),
                         contentAlignment = Alignment.Center,
@@ -153,7 +164,8 @@ fun MuseBottomBar(
                         Icon(
                             imageVector = if (isSelected) tab.selectedIcon else tab.icon,
                             contentDescription = stringResource(tab.label),
-                            tint = if (isSelected) nmSelectedFg
+                            tint = if (mkNeu) { if (isSelected) io.github.nanomuse.ui.MakoNeu.ink else io.github.nanomuse.ui.MakoNeu.softInk } // makoMuse
+                            else if (isSelected) nmSelectedFg
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(26.dp),
                         )

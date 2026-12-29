@@ -197,4 +197,9 @@
     <string name="mk_piper_remove_body">This frees %1$s. Add the files again to get it back.</string>
     <string name="mk_mic_hold">Hold the mic while you talk; let go to send</string>
     <string name="mk_mic_no_model">No speech model yet. Pick one on Settings → Models → Speech to text.</string>
+    <string name="mk_agent_picks_title">From Settings → Models</string>
+    <string name="mk_agent_picks_none">Nothing picked on Settings → Models yet.</string>
+    <string name="mk_agent_picks_footer">The agent can always call these with minis-model-use. They change on Settings → Models; add more for it in the list below.</string>
+    <string name="mk_models_agent">Models the agent can call</string>
+    <string name="mk_models_agent_count">%1$d models: your picks above, and any you add there</string>
 </resources>

@@ -224,6 +224,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         // blurt out on un-mute.
         // nanoMuse: keep the same selection/reply policy when resuming after capture.
         if (!VoiceOutputState.permitsPlayback(manualSelection)) return
+        if (io.github.nanomuse.speech.MakoAudioGate.inBackground) return // makoMuse: no sound while the app is away
         // [T-android-tts-scope-align] Mic-capture suppression, from iOS
         // canSpeakNow (feedDynamicTTS logs "DROP — read-replies off
         // (capturing)"): while the VAD/recognizer is actively capturing,
@@ -237,7 +238,7 @@ class ReadAloudPlayer(context: Context, private val manualSelection: Boolean = f
         }
         // Sanitize here, not at playback: a chunk that is pure Markdown (e.g. a
         // fenced code block) sanitizes to empty and must not occupy the queue.
-        val clean = VoiceTextSanitizer.sanitize(raw, linkPhrases)
+        val clean = VoiceTextSanitizer.sanitize(io.github.nanomuse.speech.MakoSpoken.withoutActions(raw), linkPhrases) // makoMuse: *lights a cigarette* is not read
         if (clean.isBlank()) return
         pending.incrementAndGet()
         _isSpeaking.value = true

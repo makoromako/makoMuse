@@ -9,7 +9,14 @@ package io.github.nanomuse.speech
  */
 object MakoMoods {
 
-    private val TAG = Regex("\\[\\s*mood\\s*:\\s*([A-Za-z]{1,20})\\s*\\]", RegexOption.IGNORE_CASE)
+    /**
+     * A mood's name in a tag: a word, or a few joined by spaces, hyphens or underscores
+     * (`[mood: very angry]`), so no tag the agent writes is read aloud or shown by mistake; a
+     * name the voice has no clip for reads in its default mood.
+     */
+    private const val NAME = "[A-Za-z][A-Za-z _-]{0,29}?"
+
+    private val TAG = Regex("\\[\\s*mood\\s*:\\s*($NAME)\\s*\\]", RegexOption.IGNORE_CASE)
 
     /** The start of a tag still being written at the end of a streaming reply (marks before it too). */
     private val PARTIAL = Regex("[`*_]{0,3}\\[(?:\\s*m(?:o(?:o(?:d(?:\\s*:[^\\]\\n]{0,24})?)?)?)?)?\\s*$", RegexOption.IGNORE_CASE)
@@ -19,10 +26,10 @@ object MakoMoods {
      * the agent sometimes writes it; the marks made the chat show those tags in the link colour
      * and the rest in the text colour.
      */
-    private val WRAPPED = Regex("(`+|\\*{1,3}|_{1,3})(\\[\\s*mood\\s*:\\s*[A-Za-z]{1,20}\\s*\\])\\1", RegexOption.IGNORE_CASE)
+    private val WRAPPED = Regex("(`+|\\*{1,3}|_{1,3})(\\[\\s*mood\\s*:\\s*$NAME\\s*\\])\\1", RegexOption.IGNORE_CASE)
 
     /** A tag with the spaces after it, which go with it. */
-    private val TAG_GAP = Regex("\\[\\s*mood\\s*:\\s*[A-Za-z]{1,20}\\s*\\][ \\t]*", RegexOption.IGNORE_CASE)
+    private val TAG_GAP = Regex("\\[\\s*mood\\s*:\\s*$NAME\\s*\\][ \\t]*", RegexOption.IGNORE_CASE)
 
     /** One run of text and the mood written for it (null: no tag before it). */
     data class Segment(val mood: String?, val text: String)
@@ -64,7 +71,7 @@ object MakoMoods {
         var at = 0
         for (m in TAG.findAll(text)) {
             text.substring(at, m.range.first).trim().takeIf { it.isNotEmpty() }?.let { out += Segment(mood, it) }
-            mood = m.groupValues[1].lowercase()
+            mood = moodName(m.groupValues[1])
             at = m.range.last + 1
         }
         text.substring(at).trim().takeIf { it.isNotEmpty() }?.let { out += Segment(mood, it) }
@@ -73,5 +80,7 @@ object MakoMoods {
 
     /** The mood in effect after [text], starting from [start]: its last tag's, if it has one. */
     fun after(text: String, start: String?): String? =
-        TAG.findAll(text).lastOrNull()?.groupValues?.get(1)?.lowercase() ?: start
+        TAG.findAll(text).lastOrNull()?.groupValues?.get(1)?.let(::moodName) ?: start
+
+    private fun moodName(raw: String): String = raw.trim().lowercase().replace(Regex("\\s+"), " ")
 }

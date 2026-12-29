@@ -31,6 +31,7 @@ import java.io.File
  *
  * Only entries/groups exposed via the "Available Models in Agent Loop" section
  * in Settings > Model Groups are visible (see ProviderRepository.resolvedAgentLoopEntries).
+ * makoMuse: and the picks of Settings → Models, listed first (io.github.nanomuse.models.MakoAgentModels).
  */
 class ModelUseOffloadHandler(
     private val context: Context,
@@ -64,7 +65,7 @@ class ModelUseOffloadHandler(
         val providerFilter = args.get("provider")?.lowercase()
         val modalityFilter = args.get("modality")?.lowercase()
 
-        var entries = providerRepository.resolvedAgentLoopEntries()
+        var entries = mkEntries() // makoMuse: the picks of Settings → Models, then the agent-loop list
         if (providerFilter != null) {
             entries = entries.filter {
                 it.model.provider.lowercase().contains(providerFilter) ||
@@ -93,7 +94,7 @@ class ModelUseOffloadHandler(
         val q = query.lowercase()
         val modalityFilter = args.get("modality")?.lowercase()
 
-        var matches = providerRepository.resolvedAgentLoopEntries().filter { entry ->
+        var matches = mkEntries().filter { entry -> // makoMuse: as in list
             entry.model.id.lowercase().contains(q) ||
                 entry.model.displayName.lowercase().contains(q) ||
                 entry.model.provider.lowercase().contains(q)
@@ -129,7 +130,7 @@ class ModelUseOffloadHandler(
                         if (providerFilter != null)
                             "No model '$modelArg' under provider '$providerFilter'. Use 'minis-model-use list' to see available combinations."
                         else
-                            "Model '$modelArg' not visible to the agent. Add it in Settings > Model Groups > Available Models in Agent Loop.",
+                            "Model '$modelArg' not visible to the agent. Add it in Settings → Models → Models the agent can call.", // makoMuse: where that list is now
                     )
                     .toString() + "\n",
             )
@@ -1393,7 +1394,7 @@ class ModelUseOffloadHandler(
     // ─── Helpers ────────────────────────────────────────────────────────────
 
     private fun resolveEntry(idOrName: String, providerFilter: String? = null): ModelEntry? {
-        val all = providerRepository.resolvedAgentLoopEntries()
+        val all = mkEntries() // makoMuse: as in list
 
         // Apply --provider filter first: match against instance label (case-insensitive)
         // OR instance UUID. Restricts the lookup pool so the same model_id under
@@ -1441,7 +1442,16 @@ class ModelUseOffloadHandler(
         com.openminis.app.offload.ModelUseManager.entryDict(
             entry,
             providerRepository.instance(entry.providerInstanceId),
-        )
+        ).also { d ->
+            // makoMuse: say which pick of Settings → Models a model is (chat, hands, image, video)
+            io.github.nanomuse.models.MakoAgentModels.usedFor(context, providerRepository)[
+                io.github.nanomuse.models.MakoAgentModels.key(entry)
+            ]?.let { d.put("picked_for", it) }
+        }
+
+    // makoMuse: what the agent can call, see MakoAgentModels
+    private fun mkEntries(): List<ModelEntry> =
+        io.github.nanomuse.models.MakoAgentModels.entries(context, providerRepository)
 
     /**
      * Modality filter: matches iOS behavior. Terms are comma-separated and
@@ -1703,8 +1713,9 @@ class ModelUseOffloadHandler(
 
     companion object {
         private const val TAG = "ModelUseOffload"
+        // makoMuse: the picks of Settings → Models count too, and the list is reached from there
         private const val NO_MODELS_HINT =
-            "No models available. Go to Settings > Model Groups to add models that the agent can use."
+            "No models available. Ask the person to pick models on Settings → Models, or to add some under Settings → Models → Models the agent can call."
 
         /** Appended to non-empty list/search results so the agent knows how to invoke a model.
          *  Three forms are supported by `run --model`:

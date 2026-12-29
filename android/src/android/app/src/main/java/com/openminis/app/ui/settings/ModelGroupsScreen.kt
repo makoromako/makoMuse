@@ -160,7 +160,7 @@ fun ModelGroupsScreen(
     Scaffold(
         topBar = {
             io.github.nanomuse.ui.muse.MuseTopAppBar( // nanoMuse: Muse's bar (drop-in for TopAppBar)
-                title = { Text(stringResource(R.string.model_groups_model_groups)) },
+                title = { Text(stringResource(if (io.github.nanomuse.MakoMuse.MODEL_GROUP_DEFAULTS) R.string.model_groups_model_groups else R.string.mk_models_agent)) }, // makoMuse: reached from Settings → Models
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))
@@ -185,6 +185,10 @@ fun ModelGroupsScreen(
                 .background(SectionDesign.screenBackgroundColor()),
         ) {
             item("top_gap") { Spacer(modifier = Modifier.height(SectionDesign.FirstSectionTopGap)) }
+            // makoMuse: first, the picks of Settings → Models, which the agent can always call
+            if (!io.github.nanomuse.MakoMuse.MODEL_GROUP_DEFAULTS) {
+                item("mk_settings_picks") { io.github.nanomuse.ui.models.MakoAgentPicksSection(providerRepository) }
+            }
 
             if (groups.isEmpty()) {
                 item("empty_state") {
@@ -289,6 +293,8 @@ fun ModelGroupsScreen(
 
                 // T313 — Section 2 (Defaults). Two dropdown rows in one card
                 // with SectionDivider between them, footer caption outside.
+                // makoMuse: gone; the picks of Settings → Models are the defaults
+                if (io.github.nanomuse.MakoMuse.MODEL_GROUP_DEFAULTS) {
                 item("defaults_section_spacer") {
                     Spacer(modifier = Modifier.height(SectionDesign.SectionTopGap))
                 }
@@ -343,7 +349,9 @@ fun ModelGroupsScreen(
                         text = stringResource(R.string.model_groups_primary_is_used_for_main_agent_tasks_sub),
                     )
                 }
+                } // makoMuse: end of the Defaults switch
             }
+
 
             // T182 / T185 / T186: Agent Loop Models section. Mirrors iOS
             // ModelGroupsView.swift L77-79's inline AgentLoopModelsSection

@@ -85,4 +85,23 @@ object MakoMuse {
 
     /** *Token Usage* in a chat's menu, with the line above it. Off: the menu ends at *Read replies*. */
     const val CHAT_TOKEN_USAGE = false
+
+    /**
+     * The *Defaults* card of Model groups (primary, sub, voice and vision groups). Off: the picks on
+     * Settings → Models are the defaults, and the agent can call each of them with
+     * `minis-model-use` without adding it there (see models/MakoAgentModels).
+     */
+    const val MODEL_GROUP_DEFAULTS = false
+
+    /**
+     * The soft, neumorphic look in the light theme: one grey, parts lifted or pressed in by their
+     * shadows (see ui/MakoNeu). Off: upstream's white cards and black pills.
+     */
+    const val NEUMORPHIC = true
+
+    /**
+     * The tab bar's current tab fills its slot, as close to the pill's ends as to its top and
+     * bottom. Off: upstream's 60dp disc, centred, with 14dp more at each end.
+     */
+    const val TIGHT_TAB_BAR = true
 }

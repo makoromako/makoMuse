@@ -10616,7 +10616,7 @@ class ChatViewModel(
 
         // Count of agent-loop-visible models for the `minis-model-use` CLI
         // (exposed as a shell command via the native_offload handler).
-        val modelUseCount = try { providerRepository.resolvedAgentLoopEntries().size } catch (_: Exception) { 0 }
+        val modelUseCount = try { io.github.nanomuse.models.MakoAgentModels.entries(context, providerRepository).size } catch (_: Exception) { 0 } // makoMuse: the picks of Settings → Models count
 
         // [T-soul-md] Layer 1 is rendered by SystemPromptBuilder, which
         // owns the "You are <name>, a capable AI assistant running on an

@@ -104,6 +104,10 @@ object MakoChatAudio {
                 override fun onStop(owner: LifecycleOwner) = pause()
             })
         }
+        // every other sound stops too: Read replies (and what it had queued), a piper speak
+        io.github.nanomuse.speech.MakoAudioGate.watchApp {
+            com.openminis.app.speech.VoiceOutputState.activePlayer?.stop()
+        }
     }
 
     /** Pauses what is playing, keeping its place. */

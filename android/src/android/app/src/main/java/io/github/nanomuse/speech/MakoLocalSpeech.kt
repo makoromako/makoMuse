@@ -426,7 +426,7 @@ object MakoLocalSpeech {
             val (samples, rate) = io.github.nanomuse.speech.gsv.GsvSpeech.synthesize(
                 context,
                 voiceDir(context, key),
-                rawText,
+                MakoSpoken.withoutActions(rawText), // stage directions are not read; the tags stay for the moods
                 (gsvThreads ?: gsvThreads(context)).coerceIn(1, maxThreads()),
                 mood,
                 cancelled,
@@ -435,7 +435,7 @@ object MakoLocalSpeech {
             if (samples.isEmpty()) error("there is nothing to say in that text")
             return MakoLocalModels.wav16(samples, rate)
         }
-        val text = MakoMoods.strip(rawText)
+        val text = MakoSpoken.withoutActions(MakoMoods.strip(rawText))
         synchronized(ttsLock) {
             if (ttsVoice != key) {
                 tts?.release()

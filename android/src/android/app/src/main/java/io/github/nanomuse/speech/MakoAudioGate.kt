@@ -46,6 +46,39 @@ object MakoAudioGate {
     /** Whether [who] holds the gate now. */
     fun holds(who: Any): Boolean = synchronized(lock) { holder?.who === who }
 
+    /**
+     * True while no screen of the app is showing (set from the app's start by [watchApp]).
+     * Nothing plays then: Read replies and `piper speak` hold their sound until the person is back.
+     */
+    @Volatile var inBackground = false
+        private set
+
+    /** Whatever holds the gate stops, whoever it is. */
+    fun silenceAll() {
+        val previous = synchronized(lock) { holder.also { holder = null } }
+        previous?.let { p -> post(Runnable { runCatching { p.yieldTo() } }) }
+    }
+
+    /**
+     * From the app's start, on the main thread: when the app leaves the screen, every sound stops
+     * (Read replies with what it had queued, a `piper speak`, the chat's audio); [onLeave] runs too.
+     */
+    fun watchApp(onLeave: () -> Unit = {}) {
+        runCatching {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+                    inBackground = false
+                }
+
+                override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+                    inBackground = true
+                    silenceAll()
+                    runCatching { onLeave() }
+                }
+            })
+        }
+    }
+
     /** The microphone is about to listen: what is playing stops, so it is not recorded. */
     fun silenceForMic() {
         val previous = synchronized(lock) {

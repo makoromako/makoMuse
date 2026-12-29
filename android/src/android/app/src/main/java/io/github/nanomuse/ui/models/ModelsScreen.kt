@@ -83,6 +83,7 @@ fun ModelsScreen(
     onOpenMedia: () -> Unit,
     onPickVoice: (output: Boolean) -> Unit = {}, // makoMuse: the speech pickers
     onOpenProviders: () -> Unit = {}, // makoMuse: each provider's models, and what each one takes in
+    onOpenAgentModels: () -> Unit = {}, // makoMuse: the models the agent can call (Model groups)
 ) {
     val context = LocalContext.current
     val repo = (context.applicationContext as? MinisApp)?.providerRepositoryOrNull
@@ -183,6 +184,19 @@ fun ModelsScreen(
                 showChevron = true,
                 showDivider = false,
             )
+        }
+        // makoMuse: the models the agent can call with minis-model-use: the picks above and any added there
+        if (repo != null) {
+            val agentCount = remember(config, tick, changed) { io.github.nanomuse.models.MakoAgentModels.entries(context, repo).size }
+            SettingsSection {
+                SettingsRow(
+                    title = stringResource(R.string.mk_models_agent),
+                    subtitle = stringResource(R.string.mk_models_agent_count, agentCount),
+                    onClick = onOpenAgentModels,
+                    showChevron = true,
+                    showDivider = false,
+                )
+            }
         }
         SettingsSection {
             SettingsRow(
