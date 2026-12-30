@@ -3806,7 +3806,26 @@ class ChatViewModel(
     suspend fun ensureSessionForProtection(): String = ensureSession()
 
     private suspend fun ensureSession(): String {
-        if (realSessionId.isNotEmpty()) return realSessionId
+        if (realSessionId.isNotEmpty()) {
+            // makoMuse: a row deleted under this chat (an empty-chat clean-up, another device) comes
+            // back under the same id, so the message saves instead of failing on the missing row
+            if (chatRepository.getSession(realSessionId) == null) {
+                AppLogger.warning(TAG, "ensureSession: row for $realSessionId was gone; recreating it")
+                val now = System.currentTimeMillis()
+                chatRepository.dao.insertSession(
+                    com.openminis.app.data.db.ChatSessionEntity(
+                        id = realSessionId,
+                        title = null,
+                        modelId = currentModel?.id ?: providerRepository.allVisibleEntries().firstOrNull()?.model?.id ?: "unknown",
+                        createdAt = now,
+                        updatedAt = now,
+                        memoryEnabled = if (_memoryEnabled.value) 1 else 0,
+                    ),
+                )
+                io.github.nanomuse.account.AccountData.claim(realSessionId)
+            }
+            return realSessionId
+        }
         val modelId = currentModel?.id ?: providerRepository.allVisibleEntries().firstOrNull()?.model?.id ?: "unknown"
         // [T-memory-global-toggle-settings-ui-android] Snapshot the
         // current in-memory `_memoryEnabled` into the new row. For a
@@ -12402,6 +12421,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
     fun cleanupIfEmptyOnExit() {
         val sid = realSessionId
         if (sid.isEmpty()) return
+        // makoMuse: the home shell's main chat stays, empty or not: after Clear chat, leaving the chat
+        // tab deleted its row while the chat kept the id, and the next message could not be saved
+        if (io.github.nanomuse.home.MainChat.isMain(context, sid)) return
         // nanoMuse: explicitly protected empty conversations are intentional saved rows.
         if (io.github.nanomuse.guard.SessionAccess.isProtected(sid)) return
         if (_isStreaming.value) return
